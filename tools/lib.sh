@@ -150,7 +150,7 @@ CONTAINER_PACMAN_SETUP='
 if [[ -n ${ARCH_BUILDS_PUBLISHED:-} ]]; then
 	pacman-key --add /keys/arch-builds.asc
 	pacman-key --lsign-key '$PUBLISHED_KEY'
-	sed -i "0,/^\[core\]/s||[arch-builds]\nServer = '$PUBLISHED_URL'\n\n[core]|" /etc/pacman.conf
+	sed -i "0,/^\[core\]/s||[arch-builds]\nServer = '"${PUBLISHED_URL//\$arch/\$ARCH}"'\n\n[core]|" /etc/pacman.conf
 fi
 if [[ -f /repo/arch-builds.db ]]; then
 	mkdir -p /localrepo
