@@ -23,11 +23,14 @@ pacman-key --add arch-builds.asc
 pacman-key --lsign-key 42B659DCF79126CDDCA7F28A78B1BEB69719E799
 ```
 
-and in `/etc/pacman.conf` (x86_64: Arch Linux; aarch64: Arch Linux ARM):
+and in `/etc/pacman.conf` (x86_64: Arch Linux; aarch64: Arch Linux ARM), before the `[core]`
+section (some packages have Arch's name and carry zynthian's patches: linuxsampler, aeolus,
+distrho-ports-lv2; pacman takes the first repository's):
 
 ```
 [arch-builds]
 Server = https://github.com/hjanetzek/arch-builds/releases/download/$arch
 ```
 
-Then `pacman -Sy zynthian-ui`.
+Then `pacman -Syu pipewire-jack zynthian-desktop`: zynthian with the engines and plugins of its
+factory snapshots and a desktop launcher. The steps for a desktop: [docs/desktop.md](docs/desktop.md).
