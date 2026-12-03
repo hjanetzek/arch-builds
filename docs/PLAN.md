@@ -9,7 +9,7 @@ Linux and Arch Linux ARM.
 
 1. A pacman repository with zynthian (zynthian-ui, zyncoder, zynthian-data, zynthian-sys-config,
    zynthian-webconf, zynthian-packages, zynthian-jalv, DrivenByMoss) and the plugins/engines
-   zynthian uses that Arch doesn't have, for x86_64 and aarch64 first, armv7h later, installable
+   zynthian uses that Arch doesn't have, for x86_64 and aarch64 first, armv7h at the end of the plan, installable
    on an existing Arch / Arch Linux ARM system: `pacman -S zynthian-ui`.
 2. Later: images for QEMU, Raspberry Pi 4 (zynthian kits), ODROID N2, Lenovo IdeaPad Duet.
 3. Not planned: the phones (Galaxy S III Neo, S5 mini, Pixel 3). postmarketOS provides what they
@@ -92,11 +92,16 @@ Most of an APKBUILD maps directly (both are bash with build/check/package functi
    zynthian recipes and the plugins Arch lacks, a local pacman repository; then CI (sets, plan,
    publish). Done when `pacman -S zynthian-ui` on a clean Arch container installs zynthian, and
    zynthian starts headless there (`QT_QPA_PLATFORM=offscreen`) with jackd on the dummy driver.
+   **Milestone (user, 2026-12-03): zynthian as a normal user on an Arch desktop, playing the
+   default performances** (the factory snapshots): their engines and plugins, a test that loads
+   each snapshot and checks that it plays, and a desktop package with the steps from a fresh Arch
+   desktop (iterations 6-9). Then the rest of the plugins (iteration 10).
 2. **The session package** (our kiosk: autologin + cage or niri, PipeWire/JACK, realtime limits)
    and **images** for QEMU, then Raspberry Pi 4 (Arch Linux ARM's `linux-rpi`, then the RT kernel)
    and ODROID N2, then the Duet (Chromebook kpart, `vboot-utils`).
-3. **armv7h** (Arch Linux ARM's armv7h lags behind and has no NEON baseline), the RT kernels, the
-   weekly checks.
+3. The RT kernels, the weekly checks (upstream versions, sonames).
+4. **armv7h**, at the end (user, 2026-12-03): Arch Linux ARM's armv7h lags behind and has no
+   VFPv4 baseline; what's known so far is in iterations.md (4, 11).
 
 Iterations of phase 1: [iterations.md](iterations.md).
 

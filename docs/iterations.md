@@ -186,8 +186,126 @@ and aarch64.
   wiringPi, zynthian-hw) for the Raspberry Pi; FluidPlug/Vaporizer2's extra data for
   zynthian-factory-content.
 
-## After phase 1's iterations
+## The milestone: zynthian on a desktop, playing the default performances
 
-`publish.sh` is ported (`tools/ci-publish.sh`, iteration 4); still to do: `plan-packages.py`
-(build only what changed, recipe hashes against the published database), the sets (plugins,
-Pure Data, engines), armv7h, then phase 2 (see PLAN.md).
+User, 2026-12-03: the next milestone is zynthian as a normal user on an Arch desktop, playing the
+default performances (zynthian's factory snapshots, `zynthian-data/snapshots/*.zss`). armv7h moves
+to the end of the plan (iteration 11, PLAN.md phase 4).
+
+What the 15 factory snapshots use (parsed from the `.zss` files of zynthian-data at
+`271e918`; 003 is in the old "layers" format, the others schema 1/5; MI/MR/AI/MX are zynthian's
+internal mixer/ALSA processors). Engines: ZynAddSubFX (9 snapshots; its banks are
+`/usr/share/zynaddsubfx/banks`), LinuxSampler (6; SFZ files from the content pack "Zynthian Factory
+SFZs"), sfizz (3; SFZs, jRhodes3d, Salamander Drumkit packs), FluidSynth (1; FluidR3 GM). None uses
+Aeolus, setBfree, Pure Data or SooperLooper. LV2 plugins by package (Arch Linux ARM lacks several
+of Arch's: those are built for aarch64 only, under Arch's package name, so that one dependency list
+fits both):
+
+| Package | Plugins in the snapshots | x86_64 | aarch64 |
+|---|---|---|---|
+| `distrho-ports-lv2` | Noize Mak3r (7 snapshots), Obxd (5), Tal-Reverb, Tal-Reverb-II, Tal-Dub-3, Tal-Filter | convert | convert |
+| `helm-lv2` | Helm (5) | convert | convert |
+| `calf` | Calf Compressor (5), Phaser, Flanger, Saturator | Arch | ALARM |
+| `shiro-lv2` | Shiroverb (4), Larynx | convert | convert |
+| `swh-lv2` | SC4 (3), DJ EQ | convert | convert |
+| `dpf-plugins-lv2` | Ping Pong Pan (3), 3 Band EQ | Arch | convert |
+| `ykchorus-lv2` | YK Chorus (3) | convert | convert |
+| `dexed-lv2` | Dexed (3) | convert | convert |
+| `dragonfly-reverb-lv2` | Dragonfly Hall Reverb (3), Room Reverb | Arch | convert |
+| `guitarix` | Gxdigital_delay_st (3), GxFlanger (2) | Arch | ALARM |
+| `mod-mda-lv2` | MDA Delay (2), DubDelay, DX10, RoundPan | convert | convert |
+| `mod-arpeggiator-lv2` | Arpeggiator (2) | convert | convert |
+| `fabla-lv2` | Fabla (2) | convert | convert |
+| `bolliedelay-lv2` | Bollie Delay (2) | convert | convert |
+| `string-machine-lv2` | String machine stereo chorus | done | done |
+| `x42-plugins-lv2` | MIDI Chord, Test Signal Generator | Arch | ALARM |
+| `mod-utilities-lv2` | Gain 2x2 | convert | convert |
+| `mod-distortion-lv2` | DS1 | convert | convert |
+| `mod-caps-lv2` | C* Fractal | convert | convert |
+| `mod-tap-lv2` | TAP AutoPanner, TAP Tubewarmth | convert | convert |
+| `punk-console-lv2` | Punk Console | convert | convert |
+| `talentedhack-lv2` | TalentedHack | convert | convert |
+| `zam-plugins-lv2` | ZamComp, ZamGrains | Arch | new recipe (nura-builds used Alpine's) |
+| `artyfx` | Roomy | Arch | convert (`artyfx-lv2`) |
+| `eq10q` | CS10QS, CS10QS-SC | Arch | convert (`eq10q-lv2`) |
+| `synthv1-lv2` | synthv1 | Arch | ALARM |
+| `neural-amp-modeler-lv2` | Neural Amp Modeler | convert | convert |
+| `ratatouille-lv2` | Ratatouille | convert | convert |
+| `aether-lv2` | Aether | convert | convert |
+| `kr106-lv2` | Ultramaster KR-106 | convert | convert |
+
+Engines: `zynaddsubfx` (convert: the ARM patch), `linuxsampler` (convert: the JACK port rename
+patch matters with PipeWire; not in ALARM), `sfizz-standalone`, `fluidsynth` (Arch, ALARM). Also
+`aeolus` (zynthian's fork), as zynthian enables it by default; setBfree and Pd from Arch.
+
+## 6. Build planning and package sets
+
+Port nura-builds' `scripts/plan-packages.py` and `sets/` as simply as works: `sets/<set>.sh`
+(`ARCHES`, `DIRS` or `PACKAGES`, `EXCLUDE_<arch>`, `CFLAGS_<arch>`, `FORCE_AFTER`), `sets/order`;
+`tools/ci-plan.py --plan` compares each recipe with the published repository (the release's
+`arch-builds.db`: `%BASE%`/`%VERSION%`) and a `manifest.json` published with it (per pkgbase:
+version, recipe hash, set): new, other version, or same version with another recipe hash (build;
+pacman won't upgrade to the same version, so a changed recipe should bump pkgrel, the plan warns),
+published without manifest entry (adopted). `FORCE_AFTER` rebuilds a set after another one; within
+a set the dependency order as before. `tools/ci-publish.sh` merges the built packages' entries into
+the manifest. CI: pushes and manual runs build the plan (manual: or a given list); a scheduled run
+isn't needed yet.
+
+Done when a push builds exactly what's new or changed on each architecture, and a run without
+changes builds nothing.
+
+**Status:** to do.
+
+## 7. The factory snapshots' engines and plugins
+
+Convert (skill `apkbuild-to-pkgbuild`) and build in CI the packages in the table above, most used
+first; for "In Arch, but convert" ones keep only what differs from Arch's PKGBUILD. Then aeolus.
+A meta package for what the factory snapshots need (`zynthian-desktop`, iteration 9, depends on it
+or is it).
+
+Done when every engine and plugin of the factory snapshots is installable from the releases on
+both architectures.
+
+**Status:** to do.
+
+## 8. The factory snapshot test
+
+`tools/test-snapshots.sh [ARCH]` (and a workflow, both architectures): a fresh container installs
+zynthian-ui and what the snapshots need from the releases, starts jackd (dummy driver) and
+zynthian as a user (Qt UI, offscreen), loads each factory snapshot in the running zynthian (as
+zynthian-ui's `tools/test_factory_snapshots.py` does, injected with `sys.remote_exec`, Python
+3.14, as its `tools/zyninject.sh`), sends notes to each chain and measures the peak on zynthian's
+main output with a JACK client. Reports per snapshot: loaded / missing engines or plugins / missing
+presets / silent chains. The content packs (SFZs: 1.2 GB for the snapshots) are optional
+(`--content`), cached.
+
+Done when the test runs on both architectures in CI and its report says which snapshots load and
+play, and why the others don't.
+
+**Status:** to do.
+
+## 9. zynthian on a desktop, as a normal user
+
+What an Arch desktop user needs to start zynthian in a window: a launcher and `.desktop` entry
+(zynthian-ui's `desktop/zynthian_desktop.sh` and its environment scripts: what they expect), audio
+with PipeWire's JACK (`pipewire-jack`, Arch's default) or jack2, realtime limits
+(`realtime-privileges`), zynthian's writable paths under `~/.local/share/zynthian` (nura-builds'
+desktop mode). A package (`zynthian-desktop`) and `docs/desktop.md`: from a fresh Arch desktop to
+a factory snapshot playing. Tested in a container as far as possible (Xvfb or offscreen, PipeWire
+in the container), with the list of what to check on a real desktop.
+
+**Status:** to do.
+
+## 10. The rest of the plugins
+
+The other "convert" rows of `docs/arch-differences.md` (zynthian's 313 enabled plugins), the Pd
+externals and `zynthian-puredata`, `zynthian-lv2-plugins` (meta package), in sets.
+
+**Status:** to do.
+
+## 11. armv7h (at the end)
+
+Iteration 4's notes: the arm64 runners run AArch32 natively, ALARM's armv7h makepkg.conf, `uname
+-m` inside the container. A set with nura-builds' armv7 list and CFLAGS.
+
+**Status:** to do (after phase 2 and 3, PLAN.md).
