@@ -95,9 +95,13 @@ ensure_image() {
 	docker image inspect "$tag" >/dev/null 2>&1 && return 0
 	# created here, not by docker's volume mount (that would make cache/ root's)
 	mkdir -p "$ROOT/cache/pkg/$arch" "$ROOT/cache/src" "$ROOT/cache/logs"
+	# pacman-key --init: the official image ships without a local master key, which
+	# pacman-key --lsign-key needs (--published)
 	setup='pacman -Syu --noconfirm --needed base-devel git'
 	if [[ $arch == x86_64 ]]; then
 		base=$UPSTREAM_IMAGE_x86_64
+		setup='pacman-key --init
+			'$setup
 		echo ">> creating $tag from $base" >&2
 		docker pull -q "${DOCKER_ARCH_OPTS[@]:0:2}" "$base" >/dev/null
 	else

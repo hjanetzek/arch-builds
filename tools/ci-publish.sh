@@ -39,6 +39,7 @@ The arch-builds pacman repository for $arch (packages, database, signatures), up
 
 \`\`\`
 curl -fsSLO https://raw.githubusercontent.com/$repo/main/keys/arch-builds.asc
+pacman-key --init    # only where there's no local master key yet (e.g. the archlinux docker image)
 pacman-key --add arch-builds.asc
 pacman-key --lsign-key $PUBLISHED_KEY
 \`\`\`
