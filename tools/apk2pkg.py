@@ -282,6 +282,9 @@ def convert_body(body, unexpand, builddir_expr, staging, is_sub):
             # Alpine: $pkgdir is the main package's directory, $subpkgdir this one's
             text = re.sub(r"\$\{?pkgdir\}?", "$srcdir/staging", text)
             text = re.sub(r"\$\{?subpkgdir\}?", "$pkgdir", text)
+            # Alpine: $pkgname is the main package's name in a subpackage function too; makepkg
+            # sets it to the package being built: the main name is $pkgbase there
+            text = re.sub(r"\$\{?pkgname\}?(?![A-Za-z0-9_])", "$pkgbase", text)
         else:
             text = re.sub(r"\$\{?pkgdir\}?", "$srcdir/staging", text)
     text = re.sub(r"(?m)^(\s*)amove\b", r"\1_amove", text)
