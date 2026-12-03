@@ -196,7 +196,8 @@ What the 15 factory snapshots use (parsed from the `.zss` files of zynthian-data
 `271e918`; 003 is in the old "layers" format, the others schema 1/5; MI/MR/AI/MX are zynthian's
 internal mixer/ALSA processors). Engines: ZynAddSubFX (9 snapshots; its banks are
 `/usr/share/zynaddsubfx/banks`), LinuxSampler (6; SFZ files from the content pack "Zynthian Factory
-SFZs"), sfizz (3; SFZs, jRhodes3d, Salamander Drumkit packs), FluidSynth (1; FluidR3 GM). None uses
+SFZs"; hjanetzek's zynthian-ui loads them in sfizz, see 8), sfizz (3; SFZs, jRhodes3d, Salamander
+Drumkit packs), FluidSynth (1; FluidR3 GM). None uses
 Aeolus, setBfree, Pure Data or SooperLooper. LV2 plugins by package (Arch Linux ARM lacks several
 of Arch's: those are built for aarch64 only, under Arch's package name, so that one dependency list
 fits both):
@@ -310,7 +311,27 @@ presets / silent chains. The content packs (SFZs: 1.2 GB for the snapshots) are 
 Done when the test runs on both architectures in CI and its report says which snapshots load and
 play, and why the others don't.
 
-**Status:** to do.
+**Status:** done (2026-12-04). `tools/test-snapshots.sh` with `tools/snapshot-test/`
+(`test_snapshots.py` injected into the running zynthian, `peak.py` the JACK meter, `report.py`),
+workflow `test-snapshots` (after each build on main, and by hand): x86_64 and aarch64, each with
+jackd (dummy driver) and with PipeWire (`--pipewire`: pipewire-jack, WirePlumber, a null sink, the
+user's D-Bus session; there also `--xvfb`: the Qt UI in an X11 window on Xvfb, a screenshot per
+snapshot), the content packs cached. The container needs CAP_SYS_PTRACE (remote_exec) and
+CAP_SYS_RESOURCE (su's pam_limits sets the realtime group's limits).
+**Results** (run 47227980747, all four jobs; zynthian-desktop from the releases, with the content
+packs): **15 of 15 factory snapshots load completely and play on every chain that takes MIDI**
+(001 7/7 chains audible, 002 5/5, 003 16/16, 004 2/2, 005 4/4, 006 8/8, 007 3/3, 008 6/6, 009 6/6,
+010 10/10, 011 6/6, 012 15/15, 013 8/8, 014 6/6, 015 10/10), on x86_64 and aarch64, with jackd and
+with PipeWire. Without the content packs (local run, x86_64, jackd): 10 of 15; silent are SFZ
+chains of 001, 009, 010, 012, 014 (their instruments are in the packs). Loads take 0.4-7.5 s.
+Notes: this zynthian-ui loads LinuxSampler chains with SFZ presets in sfizz
+(`zynthian_legacy_snapshot.linuxsampler_sfz_to_sfizz`: LinuxSampler dropped SFZ), so no factory
+snapshot runs linuxsampler; it is installed as zynthian's LS engine (GIG). The test's preset check
+(zynthian-ui's: `proc.preset_info` empty) didn't flag the missing SFZ files without the packs:
+only the silence shows them. A pipewire-jack null sink's ports aren't "physical", so the
+PipeWire runs set `ZYNTHIAN_AUDIO_MAIN_OUTPUT` (a desktop's ALSA sink is physical: zynthian's
+autoconnect finds it by itself, not tested). The UI stays on its start screen (snapshots are
+loaded through the state manager, not the UI); the meters show the audio.
 
 ## 9. zynthian on a desktop, as a normal user
 
@@ -322,7 +343,18 @@ desktop mode). A package (`zynthian-desktop`) and `docs/desktop.md`: from a fres
 a factory snapshot playing. Tested in a container as far as possible (Xvfb or offscreen, PipeWire
 in the container), with the list of what to check on a real desktop.
 
-**Status:** to do.
+**Status:** done as far as containers go (2026-12-04). `pkgs/zynthian/zynthian-desktop`:
+`/usr/bin/zynthian-desktop` (Qt UI by default, JACK check with a notification, PIPEWIRE_LATENCY
+256/48000, engine rescan after plugin changes), `zynthian.desktop` with zynthian's logo, depends on
+the factory snapshots' engines and plugins, jack, realtime-privileges; the install message says to
+add the user to realtime and audio. zynthian-ui's own launcher (`/usr/bin/zynthian`) already keeps
+everything under `~/.config/zynthian` and `~/.local/share/zynthian` (nura-builds' desktop mode).
+`docs/desktop.md`: the steps from a fresh Arch desktop, where zynthian keeps things,
+troubleshooting, and what to check on a real desktop. Tested: the snapshot test runs
+zynthian-desktop as a user in the groups realtime and audio, with PipeWire in a D-Bus session and
+the Qt UI in an X11 window (Xvfb), on both architectures (iteration 8). Not tested: a real desktop
+session (Wayland compositor, an ALSA sink, the menu entry, a MIDI keyboard, real-time scheduling
+taking effect).
 
 ## 10. The rest of the plugins
 

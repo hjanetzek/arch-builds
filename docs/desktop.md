@@ -5,6 +5,9 @@ playing its factory snapshots (the default performances), as a normal user, in a
 package `zynthian-desktop` sets up, and what it doesn't, is below; tested in containers (see "How
 this was tested"), not yet on a real desktop.
 
+Short version: add the repository before `[core]`, `pacman -Syu pipewire-jack zynthian-desktop`,
+`usermod -aG realtime,audio $USER`, log in again, `zynthian-factory-content`, start "zynthian".
+
 ## 1. Audio: PipeWire with its JACK library
 
 zynthian is a JACK application. On a current Arch desktop (GNOME, KDE Plasma, ...) the audio server
@@ -57,8 +60,9 @@ unlimited locked memory for zynthian's engines; `audio`: the content packs' dire
 
 ## 5. The factory snapshots' instruments
 
-Nine of the fifteen factory snapshots play SFZ instruments (LinuxSampler, sfizz) from zynthian's
-content packs, which aren't packages (some licences don't allow redistribution). As your user, with
+Several factory snapshots play SFZ instruments (in sfizz; zynthian loads the old LinuxSampler SFZ
+chains in sfizz too) from zynthian's content packs, which aren't packages (some licences don't
+allow redistribution). As your user, with
 network:
 
 ```sh
@@ -67,8 +71,8 @@ zynthian-factory-content          # about 3 GB download; -l lists, -n is a dry r
 
 It installs what ZynthianOS' image comes with into `/var/lib/zynthian/zynthian-data` (the packs
 the factory snapshots need: Zynthian Factory SFZs, jRhodes3d, Salamander Drumkit; and the other
-factory SF2s, pianos and drum kits). Without it those snapshots load, but their SFZ chains stay
-silent.
+factory SF2s, pianos and drum kits). Without it 001, 009, 010, 012 and 014 load, but their SFZ
+chains stay silent.
 
 ## 6. Start zynthian
 
@@ -125,7 +129,10 @@ In containers, not on a desktop (arch-builds' host isn't an Arch desktop):
 a user in the groups realtime and audio, installs the content packs the snapshots need, starts
 jackd with the dummy driver and `zynthian-desktop` with Qt's offscreen platform, loads every
 factory snapshot in the running zynthian, plays notes on each chain and measures zynthian's
-output with a JACK client. Results: docs/iterations.md (8).
+output with a JACK client; once with jackd (dummy driver), once with PipeWire, pipewire-jack and
+WirePlumber in the user's D-Bus session and zynthian's Qt UI in an X11 window (Xvfb). Result
+(2026-12-04): all 15 factory snapshots load completely and every chain that takes MIDI is audible,
+on x86_64 and aarch64, with both audio setups (docs/iterations.md, 8).
 
 What only a real desktop shows (please check):
 1. The menu entry and icon appear; zynthian's window opens on Wayland (GNOME, Plasma) and X11, at

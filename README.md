@@ -9,9 +9,11 @@ pmbootstrap). This repository reuses its design (package sets, per-recipe hashes
 what changed, a package repository as release files) and its recipes, converted to PKGBUILDs.
 
 Status: phase 1 (packages). zynthian (zynthian-ui with the Qt UI, zyncoder, zynthian-data,
-zynthian-jalv, zynthian-webconf, zynthian-packages, DrivenByMoss) and a few plugins build on CI for
-x86_64 and aarch64 and are published as a signed pacman repository; zynthian starts headless from
-it, a real setup (audio, display session, the plugin set) is still to come. See
+zynthian-jalv, zynthian-webconf, zynthian-packages, DrivenByMoss), the engines and the LV2 plugins
+of zynthian's factory snapshots build on CI for x86_64 and aarch64 and are published as a signed
+pacman repository; `zynthian-desktop` runs zynthian as a normal user on a desktop. In CI all 15
+factory snapshots load and play from it (jackd and PipeWire, both architectures); not yet tried on
+a real desktop. The rest of zynthian's ~300 default plugins is still to come. See
 [docs/PLAN.md](docs/PLAN.md) for the plan and [docs/iterations.md](docs/iterations.md) for the
 iterations. Agents: [AGENTS.md](AGENTS.md).
 
