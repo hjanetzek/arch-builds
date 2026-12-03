@@ -1,0 +1,51 @@
+# Maintainer: arch-builds <https://github.com/hjanetzek/arch-builds>
+# From hjanetzek/zynthian-packages' nura/zynthian-packages/APKBUILD (0_git20261108-r2), by hand.
+# The catalogue of zynthian's installable content packs (soundfonts, samples, IRs): per pack its
+# info.yml, art and a bash script that downloads the data from its origin (os.zynthian.org,
+# GitHub). No data itself. webconf's "Extra Packs" page reads it from
+# /usr/share/zynthian/zynthian-packages and runs the scripts. zynthian-factory-content installs
+# what ZynthianOS' image comes with.
+# nura-builds builds it from a checkout (branch nura, targets/zynthian.sh, --src); here the
+# branch's commit as a tarball.
+pkgname=zynthian-packages
+_commit=e062e1ef6968f50d2391d0295f200c57de962dda
+pkgver=0_git20261108
+pkgrel=1
+pkgdesc="zynthian synthesizer platform: catalogue and install scripts of the content packs"
+arch=('any')
+url="https://github.com/hjanetzek/zynthian-packages"
+license=('GPL-3.0-or-later')
+# The pack scripts: bash, downloads with wget or git, archives with tar/xz or unzip
+depends=('bash' 'git' 'tar' 'unzip' 'wget' 'xz')
+source=("$pkgname-$_commit.tar.gz::https://github.com/hjanetzek/zynthian-packages/archive/$_commit.tar.gz")
+sha512sums=('070c3cdaa966284f5194575e2a89ae7f318582f34d482ae6ad9ecd021679a9bac141d5d44207471f76e9f70286e5d26df461a2a5039160891f5526f16bbf19bf')
+
+prepare() {
+	cd "$srcdir/$pkgname-$_commit"
+	# zynthian-factory-content installs packages with apk: pacman here. Of its packages
+	# (fluid-soundfont fluidplug-lv2 vaporizer2-lv2-data-extra) arch-builds has the FluidR3 links
+	# (zynthian-soundfont-fluid, with Arch's soundfont-fluid) so far.
+	sed -i \
+		-e 's/^APKS=".*"/APKS="zynthian-soundfont-fluid"/' \
+		-e 's/apk info -e "\$p"/pacman -Q "$p"/g' \
+		-e 's/\$su apk add \$missing/$su pacman -S --needed $missing/' \
+		-e 's/install as root: apk add/install as root: pacman -S/' \
+		nura/zynthian-packages/zynthian-factory-content
+	! grep -n 'apk ' nura/zynthian-packages/zynthian-factory-content
+}
+
+package() {
+	cd "$srcdir/$pkgname-$_commit"
+	local dest="$pkgdir"/usr/share/zynthian/zynthian-packages
+	mkdir -p "$dest"
+	# The catalogue as the repository has it, without its CI and the recipe
+	tar -cf - --exclude=./.git --exclude=./.github --exclude=./nura . | tar -xf - -C "$dest"
+	find "$dest" -name '*.sh' -exec chmod 755 {} +
+
+	# Where the packs' data goes: system data with zynthian-data's layout beside the read-only
+	# /usr/share/zynthian/zynthian-data (zynthian-ui's desktop environment picks it up as
+	# ZYNTHIAN_PACKS_DATA_DIR). webconf runs as the device user: group audio, setgid.
+	install -d -m 2775 -g audio "$pkgdir"/var/lib/zynthian/zynthian-data
+
+	install -Dm755 nura/zynthian-packages/zynthian-factory-content -t "$pkgdir"/usr/bin/
+}
