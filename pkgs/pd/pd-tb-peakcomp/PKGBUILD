@@ -22,7 +22,7 @@ prepare() {
 	cd "$srcdir/tb_peakcomp-$_commit"
 	# Pd 0.57 asserts that the main signal inlet's dummy field is a t_float (it was a double)
 	sed -i 's/^\tdouble\t\tf_float2Sig;/\tt_float\t\tf_float2Sig;/' "src/tb_peakcomp~.c"
-	grep -q 't_float\t\tf_float2Sig;' "src/tb_peakcomp~.c"
+	grep -qP 't_float\t\tf_float2Sig;' "src/tb_peakcomp~.c"
 }
 
 build() {
