@@ -93,6 +93,8 @@ ensure_image() {
 	IMAGE=$tag
 	set_docker_arch_opts "$arch"
 	docker image inspect "$tag" >/dev/null 2>&1 && return 0
+	# created here, not by docker's volume mount (that would make cache/ root's)
+	mkdir -p "$ROOT/cache/pkg/$arch" "$ROOT/cache/src" "$ROOT/cache/logs"
 	setup='pacman -Syu --noconfirm --needed base-devel git'
 	if [[ $arch == x86_64 ]]; then
 		base=$UPSTREAM_IMAGE_x86_64
@@ -104,14 +106,17 @@ ensure_image() {
 		base=arch-builds-import-$arch:$(date +%Y%m%d)
 		echo ">> creating $tag from $tarball" >&2
 		docker import "${DOCKER_ARCH_OPTS[@]:0:2}" "$tarball" "$base" >/dev/null
-		# the kernel and firmware aren't needed in a build container. Under qemu-user, pacman's
-		# download sandbox fails (qemu doesn't implement Landlock): the DisableSandbox* options in such images.
-		setup='pacman-key --init
+		# the kernel and firmware aren't needed in a build container. pacman's download sandbox:
+		# its Landlock part fails in containers ("Operation not permitted" on GitHub's arm64
+		# runners; qemu-user doesn't implement Landlock), so it's off, as in the official archlinux
+		# image (DisableSandboxFilesystem); under qemu-user the syscall filter too.
+		setup='sed -i "s/^#\(DisableSandboxFilesystem\)/\1/" /etc/pacman.conf
+			grep -q "^DisableSandboxFilesystem" /etc/pacman.conf
+			pacman-key --init
 			pacman-key --populate archlinuxarm
 			pacman -Rdd --noconfirm $(pacman -Qq | grep -E "^linux-(aarch64|armv7|firmware)") || true
 			'$setup
-		[[ -z $EMULATED ]] || setup='sed -i "s/^#\(DisableSandbox\)/\1/" /etc/pacman.conf
-			grep -q "^DisableSandboxFilesystem" /etc/pacman.conf
+		[[ -z $EMULATED ]] || setup='sed -i "s/^#\(DisableSandboxSyscalls\)/\1/" /etc/pacman.conf
 			'$setup
 	fi
 	local c=arch-builds-image-$arch-$$
