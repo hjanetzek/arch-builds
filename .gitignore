@@ -4,3 +4,4 @@
 *.pkg.tar.zst.sig
 /pkgs/**/src/
 /pkgs/**/pkg/
+__pycache__/
