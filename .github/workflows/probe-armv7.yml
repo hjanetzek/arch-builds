@@ -1,0 +1,28 @@
+# Does GitHub's arm64 runner run 32-bit ARM (armv7h) code natively? (iteration 4: armv7h findings,
+# docs/iterations.md). Manual only; prints the CPU, the binfmt entries, and tries an armv7 container
+# without qemu, then Arch Linux ARM's armv7 root filesystem (tools/lib.sh: ensure_image armv7h).
+name: probe-armv7
+on: workflow_dispatch
+permissions: { contents: read }
+jobs:
+  probe:
+    runs-on: ubuntu-24.04-arm
+    steps:
+      - uses: actions/checkout@v7
+        with: { persist-credentials: false }
+      - name: CPU and binfmt
+        run: |
+          lscpu || true
+          grep -m1 -E 'Features|CPU part' /proc/cpuinfo || true
+          grep -E 'Features' /proc/cpuinfo | head -1
+          ls /proc/sys/fs/binfmt_misc/ || true
+          uname -a
+      - name: An armv7 container, natively
+        run: |
+          docker run --rm --platform linux/arm/v7 docker.io/arm32v7/busybox:latest uname -m \
+            && echo "NATIVE AArch32: yes" || echo "NATIVE AArch32: no"
+      - name: Arch Linux ARM armv7 image
+        run: |
+          start=$SECONDS
+          bash -euc '. tools/lib.sh; ensure_image armv7h; echo "image: $IMAGE"; docker run --rm "${DOCKER_ARCH_OPTS[@]}" "$IMAGE" bash -c "uname -m; pacman -Q pacman glibc gcc; grep -E \"^(CFLAGS|OPTIONS|PKGEXT)\" /etc/makepkg.conf"'
+          echo "minutes: $(( (SECONDS - start) / 60 ))"
