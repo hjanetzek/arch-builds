@@ -1,7 +1,7 @@
 # from nura-builds aports/lv2/amyboard-usbif: amyboard-usbif.post-install amyboard-usbif.post-upgrade
 
 post_install() {
-	# Load the AMYboard's udev rule (/etc/udev/rules.d/70-amyboard.rules). Only a reload: a trigger
+	# Load the AMYboard's udev rule (/usr/lib/udev/rules.d/70-amyboard.rules). Only a reload: a trigger
 	# would also replay the phone's own sound card to PipeWire. An AMYboard plugged in already gets
 	# the rule (group audio, no PipeWire, /dev/amyboard-repl) when it is plugged in again.
 	if command -v udevadm >/dev/null; then
@@ -10,7 +10,7 @@ post_install() {
 }
 
 post_upgrade() {
-	# Load the AMYboard's udev rule (/etc/udev/rules.d/70-amyboard.rules). Only a reload: a trigger
+	# Load the AMYboard's udev rule (/usr/lib/udev/rules.d/70-amyboard.rules). Only a reload: a trigger
 	# would also replay the phone's own sound card to PipeWire. An AMYboard plugged in already gets
 	# the rule (group audio, no PipeWire, /dev/amyboard-repl) when it is plugged in again.
 	if command -v udevadm >/dev/null; then

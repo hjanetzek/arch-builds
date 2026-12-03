@@ -25,10 +25,15 @@ pkgdesc="AMYboard USB expander: libamyx, amyx-test, amyx-dsp, a bring-up check, 
 arch=('x86_64' 'aarch64' 'armv7h')
 url="https://github.com/hjanetzek/amyx"
 license=('MIT')
+depends=('glibc' 'libgcc' 'libstdc++' 'alsa-lib' 'rtaudio' 'rtmidi')
 makedepends=('cmake' 'ninja' 'python' 'alsa-lib' 'rtaudio' 'rtmidi' 'lv2')
 # lv2_bitexact: lilv (its offline host) and libsndfile (the WAV renders); check_ttl.py: python3
 # (in makedepends)
 checkdepends=('lilv' 'libsndfile')
+# !lto: the Mutable Instruments objects get their symbols prefixed with objcopy
+# (logue_prefix.py), which doesn't work on LTO objects ("redefining symbols does not work on
+# LTO-compiled object files"); Arch's makepkg.conf has lto on, Alpine's abuild doesn't
+options=('!lto')
 source=("amyx-$_commit.tar.gz::https://github.com/hjanetzek/amyx/archive/$_commit.tar.gz"
         "eurorack-$_eurorack.tar.gz::https://github.com/pichenettes/eurorack/archive/$_eurorack.tar.gz"
         "stmlib-$_stmlib.tar.gz::https://github.com/pichenettes/stmlib/archive/$_stmlib.tar.gz")
@@ -36,15 +41,14 @@ sha512sums=('59daab481ea29efcdbf1d9e0d3812e6380c6cc33fbbaf62f6648d65e10171ab6dae
             '9b98ddccc9f6ab8beb3c534457f5cafbe8d5b9e16660664f603ba837c71168ac211fbb33d89473faee84ddec11e23d27642dea0f50758d486fb469fbcb0c81e7'
             'f42ca88e2284d7f860f2c3e4b04b0ecdaa94c73f2e066d419d2e7f158701c447b8823218f93677b90e7797efc0fff36b2d4911567683e5e9cad9be6974344142')
 
-# Alpine's split model: package() installs everything once (here into $_staging, in the first
+# Alpine's split model: package() installs everything once (into $srcdir/staging, in the first
 # package function makepkg runs, inside fakeroot), subpackages move their parts out (amove).
-_staging="$srcdir/staging"
 _amove() {
 	local p
 	for p in "$@"; do
 		p=${p#/}
 		mkdir -p "$pkgdir/$(dirname "$p")"
-		mv "$_staging/$p" "$pkgdir/$(dirname "$p")"/
+		mv "$srcdir/staging/$p" "$pkgdir/$(dirname "$p")"/
 	done
 }
 
@@ -77,34 +81,41 @@ check() {
 	ctest --test-dir build --output-on-failure
 }
 
-# package() of the APKBUILD, into $_staging; run once
+# package() of the APKBUILD, into $srcdir/staging; run once
 _stage() {
-	[[ -e $_staging ]] && return 0
-	mkdir -p "$_staging"
+	[[ -e $srcdir/staging ]] && return 0
+	mkdir -p "$srcdir/staging"
 	(
 	cd "$srcdir/amyx-$_commit/host"
-	DESTDIR="$_staging" cmake --install build
-	# 70-: before 73-seat-late.rules, so that TAG+="uaccess" takes effect (the rule's comment). In
-	# /etc, not /usr/lib/udev/rules.d: postmarketOS' mkinitfs has an apk trigger on /usr/lib/udev
-	# and would rebuild the initramfs at every install (as drivenbymoss); post-install reloads udev
-	install -Dm644 linux/99-amyboard.rules "$_staging"/etc/udev/rules.d/70-amyboard.rules
+	DESTDIR="$srcdir/staging" cmake --install build
+	# 70-: before 73-seat-late.rules, so that TAG+="uaccess" takes effect (the rule's comment).
+	# In /usr/lib/udev/rules.d (nura-builds: /etc, because of postmarketOS' mkinitfs trigger on
+	# /usr/lib/udev, which Arch doesn't have); post-install reloads udev
+	install -Dm644 linux/99-amyboard.rules "$srcdir/staging"/usr/lib/udev/rules.d/70-amyboard.rules
 	install -Dm644 linux/60-amyboard-no-pipewire.conf \
-		"$_staging"/usr/share/wireplumber/wireplumber.conf.d/60-amyboard-no-pipewire.conf
-	# the S III Neo's read-only bring-up check (OTG role, SM5502, enumeration, charger, PipeWire not
+		"$srcdir/staging"/usr/share/wireplumber/wireplumber.conf.d/60-amyboard-no-pipewire.conf
+	# the S III Neo's read-only bring-up check (kept: part of amyx's host tools, harmless elsewhere) (OTG role, SM5502, enumeration, charger, PipeWire not
 	# holding the card); POSIX sh with busybox tools, aplay/lsusb used when there
-	install -Dm755 phone/bringup-check.sh "$_staging"/usr/bin/amyboard-bringup-check
+	install -Dm755 phone/bringup-check.sh "$srcdir/staging"/usr/bin/amyboard-bringup-check
+	# Arch: MIT needs its licence file in each package
+	install -Dm644 ../LICENSE "$srcdir/staging"/usr/share/licenses/amyboard-usbif/LICENSE
 	)
 }
 
 package_amyboard-dsp-lv2() {
 	_stage
 	pkgdesc="AMYboard DSP plugins as LV2 (biquad_eq, am_reverb, macro_osc, modal_res)"
-	depends=()
+	depends=('glibc')
 	_amove usr/lib/lv2
+	# amyx's licence, and stmlib's for the Mutable Instruments code in macro_osc/modal_res
+	# (eurorack's README: MIT for the STM32F projects, plaits and rings among them)
+	install -Dm644 "$srcdir/amyx-$_commit/LICENSE" "$pkgdir"/usr/share/licenses/$pkgname/LICENSE
+	install -Dm644 "$srcdir/stmlib-$_stmlib/LICENSE" \
+		"$pkgdir"/usr/share/licenses/$pkgname/LICENSE.stmlib
 }
 
 package_amyboard-usbif() {
 	install=amyboard-usbif.install
 	_stage
-	cp -a "$_staging"/. "$pkgdir"/
+	cp -a "$srcdir/staging"/. "$pkgdir"/
 }
