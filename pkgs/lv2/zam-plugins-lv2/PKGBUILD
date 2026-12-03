@@ -1,0 +1,46 @@
+# Maintainer: arch-builds <https://github.com/hjanetzek/arch-builds>
+# From Arch's zam-plugins PKGBUILD (4.5-1, David Runge), the LV2 part only. For Arch Linux ARM,
+# which lacks it: on x86_64 Arch's zam-plugins-lv2 is used (same package name, so one dependency
+# list fits both). zynthian enables 8 ZamAudio plugins by default; the factory snapshot "008-Drone"
+# uses ZamComp and ZamGrains. nura-builds used Alpine's package (no recipe there). The tag
+# signature isn't checked (no key in the build container); the git checksum pins the tag. Without
+# HAVE_ZITA_CONVOLVER (Arch Linux ARM lacks zita-convolver): ZamHeadX2 uses its bundled copy.
+pkgname=zam-plugins-lv2
+pkgver=4.5
+pkgrel=1
+pkgdesc="Collection of audio plugins for high-quality processing - LV2 plugins"
+arch=('aarch64' 'armv7h')
+url="https://github.com/zamaudio/zam-plugins"
+license=('GPL-2.0-or-later')
+depends=('glibc' 'libgcc' 'libstdc++' 'dbus' 'fftw' 'libglvnd' 'libsamplerate' 'libx11' 'libxext')
+makedepends=('git' 'ladspa' 'jack' 'lv2')
+source=("zam-plugins::git+$url#tag=$pkgver"
+        "dpf::git+https://github.com/distrho/dpf.git"
+        "distrho-pugl::git+https://github.com/distrho/pugl.git")
+sha512sums=('731c746fcf8ca8add219854ae597092e4165bacc2be87ebcf7872248b580e71721c53b1a7b5ff1bda4870ac7c299c763246ca1c68a0d9382e4be67d6e072f1b9'
+            'SKIP'
+            'SKIP')
+
+prepare() {
+	cd zam-plugins
+	git submodule init
+	git config submodule.dpf.url "$srcdir/dpf"
+	git -c protocol.file.allow=always submodule update
+	cd dpf
+	git submodule init
+	git config submodule.dgl/src/pugl-upstream.url "$srcdir/distrho-pugl"
+	git -c protocol.file.allow=always submodule update
+}
+
+build() {
+	cd zam-plugins
+	make
+}
+
+package() {
+	cd zam-plugins
+	make DESTDIR="$srcdir/staging" PREFIX=/usr install
+	mkdir -p "$pkgdir"/usr/lib
+	mv "$srcdir"/staging/usr/lib/lv2 "$pkgdir"/usr/lib/
+	install -vDm644 README.md changelog -t "$pkgdir/usr/share/doc/$pkgname/"
+}

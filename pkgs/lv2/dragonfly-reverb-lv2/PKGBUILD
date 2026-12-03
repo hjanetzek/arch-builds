@@ -1,0 +1,34 @@
+# Maintainer: arch-builds <https://github.com/hjanetzek/arch-builds>
+# Converted from nura-builds aports/lv2/dragonfly-reverb-lv2 (3.2.10-r0) by tools/apk2pkg.py.
+# Dragonfly Reverb (hall, room, plate, early reflections; URIs urn:dragonfly:..., enabled by
+# default in zynthian: zynthian-sys recipe install_dragonfly.sh). The release's source tarball
+# includes DPF. DSP only (lv2_dsp per plugin, then the TTL generator); NOOPT: no x86 flags.
+# For Arch Linux ARM, which lacks Arch's dragonfly-reverb-lv2: on x86_64 Arch's package (with GUIs) is used;
+# same package name, so one dependency list fits both.
+pkgname=dragonfly-reverb-lv2
+pkgver=3.2.10
+pkgrel=1
+pkgdesc="Dragonfly Reverb LV2 plugins (no GUIs)"
+arch=('aarch64' 'armv7h')
+url="https://michaelwillis.github.io/dragonfly-reverb/"
+license=('GPL-3.0-or-later')
+depends=('glibc' 'libgcc' 'libstdc++')
+makedepends=('lv2')
+source=("https://github.com/michaelwillis/dragonfly-reverb/releases/download/$pkgver/dragonfly-reverb-$pkgver-src.tar.xz")
+sha512sums=('772b70169970e5ec68270d3cfa690ad1b258a2df79430ecb36cae78654a761cb9b495a769daef37307af9960106c302df4d61094f95eb4f8619a0b764aa8d019')
+
+build() {
+	cd "$srcdir/dragonfly-reverb-$pkgver"
+	local p
+	for p in plugins/*/; do
+		make -C "$p" NOOPT=true HAVE_OPENGL=false lv2_dsp
+	done
+	make -C dpf/utils/lv2-ttl-generator
+	dpf/utils/generate-ttl.sh
+}
+
+package() {
+	cd "$srcdir/dragonfly-reverb-$pkgver"
+	mkdir -p "$pkgdir"/usr/lib/lv2
+	cp -r bin/*.lv2 "$pkgdir"/usr/lib/lv2/
+}
