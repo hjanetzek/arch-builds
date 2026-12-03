@@ -1,3 +1,0 @@
-# tools/apk2pkg.py notes for string-machine-lv2 (from aports/lv2/string-machine-lv2); review, fix, then delete this file
-- makedepends: bash dropped (base, base-devel or glibc has it; a comment about it may be left over)
-- runtime depends: Alpine adds shared-library dependencies itself, makepkg doesn't; add them by hand (namcap on the built package); candidates from -dev makedepends: lv2
