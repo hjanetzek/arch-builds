@@ -70,6 +70,10 @@ docker run --rm --name "$c" "${DOCKER_ARCH_OPTS[@]}" \
 			ARCH_BUILDS_CFLAGS="$ARCH_BUILDS_CFLAGS" ARCH_BUILDS_JOBS="$ARCH_BUILDS_JOBS" \
 			makepkg --syncdeps --noconfirm --cleanbuild --noprogressbar $NOCHECK
 		cd /home/builder/out
+		# namcap: a report only (missing runtime dependencies, licences), never a failure
+		if pacman -S --noconfirm --needed namcap >/dev/null 2>&1; then
+			namcap -i *.pkg.tar.zst 2>&1 | grep -E " [EW]: " | sed "s/^/namcap: /" || true
+		fi
 		sudo -u builder cp -v -- *.pkg.tar.zst /repo/
 		cd /repo
 		for f in /home/builder/out/*.pkg.tar.zst; do

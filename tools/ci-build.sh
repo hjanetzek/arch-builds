@@ -6,7 +6,7 @@
 #
 # Uses the published repository (release ARCH) for dependencies when it exists, and the set's
 # CFLAGS_<arch> (sets/, tools/ci-plan.py --cflags). Prints a table
-# (package, result, minutes) and appends it to $GITHUB_STEP_SUMMARY if set; exits 1 if a package
+# (package, result, minutes; namcap's dependency errors below it) and appends it to $GITHUB_STEP_SUMMARY if set; exits 1 if a package
 # failed.
 set -uo pipefail
 . "$(dirname "$0")/lib.sh"
@@ -21,6 +21,7 @@ fi
 
 summary="| package | $arch | minutes |"$'\n'"|---|---|---|"$'\n'
 failed=()
+notes=
 for d in "$@"; do
 	name=$(basename "$d")
 	start=$SECONDS
@@ -37,7 +38,10 @@ for d in "$@"; do
 	echo ">> $name: $result ($min min)" >&2
 	[[ $result == ok ]] || tail -n 40 "$ROOT/cache/logs/$name.log" >&2
 	summary+="| $name | $result | $min |"$'\n'
+	n=$(grep -E "^namcap: .* E: Dependency .* detected and not included" "$ROOT/cache/logs/$name.log" | sed -E 's/.*Dependency ([^ ]+) detected.*/\1/' | sort -u | tr '\n' ' ')
+	[[ -z $n ]] || notes+="- $name: namcap: not in depends: $n"$'\n'
 done
+summary+=${notes:+$'\n'"$notes"}
 echo "$summary"
 [[ -z ${GITHUB_STEP_SUMMARY:-} ]] || echo "$summary" >>"$GITHUB_STEP_SUMMARY"
 ((${#failed[@]} == 0)) || { echo "failed on $arch: ${failed[*]}" >&2; exit 1; }
