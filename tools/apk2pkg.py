@@ -279,10 +279,10 @@ def convert_body(body, unexpand, builddir_expr, staging, is_sub):
     if staging:
         if is_sub:
             # Alpine: $pkgdir is the main package's directory, $subpkgdir this one's
-            text = re.sub(r"\$\{?pkgdir\}?", "$_staging", text)
+            text = re.sub(r"\$\{?pkgdir\}?", "$srcdir/staging", text)
             text = re.sub(r"\$\{?subpkgdir\}?", "$pkgdir", text)
         else:
-            text = re.sub(r"\$\{?pkgdir\}?", "$_staging", text)
+            text = re.sub(r"\$\{?pkgdir\}?", "$srcdir/staging", text)
     text = re.sub(r"(?m)^(\s*)amove\b", r"\1_amove", text)
     text = re.sub(r'"?\$\{?builddir\}?"?', bash_dq(builddir_expr), text)
     return text.split("\n")
@@ -467,16 +467,15 @@ def main():
     if staging:
         out.append("")
         out.append("# Alpine's split model: package() installs everything once (here into "
-                   "$_staging, in the first")
+                   "$srcdir/staging, in the first")
         out.append("# package function makepkg runs, inside fakeroot), subpackages move their "
                    "parts out (amove).")
-        out.append('_staging="$srcdir/staging"')
         out.append("_amove() {")
         out.append("\tlocal p")
         out.append('\tfor p in "$@"; do')
         out.append('\t\tp=${p#/}')
         out.append('\t\tmkdir -p "$pkgdir/$(dirname "$p")"')
-        out.append('\t\tmv "$_staging/$p" "$pkgdir/$(dirname "$p")"/')
+        out.append('\t\tmv "$srcdir/staging/$p" "$pkgdir/$(dirname "$p")"/')
         out.append("\tdone")
         out.append("}")
 
@@ -520,10 +519,10 @@ def main():
         stage_body = convert_body(function_text(lines, funcs["package"]), unexpand,
                                   builddir_expr, True, False) if "package" in funcs else []
         out.append("")
-        out.append("# package() of the APKBUILD, into $_staging; run once")
+        out.append("# package() of the APKBUILD, into $srcdir/staging; run once")
         out.append("_stage() {")
-        out.append('\t[[ -e $_staging ]] && return 0')
-        out.append('\tmkdir -p "$_staging"')
+        out.append('\t[[ -e $srcdir/staging ]] && return 0')
+        out.append('\tmkdir -p "$srcdir/staging"')
         out.append("\t(")
         out.append(f"\tcd {bash_dq(builddir_expr)}")
         out.extend(stage_body)
@@ -554,7 +553,7 @@ def main():
             if name in installs:
                 body2.insert(0, f"\tinstall={name}.install")
             emit_func(f"package_{name}", body2, cd=False, extra_top=top)
-        main_body = ["\t_stage", '\tcp -a "$_staging"/. "$pkgdir"/']
+        main_body = ["\t_stage", '\tcp -a "$srcdir/staging"/. "$pkgdir"/']
         if pkgname in installs:
             main_body.insert(0, f"\tinstall={pkgname}.install")
         emit_func(f"package_{pkgname}", main_body, cd=False)
