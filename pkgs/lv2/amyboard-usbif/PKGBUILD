@@ -1,0 +1,110 @@
+# Maintainer: arch-builds <https://github.com/hjanetzek/arch-builds>
+# Converted from nura-builds aports/lv2/amyboard-usbif (0.5.0_git20261203-r1) by tools/apk2pkg.py.
+# AMYboard USB expander (shorepine's ESP32-S3 Eurorack module as a class-compliant UAC2 + USB-MIDI
+# + CDC-ACM device): libamyx (the host side: card, MIDI, RtAudio/RtMidi), amyx-test, amyx-dsp (the
+# DSP slot harness), the udev rule (group audio, uaccess, no ModemManager, no sound server on its
+# card) and a WirePlumber rule that leaves the card alone; and the AMYboard's DSP plugins as LV2
+# bundles. From hjanetzek/amyx (the expander's firmware, DSP and host code; until 2026-11-30 the
+# user's tulipcc fork, tools/amyboard-usbif), host/. The LV2 URIs are
+# https://github.com/hjanetzek/amyx/dsp/<plugin> since amyx (zynthian: new engines, enable again).
+# The Mutable Instruments code (eurorack: plaits/rings, stmlib; MIT) for macro_osc/modal_res is
+# fetched at configure time upstream (dsp/mi/fetch.sh): here the same commits as
+# source= tarballs, passed as AMYX_DSP_MI_SRC (configure fails without them). The DSP code is built
+# with strict FP whatever CFLAGS say (dsp-host: -fno-fast-math ... after them), so the plugins
+# set's armv7 -O3 -funsafe-math-optimizations reach only libamyx and the tools.
+# split package: the main package goes last, after the others have moved their files out of the staging directory
+pkgbase=amyboard-usbif
+pkgname=('amyboard-dsp-lv2' 'amyboard-usbif')
+_commit=a5e4b4a43639d104885ff7a9be25caf283c981bd
+# the commits dsp/mi/fetch.sh pins
+_eurorack=f4cfa7697095a28d292bff758beb51deb49b5a86
+_stmlib=e3bd7c9cc00e4364166f9905c0509b6ffd0535ec
+pkgver=0.5.0_git20261203
+pkgrel=1
+pkgdesc="AMYboard USB expander: libamyx, amyx-test, amyx-dsp, a bring-up check, udev and WirePlumber rules"
+arch=('x86_64' 'aarch64' 'armv7h')
+url="https://github.com/hjanetzek/amyx"
+license=('MIT')
+makedepends=('cmake' 'ninja' 'python' 'alsa-lib' 'rtaudio' 'rtmidi' 'lv2')
+# lv2_bitexact: lilv (its offline host) and libsndfile (the WAV renders); check_ttl.py: python3
+# (in makedepends)
+checkdepends=('lilv' 'libsndfile')
+source=("amyx-$_commit.tar.gz::https://github.com/hjanetzek/amyx/archive/$_commit.tar.gz"
+        "eurorack-$_eurorack.tar.gz::https://github.com/pichenettes/eurorack/archive/$_eurorack.tar.gz"
+        "stmlib-$_stmlib.tar.gz::https://github.com/pichenettes/stmlib/archive/$_stmlib.tar.gz")
+sha512sums=('59daab481ea29efcdbf1d9e0d3812e6380c6cc33fbbaf62f6648d65e10171ab6daec39931f6291b6b265198b3a3b15096ff0c6077e9fcf43da93ac39b77ef822'
+            '9b98ddccc9f6ab8beb3c534457f5cafbe8d5b9e16660664f603ba837c71168ac211fbb33d89473faee84ddec11e23d27642dea0f50758d486fb469fbcb0c81e7'
+            'f42ca88e2284d7f860f2c3e4b04b0ecdaa94c73f2e066d419d2e7f158701c447b8823218f93677b90e7797efc0fff36b2d4911567683e5e9cad9be6974344142')
+
+# Alpine's split model: package() installs everything once (here into $_staging, in the first
+# package function makepkg runs, inside fakeroot), subpackages move their parts out (amove).
+_staging="$srcdir/staging"
+_amove() {
+	local p
+	for p in "$@"; do
+		p=${p#/}
+		mkdir -p "$pkgdir/$(dirname "$p")"
+		mv "$_staging/$p" "$pkgdir/$(dirname "$p")"/
+	done
+}
+
+prepare() {
+	cd "$srcdir/amyx-$_commit/host"
+	# the layout fetch.sh makes (mi.cmake's mi_prepare.py stages its own patched copies)
+	mkdir -p "$srcdir"/mi-src
+	ln -sfn "$srcdir"/eurorack-$_eurorack "$srcdir"/mi-src/eurorack
+	ln -sfn "$srcdir"/stmlib-$_stmlib "$srcdir"/mi-src/stmlib
+}
+
+build() {
+	cd "$srcdir/amyx-$_commit/host"
+	# AMYX_LV2_CV_PARAMS off: zynthian doesn't route CV ports (default on, for CV-routing hosts).
+	# AMYX_DSP_TEST_EXTRA_PLUGIN off: amyx's own test plugin for its out-of-tree hook (oot_gain,
+	# URI example.org) is on by default in a top-level build and would end up in the LV2 package
+	cmake -B build -G Ninja \
+		-DCMAKE_BUILD_TYPE=None \
+		-DCMAKE_INSTALL_PREFIX=/usr \
+		-DCMAKE_INSTALL_LIBDIR=lib \
+		-DAMYX_WITH_SDL=OFF \
+		-DAMYX_LV2_CV_PARAMS=OFF \
+		-DAMYX_DSP_MI_SRC="$srcdir"/mi-src \
+		-DAMYX_DSP_TEST_EXTRA_PLUGIN=OFF
+	cmake --build build
+}
+
+check() {
+	cd "$srcdir/amyx-$_commit/host"
+	ctest --test-dir build --output-on-failure
+}
+
+# package() of the APKBUILD, into $_staging; run once
+_stage() {
+	[[ -e $_staging ]] && return 0
+	mkdir -p "$_staging"
+	(
+	cd "$srcdir/amyx-$_commit/host"
+	DESTDIR="$_staging" cmake --install build
+	# 70-: before 73-seat-late.rules, so that TAG+="uaccess" takes effect (the rule's comment). In
+	# /etc, not /usr/lib/udev/rules.d: postmarketOS' mkinitfs has an apk trigger on /usr/lib/udev
+	# and would rebuild the initramfs at every install (as drivenbymoss); post-install reloads udev
+	install -Dm644 linux/99-amyboard.rules "$_staging"/etc/udev/rules.d/70-amyboard.rules
+	install -Dm644 linux/60-amyboard-no-pipewire.conf \
+		"$_staging"/usr/share/wireplumber/wireplumber.conf.d/60-amyboard-no-pipewire.conf
+	# the S III Neo's read-only bring-up check (OTG role, SM5502, enumeration, charger, PipeWire not
+	# holding the card); POSIX sh with busybox tools, aplay/lsusb used when there
+	install -Dm755 phone/bringup-check.sh "$_staging"/usr/bin/amyboard-bringup-check
+	)
+}
+
+package_amyboard-dsp-lv2() {
+	_stage
+	pkgdesc="AMYboard DSP plugins as LV2 (biquad_eq, am_reverb, macro_osc, modal_res)"
+	depends=()
+	_amove usr/lib/lv2
+}
+
+package_amyboard-usbif() {
+	install=amyboard-usbif.install
+	_stage
+	cp -a "$_staging"/. "$pkgdir"/
+}

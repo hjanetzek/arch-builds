@@ -1,0 +1,2 @@
+# tools/apk2pkg.py notes for edrumsynth-lv2 (from aports/lv2/edrumsynth-lv2); review, fix, then delete this file
+- runtime depends: Alpine adds shared-library dependencies itself, makepkg doesn't; add them by hand (namcap on the built package); candidates from -dev makedepends: lv2

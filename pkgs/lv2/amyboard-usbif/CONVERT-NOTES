@@ -1,0 +1,7 @@
+# tools/apk2pkg.py notes for amyboard-usbif (from aports/lv2/amyboard-usbif); review, fix, then delete this file
+- subpackages: amyboard-usbif-dev dropped (Arch keeps its files in amyboard-usbif)
+- install: amyboard-usbif.post-install -> amyboard-usbif.install post_install() (pacman passes the new version as $1, and the old one as $2 on upgrade)
+- install: amyboard-usbif.post-upgrade -> amyboard-usbif.install post_upgrade() (pacman passes the new version as $1, and the old one as $2 on upgrade)
+- PKGBUILD line 90: udev rule in /etc (postmarketOS mkinitfs trigger): Arch ships them in /usr/lib/udev/rules.d: install -Dm644 linux/99-amyboard.rules "$_staging"/etc/udev/rules.d/70-amyboard.rules
+- PKGBUILD line 88: postmarketOS-specific: # /etc, not /usr/lib/udev/rules.d: postmarketOS' mkinitfs has an apk trigger on /usr/lib/udev
+- runtime depends: Alpine adds shared-library dependencies itself, makepkg doesn't; add them by hand (namcap on the built package); candidates from -dev makedepends: alsa-lib rtaudio rtmidi lv2
