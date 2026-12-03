@@ -16,7 +16,6 @@ url="https://github.com/jpcima/string-machine"
 license=('BSL-1.0')
 # bash: DPF's utils/generate-ttl.sh is a bash script
 makedepends=('lv2')
-options=('!check')
 # bbd-line-clear-used-terms.patch: the BBD line cleared complex arrays per sample and per tick
 # (memsets, 13 % on a Cortex-A7): without them (bit-identical output)
 source=("$pkgname-$_commit.tar.gz::https://github.com/jpcima/string-machine/archive/$_commit.tar.gz"

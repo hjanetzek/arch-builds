@@ -18,7 +18,6 @@ makedepends=('python')
 # keymaps.json: zynthian-data up to its r4 build of 2026-11-25 has it too (later builds leave it
 # out); zynthian-ui reads it only there
 replaces=('zynthian-data')
-options=('!check')
 source=("zynthian-sys-$_sys_commit.tar.gz::https://github.com/zynthian/zynthian-sys/archive/$_sys_commit.tar.gz"
         "nura-engine-config.json"
         "keymaps-$_data_commit.json::https://raw.githubusercontent.com/zynthian/zynthian-data/$_data_commit/zynseq/keymaps.json"

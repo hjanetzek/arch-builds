@@ -234,6 +234,9 @@ class DepMapper:
             else:
                 out = base
         if out == "-":
+            if field in ("depends", "makedepends", "checkdepends"):
+                self.notes.append(f"{field}: {dep} dropped (base, base-devel or glibc has it; "
+                                  f"a comment about it may be left over)")
             return ""
         if self.known is not None and out not in self.known:
             self.notes.append(f"{field}: {dep} -> {out}: not an Arch package (or provide): "
@@ -424,7 +427,13 @@ def main():
     # options
     opts = []
     for o in v.get("options", "").split():
-        if o in ("!check", "!strip"):
+        if o == "!check":
+            # makepkg has no such option: check() runs when the PKGBUILD has one (makepkg
+            # --nocheck skips it). nura-builds turned it off almost everywhere; try with it on.
+            if "check" in funcs:
+                notes.append("options: !check dropped; the APKBUILD's check() is kept: remove "
+                             "it if the tests can't run on Arch")
+        elif o == "!strip":
             opts.append(o)
         else:
             notes.append(f"options: {o} dropped (no makepkg equivalent)")
