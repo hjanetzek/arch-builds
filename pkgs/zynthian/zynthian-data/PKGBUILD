@@ -1,0 +1,80 @@
+# Maintainer: arch-builds <https://github.com/hjanetzek/arch-builds>
+# From nura-builds aports/zynthian/zynthian-data (2610_git20261030-r5), written by hand.
+# zynthian's factory data, help pages and configuration templates. Built from the upstream
+# repositories (vangelis branch), unchanged. zynthian-lv2-custom applies lv2-custom/ (TTLs with
+# lv2:designation and port groups for zynthian's envelope/filter widgets) to the installed plugin
+# bundles as ZynthianOS does, but only where the ports match our builds: at install/upgrade and,
+# by the alpm hook, whenever a plugin package changes its bundle. (Those files belong to the plugin
+# packages: pacman -Qkk reports them as modified; --revert puts the originals back, which
+# pre_remove does.)
+#
+# Soundfonts: zynthian's fluidsynth engine lists soundfonts/sf2 (System banks), and its factory
+# snapshot "003-FluidR3 GM" wants FluidR3_GM.sf2 there. ZynthianOS links Debian's FluidR3 files
+# into it, nura-builds' fluid-soundfont too. Arch's soundfont-fluid installs them in
+# /usr/share/soundfonts: zynthian-soundfont-fluid (split package, depends on it) has the links,
+# so zynthian-data alone has no dangling ones. nura-builds also links Alpine's TimGM6mb, which Arch
+# doesn't package: left out.
+pkgbase=zynthian-data
+pkgname=('zynthian-data' 'zynthian-help' 'zynthian-soundfont-fluid')
+_data_commit=271e9188cc6bcbd5ff89ba27d1b312a8c68a3417
+_help_commit=e6f0305b2a4707db46c4618580ad045d53f6a58f
+pkgver=2610_git20261030
+pkgrel=1
+pkgdesc="zynthian factory data: presets, soundfonts, snapshots, sample files"
+arch=('any')
+url="https://github.com/zynthian/zynthian-data"
+license=('GPL-3.0-or-later')
+# zynthian-sys (config templates): its own recipe, zynthian-sys-config
+source=("zynthian-data-$_data_commit.tar.gz::https://github.com/zynthian/zynthian-data/archive/$_data_commit.tar.gz"
+        "zynthian-help-$_help_commit.tar.gz::https://github.com/zynthian/zynthian-help/archive/$_help_commit.tar.gz"
+        "zynthian-lv2-custom"
+        "zynthian-lv2-custom.hook")
+sha512sums=('1fdc591c80244485954a0d826667a268240d3ab5aa01203e6f81455d1ca3a2f394fe1b231439e6c8b0f50ef829a02591dbbe6d68cccbe8e05c586e280b46852a'
+            '73217c4f9ac1c464d927f711f0361614246f76d31c8ee4044cfd916be0c816856f3a2eeac1f681d074a2a0e5da7478440976aaf98d81f1b703a9d7565628d122'
+            '7a73440c1f4ca21d22f9d1444facd89f8232800fa8eb3983a7bdb2fd80928a084694a01b2be928d2144029f20617a85b1518e8e1de363c29188740aa8168854f'
+            'SKIP')
+
+# Same layout as zynthian-ui's desktop/install.sh (components data, help, sys)
+package_zynthian-data() {
+	# nura-builds: GPL-3.0-or-later AND custom (presets and samples from many sources)
+	license=('GPL-3.0-or-later' 'LicenseRef-zynthian-data')
+	depends=('python' 'python-rdflib')
+	optdepends=('zynthian-soundfont-fluid: the FluidR3 soundfonts in zynthian (factory snapshot 003-FluidR3 GM)')
+	install=zynthian-data.install
+
+	mkdir -p "$pkgdir"/usr/share/zynthian
+	cp -a "$srcdir"/zynthian-data-$_data_commit "$pkgdir"/usr/share/zynthian/zynthian-data
+	# zynseq's keymaps come with zynthian-sys-config (nura's entries added)
+	rm "$pkgdir"/usr/share/zynthian/zynthian-data/zynseq/keymaps.json
+
+	# Drop the prebuilt binaries (Pure Data externals, a plugin UI): built for ZynthianOS (ARM),
+	# they would make this package arch-specific (nura-builds: scanelf; here the ELF magic)
+	local f magic
+	while IFS= read -r -d '' f; do
+		LC_ALL=C IFS= read -r -n 4 -d '' magic <"$f" || true
+		[[ $magic == $'\x7fELF' ]] && rm -v "$f"
+	done < <(find "$pkgdir" -type f -size +3c -print0)
+
+	install -Dm755 "$srcdir"/zynthian-lv2-custom "$pkgdir"/usr/bin/zynthian-lv2-custom
+	install -Dm644 "$srcdir"/zynthian-lv2-custom.hook \
+		"$pkgdir"/usr/share/libalpm/hooks/zynthian-lv2-custom.hook
+	install -Dm644 "$srcdir"/zynthian-data-$_data_commit/LICENSE.txt -t "$pkgdir"/usr/share/licenses/$pkgname/
+}
+
+package_zynthian-help() {
+	pkgdesc="zynthian help pages"
+	url="https://github.com/zynthian/zynthian-help"
+	mkdir -p "$pkgdir"/usr/share/zynthian
+	cp -a "$srcdir"/zynthian-help-$_help_commit "$pkgdir"/usr/share/zynthian/zynthian-help
+}
+
+package_zynthian-soundfont-fluid() {
+	pkgdesc="FluidR3 soundfonts (Arch's soundfont-fluid) where zynthian's fluidsynth engine lists them"
+	license=('MIT')
+	depends=('zynthian-data' 'soundfont-fluid')
+	local d="$pkgdir"/usr/share/zynthian/zynthian-data/soundfonts/sf2 f
+	mkdir -p "$d"
+	for f in FluidR3_GM.sf2 FluidR3_GS.sf2; do
+		ln -s /usr/share/soundfonts/$f "$d"/$f
+	done
+}

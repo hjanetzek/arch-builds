@@ -1,0 +1,14 @@
+# zynthian-data: a plugin package installed or upgraded its bundle (and may have replaced an
+# adjusted TTL): apply zynthian-data's lv2-custom TTLs again, to the changed bundles only
+# (nura-builds: the apk trigger zynthian-data.trigger).
+[Trigger]
+Type = Path
+Operation = Install
+Operation = Upgrade
+Target = usr/lib/lv2/*
+
+[Action]
+Description = Applying zynthian's lv2-custom TTLs to changed LV2 bundles...
+When = PostTransaction
+Exec = /bin/sh -c 'sed -n "s|^\(usr/lib/lv2/[^/]*\).*|/\1|p" | sort -u | xargs -r /usr/bin/zynthian-lv2-custom -q || echo "zynthian-lv2-custom failed (plugins keep their own TTLs)"'
+NeedsTargets

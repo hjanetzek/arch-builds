@@ -1,0 +1,13 @@
+# zynthian-data's lv2-custom TTLs over the installed plugin bundles (checked, see the tool)
+post_install() {
+	zynthian-lv2-custom -q || echo "zynthian-lv2-custom failed (plugins keep their own TTLs)"
+}
+
+post_upgrade() {
+	post_install
+}
+
+# the plugin packages' own TTLs back before the tool and its data go
+pre_remove() {
+	zynthian-lv2-custom -q --revert || true
+}
