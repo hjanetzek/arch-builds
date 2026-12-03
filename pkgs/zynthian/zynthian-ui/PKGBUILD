@@ -38,7 +38,8 @@ depends=('glibc' 'libgcc' 'libstdc++'
 makedepends=('cmake' 'cython' 'nlohmann-json' 'python-pip' 'python-setuptools' 'python-wheel')
 # the engines zynthian runs as programs, where Arch has them (nura-builds' kiosk package depends on
 # its own builds; arch-builds' session package will decide, phase 2)
-optdepends=('zynthian-soundfont-fluid: the FluidR3 soundfonts in zynthian'
+optdepends=('drivenbymoss: controller drivers (Push, Launchpads, Maschine Mk2/JAM)'
+            'zynthian-soundfont-fluid: the FluidR3 soundfonts in zynthian'
             'fluidsynth: FluidSynth engine'
             'setbfree-standalone: setBfree organ engine'
             'zynaddsubfx: ZynAddSubFX engine (nura-builds carries an ARM speedup)'
