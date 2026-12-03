@@ -1,0 +1,24 @@
+# Maintainer: arch-builds <https://github.com/hjanetzek/arch-builds>
+# Test package for tools/build.sh's local repository: its build dependencies hello-arch-builds and
+# edrumsynth-lv2 exist only in out/<arch>/ ([arch-builds]); build() runs both.
+pkgname=hello-arch-builds-dep
+pkgver=1
+pkgrel=1
+pkgdesc="arch-builds' test package: built with dependencies from the local repository"
+arch=('any')
+url="https://github.com/hjanetzek/arch-builds"
+license=('0BSD')
+depends=('hello-arch-builds')
+makedepends=('hello-arch-builds' 'edrumsynth-lv2' 'lilv-tools')
+
+build() {
+	hello-arch-builds > greeting
+	# the plugin from [arch-builds], found by lilv
+	lv2info https://github.com/hjanetzek/mdt-lv2/edrumsynth > info
+	head -3 info >> greeting
+	cat greeting
+}
+
+package() {
+	install -Dm644 greeting "$pkgdir"/usr/share/hello-arch-builds/greeting
+}

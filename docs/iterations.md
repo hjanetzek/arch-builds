@@ -18,7 +18,17 @@ Done when: a trivial PKGBUILD (e.g. `pkgs/base/hello-arch-builds`) and one real 
 repository database lists them, and a second build that depends on the first gets it from
 `out/x86_64/`.
 
-**Status:** open
+**Status:** done (2026-12-03). `tools/build.sh` (with `tools/lib.sh`; `tools/run.sh` for install
+tests), `conf/makepkg-x86_64.conf`. Built: `pkgs/base/hello-arch-builds` (installed and run in a
+fresh container), `pkgs/lv2/edrumsynth-lv2` (by hand; check() ran, 13/13 ctest tests; `lv2ls`
+lists it after `pacman -S` from `[arch-builds]`; namcap clean), `pkgs/base/hello-arch-builds-dep`
+(its build dependencies hello-arch-builds and edrumsynth-lv2 came from `[arch-builds]`, its
+build() ran both). Notes: builds start from `arch-builds-x86_64:<date>` (the official image plus
+base-devel, committed once a day) rather than installing base-devel in every container;
+`cache/pkg/` is written by the container's root and can only be cleaned from a container (no sudo
+on the host); fakeroot prints "libfakeroot internal error: payload not recognized!" in every
+build, harmless (the package files are root-owned); `lv2ls`/`lv2info` are in Arch's
+`lilv-tools`, not `lilv`.
 
 ## 2. The converter, on a handful of recipes
 

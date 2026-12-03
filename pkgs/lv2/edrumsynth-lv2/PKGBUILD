@@ -1,0 +1,40 @@
+# Maintainer: arch-builds <https://github.com/hjanetzek/arch-builds>
+# From nura-builds aports/lv2/edrumsynth-lv2 (r0).
+# eDrumSynth: MicroDexed-touch's drum engine (the voices of the OpenElixir-02
+# firmware) as an LV2 instrument (URI https://github.com/hjanetzek/mdt-lv2/edrumsynth);
+# Zynthian engine key "JV/eDrumSynth". The plugin is lxrdrums/ in the mdt-lv2
+# repository. No ARM flags here: they come from the build.
+pkgname=edrumsynth-lv2
+_commit=1947b02d84c94dae956fe22f6ff952da03a3a8d8
+pkgver=0.3.2
+pkgrel=1
+pkgdesc="eDrumSynth: synthesized drums (MicroDexed-touch's drum engine) as an LV2 instrument"
+arch=('x86_64' 'aarch64' 'armv7h')
+url="https://github.com/hjanetzek/mdt-lv2"
+license=('GPL-3.0-only')
+depends=('glibc')
+makedepends=('cmake' 'ninja' 'lv2')
+# the LXR converter test (python), the preset test (lilv: built only with its pkg-config)
+checkdepends=('python' 'lilv')
+source=("$pkgname-$_commit.tar.gz::https://github.com/hjanetzek/mdt-lv2/archive/$_commit.tar.gz")
+sha512sums=('946f46e47e226556920ff5dba9937e6d182ba47b4e1dda14cfcabef20f58bd394e32b2df12e234db37b653943e94c03733c72be98cf7823c401bc9572693d0fb')
+
+build() {
+	cd "$srcdir/mdt-lv2-$_commit/lxrdrums"
+	cmake -B build -G Ninja \
+		-DCMAKE_BUILD_TYPE=None \
+		-DCMAKE_INSTALL_PREFIX=/usr
+	cmake --build build
+}
+
+check() {
+	cd "$srcdir/mdt-lv2-$_commit/lxrdrums"
+	# the generator, render, resampler and LXR converter tests; the TTL validators
+	# (lv2lint, sord_validate, lv2_validate) run only where installed
+	ctest --test-dir build --output-on-failure
+}
+
+package() {
+	cd "$srcdir/mdt-lv2-$_commit/lxrdrums"
+	DESTDIR="$pkgdir" cmake --install build
+}
