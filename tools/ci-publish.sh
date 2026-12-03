@@ -5,7 +5,9 @@
 #
 #   ARCH_BUILDS_GPG_KEY=... GH_TOKEN=... tools/ci-publish.sh ARCH DIR
 #
-# DIR holds the new *.pkg.tar.zst. The release (tag ARCH) is created if it doesn't exist. Signing
+# DIR holds the new *.pkg.tar.zst. The release (tag ARCH) is created if it doesn't exist. The
+# release's manifest.json (recipe hashes per pkgbase, tools/ci-plan.py --plan) gets the new
+# packages' entries (from this checkout's recipes: run it at the commit that was built). Signing
 # and repo-add run in an archlinux container, with the key in a temporary GNUPGHOME there. The
 # repository: arch-builds.db (+ .sig) and arch-builds.files (+ .sig) as plain files (release
 # assets can't be symlinks; the .tar.gz names too, as repo-add writes them), the packages and
@@ -32,6 +34,7 @@ trap 'rm -rf "$work"' EXIT
 if gh release view "$arch" -R "$repo" >/dev/null 2>&1; then
 	gh release download "$arch" -R "$repo" -D "$work" \
 		-p arch-builds.db.tar.gz -p arch-builds.files.tar.gz
+	gh release download "$arch" -R "$repo" -D "$work" -p manifest.json 2>/dev/null || true
 else
 	echo ">> creating release $arch" >&2
 	gh release create "$arch" -R "$repo" --latest=false --title "arch-builds $arch" --notes "$(cat <<NOTES
@@ -86,12 +89,21 @@ while read -r a; do
 	[[ -n ${newname[$(pkgname_of "$a")]:-} && -z ${newfile[$a]:-} ]] && obsolete+=("$a")
 done < <(gh release view "$arch" -R "$repo" --json assets --jq '.assets[].name')
 
+# the manifest: the built pkgbases' recipe hashes (and adopted entries), against the new database
+bases=()
+for f in "${pkgs[@]}"; do
+	bases+=("$(tar --zstd -xOf "$f" .PKGINFO | sed -n 's/^pkgbase = //p')")
+done
+"$ROOT/tools/ci-plan.py" --update-manifest "$work/manifest.json.new" --arch "$arch" \
+	--db "$work/arch-builds.db" --manifest "$work/manifest.json" $(printf '%s\n' "${bases[@]}" | sort -u)
+mv "$work/manifest.json.new" "$work/manifest.json"
+
 cd "$work"
 # packages first, then the database that lists them, then the old versions' files
 gh release upload "$arch" -R "$repo" --clobber ./*.pkg.tar.zst ./*.pkg.tar.zst.sig
 gh release upload "$arch" -R "$repo" --clobber arch-builds.db arch-builds.db.sig \
 	arch-builds.files arch-builds.files.sig arch-builds.db.tar.gz arch-builds.db.tar.gz.sig \
-	arch-builds.files.tar.gz arch-builds.files.tar.gz.sig
+	arch-builds.files.tar.gz arch-builds.files.tar.gz.sig manifest.json
 for a in "${obsolete[@]}"; do
 	echo ">> removing the replaced $a" >&2
 	gh release delete-asset "$arch" "$a" -R "$repo" -y

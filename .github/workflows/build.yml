@@ -2,11 +2,13 @@
 # archlinux image), aarch64 natively on ubuntu-24.04-arm (an Arch Linux ARM root filesystem,
 # tools/lib.sh). The packages are artifacts (packages-<arch>); with publish (manual runs) or on
 # pushes to main, they are signed and merged into the repository release <arch>
-# (tools/ci-publish.sh).
+# (tools/ci-publish.sh, which also updates the release's manifest.json).
 #
-# Which packages: the input (directories or names, "all", "default"), on pushes the recipes whose
-# files changed; tools/ci-plan.py puts them in dependency order. Packages built earlier come from
-# the published repository (tools/ci-build.sh).
+# Which packages: "plan" (pushes, and the default of manual runs): what the package sets (sets/)
+# have that the release <arch> lacks or has at another version or recipe hash (tools/ci-plan.py
+# --plan against the release's arch-builds.db and manifest.json); or the input's list (directories
+# or names, "all", "default"), put in dependency order. Packages built earlier come from the
+# published repository (tools/ci-build.sh).
 name: build
 on:
   workflow_dispatch:
@@ -16,16 +18,16 @@ on:
         options: [both, x86_64, aarch64]
         default: both
       packages:
-        description: "package directories or names in pkgs/, \"all\", \"default\" (iteration 2's five)"
+        description: "\"plan\" (what's new or changed), or package directories or names in pkgs/, \"all\", \"default\" (iteration 2's five)"
         type: string
-        default: default
+        default: plan
       publish:
         description: "sign and publish to the release <arch>"
         type: boolean
         default: false
   push:
     branches: [main]
-    paths: ["pkgs/**"]
+    paths: ["pkgs/**", "sets/**"]
 
 permissions: { contents: read }
 
@@ -38,31 +40,35 @@ jobs:
       aarch64: ${{ steps.plan.outputs.aarch64 }}
     steps:
       - uses: actions/checkout@v7
-        with: { fetch-depth: 0, persist-credentials: false }
+        with: { persist-credentials: false }
       - id: plan
         env:
           EVENT: ${{ github.event_name }}
           ARCH_INPUT: ${{ inputs.arch }}
           PACKAGES_INPUT: ${{ inputs.packages }}
-          BEFORE: ${{ github.event.before }}
-          AFTER: ${{ github.sha }}
+          REPO: ${{ github.repository }}
         run: |
-          if [ "$EVENT" = push ]; then
-            words=$(git diff --name-only "$BEFORE" "$AFTER" -- pkgs/ 2>/dev/null \
-              | awk -F/ 'NF >= 4 { print $1 "/" $2 "/" $3 }' | sort -u \
-              | while read -r d; do [ -f "$d/PKGBUILD" ] && echo "$d"; done)
-            arches='["x86_64","aarch64"]'
-          else
-            words=$PACKAGES_INPUT
+          words=plan
+          arches='["x86_64","aarch64"]'
+          if [ "$EVENT" != push ]; then
+            words=${PACKAGES_INPUT:-plan}
             case $ARCH_INPUT in
-              both) arches='["x86_64","aarch64"]' ;;
+              both) ;;
               *) arches="[\"$ARCH_INPUT\"]" ;;
             esac
           fi
           echo "arches=$arches" >> "$GITHUB_OUTPUT"
           for a in x86_64 aarch64; do
-            # shellcheck disable=SC2086 # a list
-            list=$( [ -n "$words" ] && tools/ci-plan.py --arch "$a" $words | tr '\n' ' ')
+            if [ "$words" = plan ]; then
+              base=https://github.com/$REPO/releases/download/$a
+              curl -fsSL -o "$a.db" "$base/arch-builds.db" || rm -f "$a.db"
+              curl -fsSL -o "$a.manifest.json" "$base/manifest.json" || rm -f "$a.manifest.json"
+              list=$(tools/ci-plan.py --plan --arch "$a" --db "$a.db" --manifest "$a.manifest.json" \
+                --summary "$GITHUB_STEP_SUMMARY" | tr '\n' ' ')
+            else
+              # shellcheck disable=SC2086 # a list
+              list=$(tools/ci-plan.py --arch "$a" $words | tr '\n' ' ')
+            fi
             echo "$a=$list" >> "$GITHUB_OUTPUT"
             echo "$a: $list"
           done

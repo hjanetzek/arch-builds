@@ -4,7 +4,8 @@
 #
 #   tools/ci-build.sh ARCH PKGDIR...
 #
-# Uses the published repository (release ARCH) for dependencies when it exists. Prints a table
+# Uses the published repository (release ARCH) for dependencies when it exists, and the set's
+# CFLAGS_<arch> (sets/, tools/ci-plan.py --cflags). Prints a table
 # (package, result, minutes) and appends it to $GITHUB_STEP_SUMMARY if set; exits 1 if a package
 # failed.
 set -uo pipefail
@@ -24,7 +25,8 @@ for d in "$@"; do
 	name=$(basename "$d")
 	start=$SECONDS
 	echo "::group::$name"
-	if "$ROOT/tools/build.sh" "$d" --arch "$arch" $published; then
+	cflags=$("$ROOT/tools/ci-plan.py" --cflags --arch "$arch" "$d")
+	if "$ROOT/tools/build.sh" "$d" --arch "$arch" $published --cflags "$cflags"; then
 		result=ok
 	else
 		result=FAILED
