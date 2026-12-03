@@ -8,5 +8,26 @@ nura-builds (`hjanetzek/nura-builds`) does the same for postmarketOS/Alpine (APK
 pmbootstrap). This repository reuses its design (package sets, per-recipe hashes, building only
 what changed, a package repository as release files) and its recipes, converted to PKGBUILDs.
 
-Status: planning. See [docs/PLAN.md](docs/PLAN.md) for the plan and
-[docs/iterations.md](docs/iterations.md) for the current iterations. Agents: [AGENTS.md](AGENTS.md).
+Status: phase 1 (packages). zynthian (zynthian-ui with the Qt UI, zyncoder, zynthian-data,
+zynthian-jalv, zynthian-webconf, zynthian-packages, DrivenByMoss) and a few plugins build on CI for
+x86_64 and aarch64 and are published as a signed pacman repository; zynthian starts headless from
+it, a real setup (audio, display session, the plugin set) is still to come. See
+[docs/PLAN.md](docs/PLAN.md) for the plan and [docs/iterations.md](docs/iterations.md) for the
+iterations. Agents: [AGENTS.md](AGENTS.md).
+
+## Using the repository
+
+```sh
+curl -fsSLO https://raw.githubusercontent.com/hjanetzek/arch-builds/main/keys/arch-builds.asc
+pacman-key --add arch-builds.asc
+pacman-key --lsign-key 42B659DCF79126CDDCA7F28A78B1BEB69719E799
+```
+
+and in `/etc/pacman.conf` (x86_64: Arch Linux; aarch64: Arch Linux ARM):
+
+```
+[arch-builds]
+Server = https://github.com/hjanetzek/arch-builds/releases/download/$arch
+```
+
+Then `pacman -Sy zynthian-ui`.

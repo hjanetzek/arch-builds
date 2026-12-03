@@ -61,8 +61,10 @@ work there).
   with `pacman-key --add keys/arch-builds.asc && pacman-key --lsign-key
   42B659DCF79126CDDCA7F28A78B1BEB69719E799`. Creating releases that publish packages still needs
   the user's OK.
-- **CPU baseline:** Arch's defaults (x86-64, armv8-a, ALARM's armv7-a); no x86-64-v3. Per-set extra
-  CFLAGS as in nura-builds (the armv7 plugins set: `-funsafe-math-optimizations -O3`).
+- **CPU baseline:** Arch's defaults (x86-64, armv8-a, ALARM's armv7-a with NEON); no x86-64-v3.
+  Per-set extra CFLAGS as in nura-builds (the armv7 plugins set: `-funsafe-math-optimizations
+  -O3`). LTO as the distribution does it: Arch's x86_64 builds with LTO, ALARM's (aarch64, armv7h)
+  without (`!lto` in its makepkg.conf, kept).
 - **Remote:** `github.com/hjanetzek/arch-builds` (created by the user, 2026-12-03).
 
 ## Recipe conversion (APKBUILD to PKGBUILD)
@@ -102,8 +104,8 @@ Iterations of phase 1: [iterations.md](iterations.md).
 
 - Arch Linux ARM lags behind Arch (packages, sometimes weeks); aarch64 packages built against it
   need its versions, not Arch's. Build against ALARM for ALARM.
-- armv7h on GitHub's arm64 runners: their CPUs may lack AArch32 (nura-builds: "natively where the
-  CPU runs 32-bit code, under QEMU otherwise").
+- armv7h on GitHub's arm64 runners: checked 2026-12-03 (Neoverse-N2): they run AArch32 code
+  natively; `uname -m` says aarch64 inside the container (iterations.md, 4).
 - zynthian-ui's packaging in nura-builds builds from checkouts (`--src`) and seeds bundled Python
   packages (`aports/zynthian/seed-distfiles.sh`): read those before converting.
 - Licences: `amyx-bazzline-lv2` is LXR02 Open-Source (non-commercial); keep the licence field and

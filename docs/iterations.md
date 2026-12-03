@@ -1,7 +1,7 @@
 # Iterations (phase 1: packages for x86_64 and aarch64)
 
 Each iteration ends with a commit (or a few) and an update of its **Status** line here. Work in
-order; an iteration may be split if it grows. Push to `origin` only with the user's OK.
+order; an iteration may be split if it grows. Pushing, CI and releases: see AGENTS.md.
 
 ## 1. Container builds (x86_64)
 
@@ -91,7 +91,45 @@ An Arch Linux ARM image for docker (`os.archlinuxarm.org/os/ArchLinuxARM-aarch64
 --arch aarch64` running it under qemu-user (binfmt is registered on this host) or natively on an
 arm64 machine. Build iteration 2's packages for aarch64. Note how long a build takes under qemu.
 
-**Status:** open
+Changed (user, 2026-12-03): aarch64 builds run natively on GitHub's free arm64 runners
+(`ubuntu-24.04-arm`, as nura-builds' workflows), qemu only for local smoke tests; a workflow that
+builds on both architectures and publishes the releases `x86_64` / `aarch64`.
+
+**Status:** done (2026-12-03).
+- `tools/lib.sh` `ensure_image aarch64` (and `armv7h`): ALARM's tarball into `cache/alarm/`, md5
+  and signature checked (`keys/archlinuxarm.asc`), imported, keyring populated, kernel/firmware
+  removed, base-devel; natively on an arm64 machine, under qemu-user here (the static interpreter
+  mounted: this host's binfmt entries lack the F flag). pacman's Landlock sandbox fails in
+  containers (qemu: not implemented; the arm64 runner: "Operation not permitted"):
+  `DisableSandboxFilesystem`, as the official archlinux image has. `conf/makepkg-aarch64.conf`:
+  ALARM's defaults except `PKGEXT=.pkg.tar.zst` (ALARM: `.xz`). `build.sh`/`run.sh --published`
+  use the published repository for dependencies.
+- **ALARM vs. Arch:** ALARM's makepkg.conf has `!lto` (and an empty `LTOFLAGS`): aarch64 packages
+  are built without LTO, as ALARM's own (kept; PKGBUILDs that need `!lto` on x86_64 still say so).
+  The TTL validators exist on ALARM (`lv2lint` 0.16.2, `sord`, `lv2`): edrumsynth-lv2 14/14,
+  mdt-va-lv2 13/13, amyboard-usbif 11/11 tests pass on aarch64 as on x86_64. Same toolchain as
+  Arch (gcc 16.1.1, glibc 2.43, pacman 7.1), Qt 6.12.1 and PySide6 6.12.1 (`pyside6`).
+- **Build times:** under qemu here, edrumsynth-lv2 3.5 min (image: ~3 min); natively on the arm64
+  runner 0.3 min (image 1.4 min): edrumsynth-lv2 0.3, string-machine-lv2 0.3, mdt-va-lv2 0.2,
+  zynthian-sys-config 0.1, amyboard-usbif 1.0 min; on the x86_64 runner the five took 1.6 min.
+- **CI:** `.github/workflows/build.yml` (manual: arch, packages, publish; pushes that change
+  `pkgs/`): `tools/ci-plan.py` (dependency order), `tools/ci-build.sh` (keeps going, summary with
+  times; red if a package failed), `tools/ci-publish.sh` (signs packages and database with the CI
+  key in a temporary GNUPGHOME, uploads, removes replaced versions' assets). Releases `x86_64` and
+  `aarch64` created; a clean archlinux container (and ALARM under qemu) adds the repository
+  (`pacman-key --init` first in the docker image: it has no local master key) and installs
+  edrumsynth-lv2 with signature checks; `lv2ls` lists it.
+- **armv7h** (not built yet): the arm64 runners (Neoverse-N2) run AArch32 code natively: an
+  `arm32v7` container and ALARM's armv7 root filesystem run without qemu
+  (`.github/workflows/probe-armv7.yml`: image in 1 min). ALARM's armv7h makepkg.conf:
+  `-march=armv7-a -mfloat-abi=hard -mfpu=neon` (so NEON is its baseline; VFPv4 isn't), `!lto`,
+  `.pkg.tar.xz`, the same gcc/glibc/pacman as aarch64. Inside the container `uname -m` says
+  `aarch64` (no linux32 personality): builds that ask uname (cmake's processor, some configure
+  scripts) may need `setarch linux32` around makepkg. nura-builds' armv7 CPU flags (VFPv4,
+  `-funsafe-math-optimizations -O3` for the plugin set) would go into `conf/makepkg-armv7h.conf`.
+- Next (not done): port nura-builds' `plan-packages.py` (build only what changed: recipe hashes
+  against the published database) and the sets; today a push builds the changed recipes, a manual
+  run the given list.
 
 ## 5. zynthian's own recipes
 
@@ -105,9 +143,51 @@ simplest). Done when `pacman -S zynthian-ui` from `out/x86_64` installs in a cle
 container and `zynthian_qt_main.py` starts there headless (`QT_QPA_PLATFORM=offscreen`, jackd with
 the dummy driver) without import errors; describe what's missing for a real run.
 
-**Status:** open
+**Status:** done (2026-12-03), from the published repository rather than `out/x86_64`, on x86_64
+and aarch64.
+- **Sources:** nura-builds builds zynthian-ui, zyncoder, zynthian-webconf and zynthian-packages
+  from checkouts (`targets/zynthian.sh`: hjanetzek's branches `main`/`nura`, pmbootstrap `--src`,
+  which skips `$source`; hence `seed-distfiles.sh`, which puts zynthian-ui's bundled Python wheels
+  and sdists into pmbootstrap's distfiles cache). Here: each branch's commit as a GitHub tarball
+  (`_commit`, pkgver `<base>_git<commit date>`), the Python packages as ordinary sources
+  (`noextract`, built/installed in build()/package() as nura-builds does). zynthian-webconf's pip
+  requirements (nura-builds: pip with network in build()) are sources with the requirements'
+  sha256 pins, mido from Arch. DrivenByMoss: a fixed commit, crates by `cargo fetch --locked`.
+- **Recipes** (all by hand; the converter only for zynthian-jalv): `zynthian-jalv` (+ `-gtk`),
+  `python-pyalsaaudio` (new), `sooperlooper` (engines), `zyncoder`, `zynthian-data` (+
+  `zynthian-help`, `zynthian-soundfont-fluid`), `zynthian-ui`, `zynthian-packages`,
+  `zynthian-webconf`, `drivenbymoss`. Arch-specific fixes: the zynlibs' `-Werror` dropped (Arch's
+  `_FORTIFY_SOURCE=3` warns about unchecked `fread()`), drivenbymoss `!lto` (the vendored Lua as GCC
+  LTO objects vanished from the Rust cdylib: `undefined symbol: lua_absindex`), udev rule and alpm
+  hook instead of `/etc/udev` and the apk trigger, zynthian-factory-content with pacman.
+- **Soundfonts:** Arch's `soundfont-fluid` installs `/usr/share/soundfonts/FluidR3_{GM,GS}.sf2`;
+  the links in zynthian-data's `soundfonts/sf2` are the split package `zynthian-soundfont-fluid`
+  (depends on soundfont-fluid; zynthian-ui and zynthian-factory-content want it). Alpine's
+  TimGM6mb (nura-builds links it too) isn't in Arch: left out.
+- **CI** (run 47135288153): drivenbymoss 1.5 / 1.9 min (x86_64 / aarch64), zynthian-data 2.9 /
+  4.1, zynthian-packages 0.1 / 0.1, zynthian-ui 1.0 / 1.6, zynthian-webconf 0.7 / 0.8; published.
+- **Test** (`tools/test-zynthian.sh`, workflow `test-zynthian`, run 47139501686: both green): a fresh archlinux container
+  (aarch64: ALARM) adds the repository, `pacman -S jack2 zynthian-ui zynthian-webconf
+  drivenbymoss edrumsynth-lv2`, starts jackd with the dummy driver and, as a user,
+  `QT_QPA_PLATFORM=offscreen ZYNTHIAN_UI=qt zynthian` (the launcher runs zynthian_qt_main.py):
+  "QML UI loaded", OSC (1370) and websocket (8370) servers up, LV2 scan finds the plugin, the 11
+  DrivenByMoss controller drivers load, clean stop on TERM. No import errors (tkinterweb, the Tk
+  UI's help viewer, is left out on purpose). Noise: Arch's python-lilv raises in `UIs.__del__`
+  (`AttributeError: 'UIs' object has no attribute 'world'`), harmless; "plugins.json" is missing
+  on the first start until the scan has written its cache. zynthian-webconf serves on :8080
+  (tested in a container from `out/`).
+- **Missing for a real run:** an audio setup (PipeWire with pipewire-jack, or jackd on a real
+  card; realtime limits and memlock for the user: "Cannot use real-time scheduling"); a display
+  session (cage/niri kiosk, autologin: phase 2's session package, nura-builds'
+  postmarketos-ui-zynthian); the plugin set (only five of nura-builds' ~100 LV2/engine recipes are
+  built; zynthian lists what's installed) and the engines with nura-builds' patches (aeolus fork,
+  linuxsampler, zynaddsubfx/setBfree builds; Arch's are optional dependencies for now);
+  zynthian-webconf enabled as a user service; the zynthian kits' hardware (zyncoder-hw with
+  wiringPi, zynthian-hw) for the Raspberry Pi; FluidPlug/Vaporizer2's extra data for
+  zynthian-factory-content.
 
 ## After phase 1's iterations
 
-Port `plan-packages.py`/`publish.sh` (pacman `.db`, GPG), the sets, the workflows; then phase 2
-(see PLAN.md). Ask the user before creating releases or the CI signing key.
+`publish.sh` is ported (`tools/ci-publish.sh`, iteration 4); still to do: `plan-packages.py`
+(build only what changed, recipe hashes against the published database), the sets (plugins,
+Pure Data, engines), armv7h, then phase 2 (see PLAN.md).

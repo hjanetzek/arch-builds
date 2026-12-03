@@ -186,6 +186,12 @@ Things to know when using Arch's packages:
 The "convert" rows above, in the order iteration 5 and the plugin sets need them: first
 zynthian's own and its runtime dependencies (`zynthian-jalv`, `zyncoder`, `zynthian-data`,
 `zynthian-ui`, `python-pyalsaaudio`, `sooperlooper`, `zynthian-puredata` and the Pd externals,
-`zynthian-lv2-plugins`), then the plugins zynthian enables by default, then the rest. Before
+`zynthian-lv2-plugins`), then the plugins zynthian enables by default, then the rest.
+Done in iteration 5 (2026-12-03): `zynthian-jalv`, `python-pyalsaaudio` (new, the AUR's as the
+reference), `sooperlooper`, `zyncoder`, `zynthian-data` (with `zynthian-help` and
+`zynthian-soundfont-fluid`: the FluidR3 links to Arch's `soundfont-fluid`), `zynthian-ui`,
+`zynthian-webconf`, `zynthian-packages`, `drivenbymoss`; zynthian-ui's engines from Arch
+(fluidsynth, setbfree-standalone, zynaddsubfx, sfizz-standalone, pd, linuxsampler, aeolus) are
+optional dependencies until the converted ones with nura-builds' patches exist. Before
 converting one, check its row: for "In Arch, but convert" ones, compare with Arch's PKGBUILD
 (`pkgctl repo clone` or the GitLab packaging repository) and keep only what differs.

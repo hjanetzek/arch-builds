@@ -96,3 +96,18 @@ was single-quoted; `license=` and `replaces=` assignments in the main package() 
 Now 120 of 121 parse; `qt6-qtwayland` (not needed: Arch has Qt) assigns `depends` inside a `case`
 statement, which is left as it is with a note. Parsing isn't building: each recipe still needs
 the hand review above.
+
+## zynthian's recipes (iteration 5)
+
+Written by hand (the converter only produced a start for zynthian-jalv): they build from
+checkouts in nura-builds (`--src`), which a PKGBUILD replaces by a pinned commit's tarball. Things
+that will come up again in converted recipes:
+- `-Werror` in upstream CMake files breaks with Arch's `-D_FORTIFY_SOURCE=3` (unchecked
+  `fread()`, `write()`: `warn_unused_result`); Alpine's flags don't trigger it. Drop `-Werror` in
+  prepare() (a `-Wno-error` in CXXFLAGS loses against `add_definitions(-Werror)`).
+- Rust crates that build C code with `cc` (mlua's vendored Lua) and end up in a cdylib: Arch's LTO
+  makes the C objects GCC bitcode, which the Rust link drops (undefined symbols at load time):
+  `options=('!lto')`. On aarch64/armv7h ALARM builds without LTO anyway.
+- `CMAKE_BUILD_TYPE=None` (Arch's flags only) instead of nura-builds' `RelWithDebInfo`/`Release`.
+- Alpine triggers become alpm hooks with `NeedsTargets` (the paths come on stdin, relative, without
+  the leading slash).

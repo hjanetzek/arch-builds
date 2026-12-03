@@ -12,12 +12,13 @@ use it; this describes what it does (and how to do it by hand until then).
 ## Conventions
 
 - Containers and images: names start with `arch-builds` (`arch-builds-build-<pkg>`,
-  `arch-builds-alarm-aarch64:<date>`). Remove your containers when done (`docker rm`); never touch
+  `arch-builds-aarch64:<date>`). Remove your containers when done (`docker rm`); never touch
   other containers or prune globally.
 - `out/<arch>/`: built packages plus the repository database (`repo-add -n -R
   out/<arch>/arch-builds.db.tar.gz out/<arch>/*.pkg.tar.zst`). Mounted read-only as `/repo` in later
-  builds, with `[arch-builds]` / `SigLevel = Optional TrustAll` / `Server = file:///repo` *before*
-  `[core]` in the container's pacman.conf, so our packages win.
+  builds, as `[arch-builds-local]` / `SigLevel = Optional TrustAll` (symlinks in `/localrepo`:
+  pacman wants `<repo name>.db`) *before* `[core]` in the container's pacman.conf, so our packages
+  win.
 - `cache/src/` (makepkg `SRCDEST`) and `cache/pkg/` (pacman's package cache) as volumes: downloads
   survive containers.
 - Build as an unprivileged user inside the container (makepkg refuses root). The container runs as
@@ -45,23 +46,32 @@ repository to pacman.conf before `pacman -Syu` when the package depends on our p
 
 ## aarch64 / armv7h (Arch Linux ARM)
 
-There's no official ALARM docker image. Import the root filesystem:
-
-```sh
-mkdir -p cache/alarm && cd cache/alarm
-curl -fLO http://os.archlinuxarm.org/os/ArchLinuxARM-aarch64-latest.tar.gz
-curl -fLO http://os.archlinuxarm.org/os/ArchLinuxARM-aarch64-latest.tar.gz.md5   # and .sig: check it
-md5sum -c ArchLinuxARM-aarch64-latest.tar.gz.md5
-docker import --platform linux/arm64 ArchLinuxARM-aarch64-latest.tar.gz arch-builds-alarm-aarch64:$(date +%Y%m%d)
-```
-
-Then the same `docker run` with `--platform linux/arm64` and that image; first `pacman-key --init
-&& pacman-key --populate archlinuxarm`. qemu-user binfmt is registered on this host: it works but is
-5-20x slower than native; prefer small packages locally, big ones on arm64 runners later. armv7h:
-`ArchLinuxARM-armv7-latest.tar.gz`, `--platform linux/arm/v7`.
+`tools/build.sh PKGDIR --arch aarch64` (and `tools/run.sh --arch aarch64`). There's no official
+ALARM docker image: `ensure_image` (tools/lib.sh) downloads `ArchLinuxARM-<arch>-latest.tar.gz` to
+`cache/alarm/`, checks its md5 and its signature (key `68B3537F39A313B3E574D06777193F152BDBE6A6`,
+`keys/archlinuxarm.asc`), `docker import`s it and commits `arch-builds-aarch64:<date>` with the
+keyring populated, kernel/firmware removed, base-devel and git. What differs from x86_64:
+- **qemu-user locally:** this host's binfmt entries lack the F flag, so the static interpreter is
+  mounted into the container (`DOCKER_ARCH_OPTS`); 5-20x slower than native (edrumsynth-lv2: 3.5 min
+  vs. 0.3 on the arm64 runner). Prefer CI (`.github/workflows/build.yml`, `ubuntu-24.04-arm`, native)
+  for anything bigger than a smoke test.
+- **pacman's sandbox:** Landlock fails in containers (qemu doesn't implement it; GitHub's runner
+  says "Operation not permitted"): `DisableSandboxFilesystem` in the image, as the official
+  archlinux image has (under qemu also `DisableSandboxSyscalls`).
+- **ALARM's makepkg.conf:** `!lto` (kept, `conf/makepkg-aarch64.conf`), `PKGEXT=.pkg.tar.xz`
+  (changed to `.zst`), the user `alarm` with uid 1000 (build.sh removes it).
+- **armv7h:** `ArchLinuxARM-armv7-latest.tar.gz`, `--platform linux/arm/v7`. GitHub's arm64 runners
+  (Neoverse-N2) run AArch32 code natively; inside, `uname -m` says `aarch64` (no linux32
+  personality), which builds that look at it may need `setarch linux32` for.
 
 Build aarch64 packages against ALARM's repositories (they lag behind Arch's), never mix x86_64 Arch
 packages in.
+
+## The published repository
+
+CI publishes to the releases `x86_64` / `aarch64` (`tools/ci-publish.sh`). `build.sh --published`
+and `run.sh --published` add it as `[arch-builds]` after the local `out/<arch>/` (which is
+`[arch-builds-local]` inside the container), so dependencies built earlier come from there.
 
 ## Testing a package
 
