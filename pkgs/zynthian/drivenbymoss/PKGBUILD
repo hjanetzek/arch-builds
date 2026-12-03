@@ -1,0 +1,59 @@
+# Maintainer: arch-builds <https://github.com/hjanetzek/arch-builds>
+# From nura-builds aports/engines/drivenbymoss (26.1.0_p20261126114152-r0), by hand.
+# DrivenByMoss (Rust port) for zynthian: the core library, its Python binding and reference host
+# (the zynthian controller drivers are in zynthian-ui), with libdbm_nihost.so and its udev rule:
+# the Maschine Mk2 and JAM drivers drive the devices over hidraw in zynthian's process
+# (support/linux/ni_host, doc/ZYNTHIAN_INTEGRATION.md §10); the dbm-nihost daemon is not needed.
+# A fixed commit of https://github.com/hjanetzek/drivenbymoss-rust. prepare() fetches the crates
+# of Cargo.lock (network). The udev rule is in /usr/lib/udev/rules.d (nura-builds: /etc, because
+# of postmarketOS' mkinitfs trigger; its post-install reload is systemd's alpm hook here).
+pkgname=drivenbymoss
+pkgver=26.1.0_p20261126114152
+pkgrel=1
+_commit=a696beb44b2190a2b13486f4c231e8882a7282b1
+pkgdesc="Controller support for zynthian (DrivenByMoss Rust port): core library, Python binding"
+arch=('x86_64' 'aarch64' 'armv7h')
+url="https://github.com/hjanetzek/drivenbymoss-rust"
+license=('LGPL-3.0-only AND GPL-2.0-or-later')
+depends=('glibc' 'libgcc' 'libstdc++' 'python')
+# python: compileall in package(); cmake, ninja: libdbm_nihost (C++, no ALSA)
+makedepends=('cargo' 'cmake' 'ninja')
+# With Arch's LTO flags the vendored Lua (mlua's lua-src, built with cc) becomes GCC LTO objects,
+# which Rust's link of the cdylib drops: 'undefined symbol: lua_absindex' at load time
+options=('!lto')
+source=("drivenbymoss-rust-$_commit.tar.gz::https://github.com/hjanetzek/drivenbymoss-rust/archive/$_commit.tar.gz")
+sha512sums=('f56fc4760b252e81f3828a655b82e1214006307dd7d316279dba61862c54c67922361d7aaa8579bdb95df4522e36496487c214e83fafa642548699af0636d0d7')
+
+prepare() {
+	cd "$srcdir/drivenbymoss-rust-$_commit"
+	export CARGO_HOME="$srcdir"/cargo
+	cargo fetch --locked --target "$(rustc -vV | sed -n 's/host: //p')"
+}
+
+build() {
+	cd "$srcdir/drivenbymoss-rust-$_commit"
+	export CARGO_HOME="$srcdir"/cargo
+	# With Lua (the default feature): mlua builds Lua 5.4 from its vendored C source
+	cargo build --release --frozen --lib
+
+	# libdbm_nihost only (the daemon, which needs ALSA, is not packaged)
+	cmake -S support/linux/ni_host -B build-nihost -G Ninja -DCMAKE_BUILD_TYPE=None
+	cmake --build build-nihost --target dbm_nihost
+}
+
+package() {
+	cd "$srcdir/drivenbymoss-rust-$_commit"
+	install -Dm755 target/release/libdrivenbymoss.so -t "$pkgdir"/usr/lib/drivenbymoss/
+	install -Dm755 build-nihost/libdbm_nihost.so -t "$pkgdir"/usr/lib/drivenbymoss/
+	# hidraw access to the Maschines and usbdevfs access to the Push 2/3 displays for the group
+	# audio (and uaccess); nura-builds' file name
+	install -Dm644 support/linux/ni_host/packaging/70-dbm-nihost.rules \
+		"$pkgdir"/usr/lib/udev/rules.d/70-drivenbymoss-maschine.rules
+
+	# The binding and the reference host: the drivers' default DBM_PYTHON_DIR
+	local py="$pkgdir"/usr/share/drivenbymoss/python
+	mkdir -p "$py"
+	cp -r bindings/python/drivenbymoss bindings/python/dbm_host "$py"/
+	find "$pkgdir" -type d -name __pycache__ -prune -exec rm -rf {} +
+	python -m compileall -q -d /usr/share/drivenbymoss/python "$py"
+}
