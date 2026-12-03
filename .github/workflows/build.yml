@@ -1,0 +1,137 @@
+# Build packages with tools/build.sh in clean containers: x86_64 on ubuntu-24.04 (the official
+# archlinux image), aarch64 natively on ubuntu-24.04-arm (an Arch Linux ARM root filesystem,
+# tools/lib.sh). The packages are artifacts (packages-<arch>); with publish (manual runs) or on
+# pushes to main, they are signed and merged into the repository release <arch>
+# (tools/ci-publish.sh).
+#
+# Which packages: the input (directories or names, "all", "default"), on pushes the recipes whose
+# files changed; tools/ci-plan.py puts them in dependency order. Packages built earlier come from
+# the published repository (tools/ci-build.sh).
+name: build
+on:
+  workflow_dispatch:
+    inputs:
+      arch:
+        type: choice
+        options: [both, x86_64, aarch64]
+        default: both
+      packages:
+        description: "package directories or names in pkgs/, \"all\", \"default\" (iteration 2's five)"
+        type: string
+        default: default
+      publish:
+        description: "sign and publish to the release <arch>"
+        type: boolean
+        default: false
+  push:
+    branches: [main]
+    paths: ["pkgs/**"]
+
+permissions: { contents: read }
+
+jobs:
+  plan:
+    runs-on: ubuntu-24.04
+    outputs:
+      arches: ${{ steps.plan.outputs.arches }}
+      x86_64: ${{ steps.plan.outputs.x86_64 }}
+      aarch64: ${{ steps.plan.outputs.aarch64 }}
+    steps:
+      - uses: actions/checkout@v7
+        with: { fetch-depth: 0, persist-credentials: false }
+      - id: plan
+        env:
+          EVENT: ${{ github.event_name }}
+          ARCH_INPUT: ${{ inputs.arch }}
+          PACKAGES_INPUT: ${{ inputs.packages }}
+          BEFORE: ${{ github.event.before }}
+          AFTER: ${{ github.sha }}
+        run: |
+          if [ "$EVENT" = push ]; then
+            words=$(git diff --name-only "$BEFORE" "$AFTER" -- pkgs/ 2>/dev/null \
+              | awk -F/ 'NF >= 4 { print $1 "/" $2 "/" $3 }' | sort -u \
+              | while read -r d; do [ -f "$d/PKGBUILD" ] && echo "$d"; done)
+            arches='["x86_64","aarch64"]'
+          else
+            words=$PACKAGES_INPUT
+            case $ARCH_INPUT in
+              both) arches='["x86_64","aarch64"]' ;;
+              *) arches="[\"$ARCH_INPUT\"]" ;;
+            esac
+          fi
+          echo "arches=$arches" >> "$GITHUB_OUTPUT"
+          for a in x86_64 aarch64; do
+            # shellcheck disable=SC2086 # a list
+            list=$( [ -n "$words" ] && tools/ci-plan.py --arch "$a" $words | tr '\n' ' ')
+            echo "$a=$list" >> "$GITHUB_OUTPUT"
+            echo "$a: $list"
+          done
+
+  build:
+    needs: plan
+    strategy:
+      fail-fast: false
+      matrix:
+        arch: ${{ fromJSON(needs.plan.outputs.arches) }}
+    runs-on: ${{ matrix.arch == 'x86_64' && 'ubuntu-24.04' || 'ubuntu-24.04-arm' }}
+    timeout-minutes: 350
+    env:
+      ARCH: ${{ matrix.arch }}
+      PACKAGES: ${{ matrix.arch == 'x86_64' && needs.plan.outputs.x86_64 || needs.plan.outputs.aarch64 }}
+    steps:
+      - uses: actions/checkout@v7
+        with: { persist-credentials: false }
+      - name: Free disk space
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache || true
+          df -h /
+      - name: Build image
+        run: |
+          start=$SECONDS
+          bash -euc '. tools/lib.sh; ensure_image "$ARCH"'
+          echo "image: $(( (SECONDS - start) / 60 )) min"
+      - name: Build
+        run: |
+          [ -n "$PACKAGES" ] || { echo "nothing to build for $ARCH"; exit 0; }
+          # shellcheck disable=SC2086 # a list
+          tools/ci-build.sh "$ARCH" $PACKAGES
+      - uses: actions/upload-artifact@v7
+        if: success() || failure()
+        with:
+          name: packages-${{ matrix.arch }}
+          path: out/${{ matrix.arch }}/*.pkg.tar.zst
+          if-no-files-found: ignore
+          retention-days: 7
+      - uses: actions/upload-artifact@v7
+        if: success() || failure()
+        with:
+          name: logs-${{ matrix.arch }}
+          path: cache/logs/
+          if-no-files-found: ignore
+          retention-days: 7
+
+  publish:
+    needs: [plan, build]
+    # what built is published even if another package failed (the build job is red then)
+    if: ${{ !cancelled() && (inputs.publish || (github.event_name == 'push' && github.ref == 'refs/heads/main')) }}
+    strategy:
+      fail-fast: false
+      matrix:
+        arch: ${{ fromJSON(needs.plan.outputs.arches) }}
+    runs-on: ubuntu-24.04
+    permissions: { contents: write }
+    concurrency: { group: "publish-${{ matrix.arch }}", cancel-in-progress: false }
+    steps:
+      - uses: actions/checkout@v7
+        with: { persist-credentials: false }
+      - uses: actions/download-artifact@v8
+        continue-on-error: true
+        with: { name: "packages-${{ matrix.arch }}", path: new }
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ARCH_BUILDS_GPG_KEY: ${{ secrets.ARCH_BUILDS_GPG_KEY }}
+          ARCH: ${{ matrix.arch }}
+        run: |
+          mkdir -p new
+          tools/ci-publish.sh "$ARCH" new

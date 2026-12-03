@@ -1,0 +1,41 @@
+#!/bin/bash
+# Build package directories in order with tools/build.sh, keep going after a failure, and summarise
+# (CI's build job; works locally too).
+#
+#   tools/ci-build.sh ARCH PKGDIR...
+#
+# Uses the published repository (release ARCH) for dependencies when it exists. Prints a table
+# (package, result, minutes) and appends it to $GITHUB_STEP_SUMMARY if set; exits 1 if a package
+# failed.
+set -uo pipefail
+. "$(dirname "$0")/lib.sh"
+
+(($# >= 2)) || die "usage: $0 ARCH PKGDIR..."
+arch=$1; shift
+published=
+if curl -fsSLI -o /dev/null "${PUBLISHED_URL//\$arch/$arch}/arch-builds.db"; then
+	published=--published
+	echo ">> using the published repository (release $arch)" >&2
+fi
+
+summary="| package | $arch | minutes |"$'\n'"|---|---|---|"$'\n'
+failed=()
+for d in "$@"; do
+	name=$(basename "$d")
+	start=$SECONDS
+	echo "::group::$name"
+	if "$ROOT/tools/build.sh" "$d" --arch "$arch" $published; then
+		result=ok
+	else
+		result=FAILED
+		failed+=("$name")
+	fi
+	echo "::endgroup::"
+	min=$(awk -v s=$((SECONDS - start)) 'BEGIN { printf "%.1f", s / 60 }')
+	echo ">> $name: $result ($min min)" >&2
+	[[ $result == ok ]] || tail -n 40 "$ROOT/cache/logs/$name.log" >&2
+	summary+="| $name | $result | $min |"$'\n'
+done
+echo "$summary"
+[[ -z ${GITHUB_STEP_SUMMARY:-} ]] || echo "$summary" >>"$GITHUB_STEP_SUMMARY"
+((${#failed[@]} == 0)) || { echo "failed on $arch: ${failed[*]}" >&2; exit 1; }
