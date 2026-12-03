@@ -6,7 +6,7 @@
 pkgname=mod-utilities-lv2
 _commit=b8013e46ef495c8c4ef527fa147cf5ad505e4f07
 pkgver=0_git20261016
-pkgrel=1
+pkgrel=2
 pkgdesc="MOD utility LV2 plugins"
 arch=('x86_64' 'aarch64' 'armv7h')
 url="https://github.com/moddevices/mod-utilities"
@@ -23,5 +23,7 @@ build() {
 
 package() {
 	cd "$srcdir/mod-utilities-$_commit"
-	make install NOOPT=true INSTALL_PATH=/usr/lib/lv2 DESTDIR="$pkgdir"
+	# PREFIX: the switch boxes' Makefiles install to $(PREFIX)/lib/lv2 (with it empty: /lib, which
+	# on Arch is the filesystem package's symlink), the others to INSTALL_PATH
+	make install NOOPT=true INSTALL_PATH=/usr/lib/lv2 PREFIX=/usr DESTDIR="$pkgdir"
 }
