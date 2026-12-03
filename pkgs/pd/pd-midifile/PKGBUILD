@@ -1,0 +1,36 @@
+# Maintainer: arch-builds <https://github.com/hjanetzek/arch-builds>
+# Converted from nura-builds aports/pd/pd-midifile (0.4.4-r0) by tools/apk2pkg.py.
+# midifile (Martin Peach's MIDI file reader/writer, from mrpeach), used by zynthian's puredata
+# patches. pd-lib-builder is a git submodule, not in GitHub's archive: a second source.
+# Installed to /usr/lib/pd/extra/midifile.
+pkgname=pd-midifile
+# Old C: GCC 14 made implicit declarations, implicit int and incompatible pointer types errors
+# (-fpermissive turns them back into warnings), GCC 15 defaults to C23
+_oldc='-std=gnu17 -fpermissive'
+pkgver=0.4.4
+pkgrel=1
+pkgdesc="midifile object for Pure Data"
+arch=('x86_64' 'aarch64' 'armv7h')
+url="https://github.com/pd-externals/midifile"
+license=('GPL-2.0-or-later')
+depends=('pd' 'glibc')
+makedepends=('pd')
+source=("$pkgname-$pkgver.tar.gz::https://github.com/pd-externals/midifile/archive/v0.4.4.tar.gz"
+        "pd-lib-builder-0.7.0.tar.gz::https://github.com/pure-data/pd-lib-builder/archive/v0.7.0.tar.gz")
+sha512sums=('442061217e3490d183ba9d45a95ae6dcd19f33c952e9d25e771dde15e23f75c89c1fd7193d92a86ff9c48a65a9b73477075450cc33063ec117a26e691a89db1d'
+            '8e449b9e7ef3849f95e08fa4423d57deea9f3e5ffdddbb9bf693f5c5e235a038618e4af1077b50714f014a94b7c855d0c6b4ae469ea990238e08eb2cd7236455')
+
+prepare() {
+	cd "$srcdir/midifile-$pkgver"
+	[ -f pd-lib-builder/Makefile.pdlibbuilder ] || { rm -rf pd-lib-builder; cp -r "$srcdir"/pd-lib-builder-0.7.0 pd-lib-builder; }
+}
+
+build() {
+	cd "$srcdir/midifile-$pkgver"
+	make PDINCLUDEDIR=/usr/include/pd CFLAGS="$CFLAGS $_oldc"
+}
+
+package() {
+	cd "$srcdir/midifile-$pkgver"
+	make install PDINCLUDEDIR=/usr/include/pd CFLAGS="$CFLAGS $_oldc" DESTDIR="$pkgdir" pkglibdir=/usr/lib/pd/extra
+}

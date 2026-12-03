@@ -1,0 +1,33 @@
+# Maintainer: arch-builds <https://github.com/hjanetzek/arch-builds>
+# Converted from nura-builds aports/pd/zynthian-puredata (1-r0) by tools/apk2pkg.py.
+# Pure Data and the externals zynthian's puredata patches (Organelle patches in
+# zynthian-data/presets/puredata) use: with these all 116 patches load without missing objects.
+# Packages in aports/pd/; state: docs/lv2-plugins.md, "Pure Data on Nura".
+pkgname=zynthian-puredata
+pkgver=1
+pkgrel=1
+pkgdesc="Pure Data and externals for zynthian's puredata engine"
+arch=('any')
+url="https://github.com/zynthian/zynthian-ui"
+license=('GPL-3.0-or-later')
+depends=('pd'
+         'pd-abl-link'
+         'pd-clocker'
+         'pd-cyclone'
+         'pd-freeverb'
+         'pd-ggee'
+         'pd-grids'
+         'pd-hcs'
+         'pd-iemlib'
+         'pd-midifile'
+         'pd-osc'
+         'pd-plaits'
+         'pd-tb-peakcomp'
+         'pd-unauthorized')
+
+
+
+package() {
+	# a meta package
+	mkdir -p "$pkgdir"
+}

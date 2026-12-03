@@ -136,3 +136,4 @@ linux-firmware-any	-
 freetype-dev	freetype2
 freetype	freetype2
 py3-typing-extensions	python-typing_extensions
+puredata	pd
