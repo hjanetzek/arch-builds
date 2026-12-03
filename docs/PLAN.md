@@ -53,6 +53,14 @@ work there).
   nura-builds carries a patch that matters (list them in `docs/arch-differences.md`).
 - **Repository:** release `<arch>` per architecture with `arch-builds.db.tar.gz`, packages, `.sig`
   files; signed with a CI GPG key (secret). Repository name `arch-builds` (user: final name).
+  The key exists (created by the user, 2026-12-03): ed25519, uid "arch-builds CI", fingerprint
+  `42B6 59DC F791 26CD DCA7 F28A 78B1 BEB6 9719 E799`; the public key is `keys/arch-builds.asc`,
+  the private key (armored, no passphrase) the GitHub secret `ARCH_BUILDS_GPG_KEY`. Publishing
+  imports it into a temporary `GNUPGHOME` in the job and signs each package (`.sig`) and the
+  database (`repo-add --sign --key 42B659DCF79126CDDCA7F28A78B1BEB69719E799`). Devices trust it
+  with `pacman-key --add keys/arch-builds.asc && pacman-key --lsign-key
+  42B659DCF79126CDDCA7F28A78B1BEB69719E799`. Creating releases that publish packages still needs
+  the user's OK.
 - **CPU baseline:** Arch's defaults (x86-64, armv8-a, ALARM's armv7-a); no x86-64-v3. Per-set extra
   CFLAGS as in nura-builds (the armv7 plugins set: `-funsafe-math-optimizations -O3`).
 - **Remote:** `github.com/hjanetzek/arch-builds` (created by the user, 2026-12-03).
