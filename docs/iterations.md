@@ -52,7 +52,15 @@ Record per recipe what the converter got wrong and what you fixed by hand (in th
 and in `docs/converter.md`). Done when all five build in the container (check() where it ran in
 nura-builds).
 
-**Status:** open
+**Status:** done (2026-12-03). `tools/apk2pkg.py`, `tools/depmap.tsv` (all 297 dependency names
+in nura-builds checked against Arch's package list, `tools/known-packages.sh`), `docs/converter.md`.
+All five built in the container and installed together from `[arch-builds]` in a fresh one
+(`lv2ls` lists their 10 plugins; amyx-test/amyx-dsp run); check() ran where nura-builds had it
+on, with more tests passing (edrumsynth-lv2 14/14, mdt-va-lv2 13/13 with Arch's TTL validators,
+amyboard-usbif 11/11); namcap clean except shell-script noise. Hand fixes per recipe in
+`docs/converter.md` (runtime depends everywhere, `!lto` for amyboard-usbif, udev rule path,
+licence files, zynthian-sys-config's `replaces`). The converter also parses 120 of nura-builds'
+121 recipes into PKGBUILDs makepkg accepts (not built).
 
 ## 3. Which recipes we need: `docs/arch-differences.md`
 
