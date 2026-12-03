@@ -30,6 +30,9 @@ on:
     paths: ["pkgs/**", "sets/**"]
 
 permissions: { contents: read }
+# one run at a time: a run's plan has to see what the run before it published (a newer pending run
+# replaces an older pending one, which is fine: the plan is made when a run starts)
+concurrency: { group: build, cancel-in-progress: false }
 
 jobs:
   plan:
