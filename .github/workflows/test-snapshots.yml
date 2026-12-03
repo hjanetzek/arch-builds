@@ -1,0 +1,54 @@
+# The factory snapshot test (tools/test-snapshots.sh): zynthian-desktop from the published
+# repository in a fresh container, each factory snapshot loaded in a running zynthian, notes played
+# on its chains, zynthian's output measured; on both architectures (x86_64: the archlinux image,
+# aarch64: Arch Linux ARM natively). After each build run on main (when it published), and by hand.
+# The content packs (the SFZ chains' instruments, ~1.2 GB from GitHub/os.zynthian.org) are cached.
+name: test-snapshots
+on:
+  workflow_dispatch:
+    inputs:
+      content:
+        description: "install the content packs (SFZ instruments) the snapshots need"
+        type: boolean
+        default: true
+      only:
+        description: "only snapshots whose name contains this (empty: all 15)"
+        type: string
+        default: ""
+  workflow_run:
+    workflows: [build]
+    types: [completed]
+    branches: [main]
+permissions: { contents: read }
+concurrency: { group: test-snapshots, cancel-in-progress: true }
+jobs:
+  test:
+    if: ${{ github.event_name == 'workflow_dispatch' || github.event.workflow_run.event == 'push' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        arch: [x86_64, aarch64]
+    runs-on: ${{ matrix.arch == 'x86_64' && 'ubuntu-24.04' || 'ubuntu-24.04-arm' }}
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v7
+        with: { persist-credentials: false }
+      - uses: actions/cache@v6
+        if: ${{ github.event_name != 'workflow_dispatch' || inputs.content }}
+        with:
+          path: cache/content
+          key: content-factory-sfzs-jrhodes3d-salamander-drumkit-v1
+      - name: Load the factory snapshots
+        env:
+          ARCH: ${{ matrix.arch }}
+          CONTENT: ${{ (github.event_name != 'workflow_dispatch' || inputs.content) && '--content' || '' }}
+          ONLY: ${{ inputs.only }}
+        run: |
+          # shellcheck disable=SC2086 # CONTENT: an option or nothing
+          tools/test-snapshots.sh "$ARCH" $CONTENT ${ONLY:+--only "$ONLY"}
+      - uses: actions/upload-artifact@v7
+        if: success() || failure()
+        with:
+          name: snapshot-test-${{ matrix.arch }}
+          path: cache/logs/snapshot-test-${{ matrix.arch }}/
+          retention-days: 14

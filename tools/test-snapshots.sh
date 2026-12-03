@@ -1,0 +1,135 @@
+#!/bin/bash
+# The factory snapshot test (docs/iterations.md, 8): in a fresh container, install zynthian-desktop
+# (zynthian-ui and the engines and plugins of zynthian's factory snapshots) from the published
+# repository, start jackd (dummy driver) and zynthian (Qt UI, offscreen) as a user, load each
+# factory snapshot in the running zynthian, play notes on each chain and measure zynthian's main
+# output. Reports per snapshot: OK, or missing engines/plugins, missing presets, silent chains.
+#
+#   tools/test-snapshots.sh [ARCH] [--local] [--content] [--only TEXT]
+#
+#   ARCH       x86_64 (default) or aarch64 (Arch Linux ARM: natively on arm64, else under qemu)
+#   --local    also out/<arch>/ as a repository before the published one (packages not published yet)
+#   --content  install the content packs the snapshots' SFZ chains need (Zynthian Factory SFZs,
+#              jRhodes3d, Salamander Drumkit: about 1.2 GB from GitHub/os.zynthian.org), kept in
+#              cache/content/ for the next run
+#   --only     only snapshots whose name contains TEXT (e.g. 003)
+#   --packages what to install instead of zynthian-desktop (e.g. while it isn't published yet)
+#
+# The snapshots are loaded by tools/snapshot-test/test_snapshots.py, injected into zynthian with
+# Python 3.14's sys.remote_exec (as zynthian-ui's tools/zyninject.sh: the container gets
+# CAP_SYS_PTRACE; and CAP_SYS_RESOURCE: su's pam_limits refuses the realtime group's rtprio/nice
+# limits from realtime-privileges without it); the level by tools/snapshot-test/peak.py (a JACK
+# client on what feeds system:playback). Results, zynthian's log and a markdown summary go to
+# cache/logs/snapshot-test-<arch>/ (summary.md; also appended to $GITHUB_STEP_SUMMARY if set).
+# Exit status 1 if a snapshot isn't OK.
+set -euo pipefail
+. "$(dirname "$0")/lib.sh"
+
+arch=x86_64 local= content= only= packages=zynthian-desktop
+while (($#)); do
+	case $1 in
+	--local) local=1 ;;
+	--content) content=1 ;;
+	--only) only=$2; shift ;;
+	--packages) packages=$2; shift ;;
+	-h|--help) sed -n '2,/^set /{/^set /d;s/^# \{0,1\}//;p}' "$0"; exit 0 ;;
+	-*) die "unknown option $1" ;;
+	*) arch=$1 ;;
+	esac
+	shift
+done
+
+ensure_image "$arch"
+out=$ROOT/cache/logs/snapshot-test-$arch
+rm -rf "$out"
+mkdir -p "$out" "$ROOT/out/$arch" "$ROOT/cache/pkg/$arch" "$ROOT/cache/content"
+mounts=(-v "$ROOT/keys:/keys:ro" -v "$ROOT/tools/snapshot-test:/snapshot-test:ro" -v "$out:/out"
+	-v "$ROOT/cache/pkg/$arch:/var/cache/pacman/pkg")
+[[ -z $local ]] || mounts+=(-v "$ROOT/out/$arch:/repo:ro")
+[[ -z $content ]] || mounts+=(-v "$ROOT/cache/content:/content")
+
+c=arch-builds-test-snapshots-$$
+trap 'docker rm -f "$c" >/dev/null 2>&1 || true' EXIT
+start=$SECONDS
+set +e
+docker run --rm --name "$c" "${DOCKER_ARCH_OPTS[@]}" --shm-size=1g --cap-add=SYS_PTRACE --cap-add=SYS_RESOURCE \
+	"${mounts[@]}" -e ARCH="$arch" -e ARCH_BUILDS_PUBLISHED=1 -e CONTENT="$content" -e ONLY="$only" -e PACKAGES="$packages" \
+	-e HOST_UID="$(id -u)" -e HOST_GID="$(id -g)" "$IMAGE" bash -euo pipefail -c "
+	{ $CONTAINER_PACMAN_SETUP } >/out/pacman.log 2>&1"'
+	pacman -S --noconfirm jack2 realtime-privileges $PACKAGES >>/out/pacman.log 2>&1 || { tail -30 /out/pacman.log; exit 2; }
+	pacman -Q | grep -E "^(zynthian|linuxsampler|zynaddsubfx|sfizz|fluidsynth|aeolus|python |jack2)" | tr "\n" " "; echo
+
+	userdel -r alarm >/dev/null 2>&1 || true
+	useradd -m -G audio,realtime zyn
+
+	# The content packs the snapshots need, as zynthian-factory-content installs them (its pack
+	# scripts, into the packs directory), kept in /content (cache/content/) between runs
+	if [[ -n $CONTENT ]]; then
+		packs=/var/lib/zynthian/zynthian-data
+		rmdir "$packs" && ln -s /content "$packs"
+		for p in "Zynthian Factory SFZs" "jRhodes3d" "Salamander Drumkit"; do
+			s="/usr/share/zynthian/zynthian-packages/Soundfonts/$p/$p.sh"
+			if [[ $(ZYNTHIAN_DATA_DIR=$packs bash "$s" installed) != installed ]]; then
+				echo ">> content pack $p"
+				(cd /tmp && ZYNTHIAN_DATA_DIR=$packs bash "$s" install >>/out/content.log 2>&1) || echo "pack $p: FAILED"
+			fi
+		done
+		chown -R "$HOST_UID:$HOST_GID" /content
+		chmod -R a+rX /content
+	fi
+
+	cp -r /snapshot-test /tmp/snapshot-test
+	sed -i "s|^ONLY = .*|ONLY = \"$ONLY\"|" /tmp/snapshot-test/test_snapshots.py
+	chmod -R a+rX /tmp/snapshot-test
+	su zyn -c "jackd --no-realtime -d dummy -r 48000 -p 256 >/tmp/jackd.log 2>&1 &"
+	sleep 3
+	launcher=zynthian-desktop
+	command -v zynthian-desktop >/dev/null || launcher="env ZYNTHIAN_UI=qt zynthian"
+	su zyn -c "cd; QT_QPA_PLATFORM=offscreen ZYNTHIAN_LOG_LEVEL=20 setsid $launcher >/tmp/zynthian.log 2>&1 &"
+	for i in $(seq 600); do
+		grep -q "QML UI loaded" /tmp/zynthian.log 2>/dev/null && break
+		sleep 1
+	done
+	grep -q "QML UI loaded" /tmp/zynthian.log || { echo "FAIL: zynthian did not start"; tail -40 /tmp/zynthian.log; cp /tmp/*.log /out/; exit 3; }
+	echo ">> zynthian started after ${i} s"
+	pid=$(pgrep -u zyn -f "zynthian_qt_main.py" | head -n 1)
+
+	# As zyninject.sh: the bootstrap only schedules the script on the Qt event loop
+	cat >/tmp/snapshot-test/boot.py <<-EOB
+	import sys as _zi_sys
+	def _zi_run(path="/tmp/snapshot-test/test_snapshots.py", output="/tmp/snapshot-test.jsonl"):
+	    try:
+	        with open(path) as f:
+	            code = compile(f.read(), path, "exec")
+	        exec(code, {"__name__": "__zyninject__"})
+	    except BaseException:
+	        import traceback, json
+	        with open(output, "a") as f:
+	            f.write(json.dumps({"error": traceback.format_exc()}) + "\n")
+	            f.write(json.dumps({"done": True}) + "\n")
+	_zi_sys.modules["PySide6.QtCore"].QTimer.singleShot(1, _zi_run)
+	EOB
+	chmod a+r /tmp/snapshot-test/boot.py
+	python3 -c "import sys; sys.remote_exec($pid, \"/tmp/snapshot-test/boot.py\")"
+	for i in $(seq 3600); do
+		grep -q "\"done\": true" /tmp/snapshot-test.jsonl 2>/dev/null && break
+		if ! kill -0 "$pid" 2>/dev/null; then echo "FAIL: zynthian exited during the test"; break; fi
+		if (( i % 60 == 0 )); then echo ">> $(grep -c "\"snapshot\"" /tmp/snapshot-test.jsonl 2>/dev/null || true) snapshots after $i s"; fi
+		sleep 1
+	done
+	pkill -TERM -f zynthian_desktop.sh || true
+	sleep 5
+	cp /tmp/zynthian.log /tmp/jackd.log /out/ 2>/dev/null || true
+	cp /tmp/snapshot-test.jsonl /out/results.jsonl 2>/dev/null || touch /out/results.jsonl
+	status=0
+	python3 /snapshot-test/report.py /out/results.jsonl --markdown /out/summary.md || status=$?
+	chown -R "$HOST_UID:$HOST_GID" /out
+	exit $status
+'
+status=$?
+set -e
+echo ">> $(( (SECONDS - start) / 60 )) min; results in $out" >&2
+if [[ -n ${GITHUB_STEP_SUMMARY:-} && -f $out/summary.md ]]; then
+	{ echo "### factory snapshots, $arch${content:+ (with content packs)}"; echo; cat "$out/summary.md"; echo; } >>"$GITHUB_STEP_SUMMARY"
+fi
+exit $status
