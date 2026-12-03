@@ -1,0 +1,21 @@
+# zynthian-ui from the published repository, installed in a fresh container and started headless
+# (tools/test-zynthian.sh), on both architectures: x86_64 in the official archlinux image, aarch64
+# natively in Arch Linux ARM. Manual, after publishing.
+name: test-zynthian
+on: workflow_dispatch
+permissions: { contents: read }
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        arch: [x86_64, aarch64]
+    runs-on: ${{ matrix.arch == 'x86_64' && 'ubuntu-24.04' || 'ubuntu-24.04-arm' }}
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+        with: { persist-credentials: false }
+      - name: Install and start zynthian-ui
+        env:
+          ARCH: ${{ matrix.arch }}
+        run: tools/test-zynthian.sh "$ARCH"
