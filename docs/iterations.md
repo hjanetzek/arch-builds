@@ -254,7 +254,20 @@ isn't needed yet.
 Done when a push builds exactly what's new or changed on each architecture, and a run without
 changes builds nothing.
 
-**Status:** to do.
+**Status:** done (2026-12-03). `sets/` (zynthian, engines, plugins; `sets/README.md`),
+`tools/ci-plan.py --plan` / `--cflags` / `--update-manifest`, `tools/ci-publish.sh` writes
+`manifest.json` into each release (the first publish adopted the 14 packages published before it),
+`tools/ci-build.sh` passes the set's CFLAGS. The build workflow builds the plan on pushes (and
+manual runs by default) and runs one at a time (`concurrency: build`), so that each plan sees what
+the run before published. Checked: the push of the planner itself planned nothing (run
+47219605144); the push with 27 new recipes planned exactly those per architecture (run
+47220783176); the next push planned only the two that had failed plus the new zynthian-desktop
+(run 47225374593). Simplifications against nura-builds: no per-package `--force` (a changed recipe
+at the same version is rebuilt with a warning to bump pkgrel), no dependents rebuilt
+automatically (FORCE_AFTER per set is there, unused so far), the makepkg.conf files aren't part of
+the hash. Also: `tools/build.sh` writes namcap's report into the build log; on Arch Linux ARM
+namcap can't resolve libraries (every one reported as "uninstalled"), so only the x86_64 report
+is useful.
 
 ## 7. The factory snapshots' engines and plugins
 
@@ -266,7 +279,22 @@ or is it).
 Done when every engine and plugin of the factory snapshots is installable from the releases on
 both architectures.
 
-**Status:** to do.
+**Status:** done (2026-12-04), see docs/converter.md for the hand fixes. 29 recipes: 20 LV2 plugins
+for both architectures (distrho-ports-lv2, helm-lv2, shiro-lv2, swh-lv2, ykchorus-lv2, dexed-lv2,
+mod-mda-lv2, mod-arpeggiator-lv2, fabla-lv2, bolliedelay-lv2, mod-utilities-lv2,
+mod-distortion-lv2, mod-caps-lv2, mod-tap-lv2, punk-console-lv2, talentedhack-lv2,
+neural-amp-modeler-lv2, ratatouille-lv2, aether-lv2, kr106-lv2), 5 for Arch Linux ARM only
+under Arch's names (dpf-plugins-lv2, dragonfly-reverb-lv2, eq10q, artyfx, zam-plugins-lv2),
+engines linuxsampler (both, Arch's PKGBUILD + nura-builds' patches), aeolus (zynthian's fork,
+both), zynaddsubfx (aarch64 only), clthreads/clxclient (aarch64 only, for aeolus). CI run
+47220783176: 22 of 24 (x86_64) and 28 of 30 (aarch64) built at once; aether-lv2 (licence file
+name) and neural-amp-modeler-lv2 (CMake 4.5 rejects source_group(<name> <dir> FILES ...) in
+three CMakeLists) fixed in the following runs; zynthian-desktop's build, which installs all its
+dependencies, found mod-utilities-lv2 installing its switch boxes to /lib/lv2 (r2). Run
+47227429752: everything built and published on both architectures. Longest builds: linuxsampler 4.7 / 6.9 min (x86_64 / aarch64, `make -j1` as Arch), helm 3.8 /
+1.9, distrho-ports 3.5 / 1.6, kr106 3.5 / 3.4. The meta package is `zynthian-desktop`
+(iteration 9). Not done: pd/zynthian-puredata (no factory snapshot uses Pure Data; Arch's `pd` is
+installed as zynthian's PD engine), setbfree from Arch as it is.
 
 ## 8. The factory snapshot test
 
