@@ -35,5 +35,5 @@ package() {
 	cd "$srcdir/Aether-$pkgver"
 	mkdir -p "$pkgdir"/usr/lib/lv2
 	cp -r build/aether.lv2 "$pkgdir"/usr/lib/lv2/
-	install -Dm644 LICENSE "$pkgdir"/usr/share/licenses/$pkgname/LICENSE
+	install -Dm644 LICENSE.md "$pkgdir"/usr/share/licenses/$pkgname/LICENSE
 }

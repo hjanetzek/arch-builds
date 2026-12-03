@@ -53,6 +53,9 @@ prepare() {
 	rm -rf deps/NeuralAudio/deps/RTNeural/modules/xsimd && mv "$srcdir"/xsimd-${_deps_neuralaudio_deps_rtneural_modules_xsimd} deps/NeuralAudio/deps/RTNeural/modules/xsimd
 	rm -rf deps/NeuralAudio/deps/math_approx && mv "$srcdir"/math_approx-${_deps_neuralaudio_deps_math_approx} deps/NeuralAudio/deps/math_approx
 	rm -rf deps/NeuralAudio/Utils/deps/argparse && mv "$srcdir"/argparse-${_deps_neuralaudio_utils_deps_argparse} deps/NeuralAudio/Utils/deps/argparse
+	# source_group(<name> <dir> FILES ...): CMake 4.5 rejects the directory argument; IDE file
+	# grouping only
+	sed -i '/^source_group(/d' deps/NeuralAudio/NeuralAudio/CMakeLists.txt
 }
 
 build() {
