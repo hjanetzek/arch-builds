@@ -13,7 +13,11 @@ pkgdesc="mTrio and mAnalog: MicroDexed-touch's Trio and Analog synths as LV2 ins
 arch=('x86_64' 'aarch64' 'armv7h')
 url="https://github.com/hjanetzek/mdt-lv2"
 license=('GPL-3.0-only')
+depends=('glibc')
 makedepends=('cmake' 'ninja' 'lv2')
+# Arch's lv2 ships lv2_validate, so the TTL validator tests run here (not in nura-builds): it
+# needs sord_validate; lv2lint runs where installed
+checkdepends=('sord' 'lv2lint')
 source=("$pkgname-$_commit.tar.gz::https://github.com/hjanetzek/mdt-lv2/archive/$_commit.tar.gz")
 sha512sums=('c7806ce5ec9ccd586af2292203996dd2f7a93591d56ca7689f20b81f73b539f0582dd7aced3310facee5f0eaffe052bb1c409d3b920ae15d822089d50af16630')
 
