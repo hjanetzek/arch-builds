@@ -4,10 +4,13 @@
   peak.py SECONDS
 
 Registers two input ports, connects whatever feeds system:playback_1 and _2 (zynthian's main
-mixbus) to them as well, and prints the highest absolute sample value seen (0..1, and dBFS).
+mixbus) to them as well (without "system" ports, as with PipeWire's JACK: the first two physical
+audio outputs, as zynthian's autoconnect does), and prints the highest absolute sample value seen
+(0..1, and dBFS).
 Uses the JACK-Client module (zynthian-ui bundles it in /usr/share/zynthian/python) and numpy.
 """
 import math
+import os
 import sys
 import time
 
@@ -30,7 +33,15 @@ def process(frames):
 
 with client:
     sources = 0
-    for port, dst in zip(ports, ("system:playback_1", "system:playback_2")):
+    # zynthian's main output setting (ZYNTHIAN_AUDIO_MAIN_OUTPUT, inherited from zynthian), else as
+    # its autoconnect: system:playback_N, else the first two physical outputs
+    outputs = [n for n in os.environ.get("ZYNTHIAN_AUDIO_MAIN_OUTPUT", "").split("|") if n]
+    if not outputs:
+        outputs = [p.name for p in client.get_ports("system:playback", is_input=True, is_audio=True)]
+    if not outputs:
+        outputs = [p.name for p in client.get_ports(is_input=True, is_audio=True, is_physical=True)
+                   if not p.name.startswith("zyntest_peak:")]
+    for port, dst in zip(ports, outputs[:2]):
         try:
             for src in client.get_all_connections(dst):
                 client.connect(src, port)

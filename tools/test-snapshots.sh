@@ -14,6 +14,8 @@
 #              cache/content/ for the next run
 #   --only     only snapshots whose name contains TEXT (e.g. 003)
 #   --packages what to install instead of zynthian-desktop (e.g. while it isn't published yet)
+#   --pipewire PipeWire with pipewire-jack and WirePlumber (a null sink as the output, in a D-Bus
+#              session of the user) instead of jackd: the audio setup of an Arch desktop
 #
 # The snapshots are loaded by tools/snapshot-test/test_snapshots.py, injected into zynthian with
 # Python 3.14's sys.remote_exec (as zynthian-ui's tools/zyninject.sh: the container gets
@@ -25,13 +27,14 @@
 set -euo pipefail
 . "$(dirname "$0")/lib.sh"
 
-arch=x86_64 local= content= only= packages=zynthian-desktop
+arch=x86_64 local= content= only= packages=zynthian-desktop pipewire=
 while (($#)); do
 	case $1 in
 	--local) local=1 ;;
 	--content) content=1 ;;
 	--only) only=$2; shift ;;
 	--packages) packages=$2; shift ;;
+	--pipewire) pipewire=1 ;;
 	-h|--help) sed -n '2,/^set /{/^set /d;s/^# \{0,1\}//;p}' "$0"; exit 0 ;;
 	-*) die "unknown option $1" ;;
 	*) arch=$1 ;;
@@ -40,7 +43,7 @@ while (($#)); do
 done
 
 ensure_image "$arch"
-out=$ROOT/cache/logs/snapshot-test-$arch
+out=$ROOT/cache/logs/snapshot-test-$arch${pipewire:+-pipewire}
 rm -rf "$out"
 mkdir -p "$out" "$ROOT/out/$arch" "$ROOT/cache/pkg/$arch" "$ROOT/cache/content"
 mounts=(-v "$ROOT/keys:/keys:ro" -v "$ROOT/tools/snapshot-test:/snapshot-test:ro" -v "$out:/out"
@@ -53,11 +56,13 @@ trap 'docker rm -f "$c" >/dev/null 2>&1 || true' EXIT
 start=$SECONDS
 set +e
 docker run --rm --name "$c" "${DOCKER_ARCH_OPTS[@]}" --shm-size=1g --cap-add=SYS_PTRACE --cap-add=SYS_RESOURCE \
-	"${mounts[@]}" -e ARCH="$arch" -e ARCH_BUILDS_PUBLISHED=1 -e CONTENT="$content" -e ONLY="$only" -e PACKAGES="$packages" \
+	"${mounts[@]}" -e ARCH="$arch" -e ARCH_BUILDS_PUBLISHED=1 -e CONTENT="$content" -e ONLY="$only" -e PACKAGES="$packages" -e PIPEWIRE="$pipewire" \
 	-e HOST_UID="$(id -u)" -e HOST_GID="$(id -g)" "$IMAGE" bash -euo pipefail -c "
 	{ $CONTAINER_PACMAN_SETUP } >/out/pacman.log 2>&1"'
-	pacman -S --noconfirm jack2 realtime-privileges $PACKAGES >>/out/pacman.log 2>&1 || { tail -30 /out/pacman.log; exit 2; }
-	pacman -Q | grep -E "^(zynthian|linuxsampler|zynaddsubfx|sfizz|fluidsynth|aeolus|python |jack2)" | tr "\n" " "; echo
+	audio="jack2"
+	[[ -z $PIPEWIRE ]] || audio="pipewire pipewire-jack wireplumber"
+	pacman -S --noconfirm $audio realtime-privileges $PACKAGES >>/out/pacman.log 2>&1 || { tail -30 /out/pacman.log; exit 2; }
+	pacman -Q | grep -E "^(zynthian|linuxsampler|zynaddsubfx|sfizz|fluidsynth|aeolus|python |jack2|pipewire )" | tr "\n" " "; echo
 
 	userdel -r alarm >/dev/null 2>&1 || true
 	useradd -m -G audio,realtime zyn
@@ -81,11 +86,35 @@ docker run --rm --name "$c" "${DOCKER_ARCH_OPTS[@]}" --shm-size=1g --cap-add=SYS
 	cp -r /snapshot-test /tmp/snapshot-test
 	sed -i "s|^ONLY = .*|ONLY = \"$ONLY\"|" /tmp/snapshot-test/test_snapshots.py
 	chmod -R a+rX /tmp/snapshot-test
-	su zyn -c "jackd --no-realtime -d dummy -r 48000 -p 256 >/tmp/jackd.log 2>&1 &"
-	sleep 3
 	launcher=zynthian-desktop
 	command -v zynthian-desktop >/dev/null || launcher="env ZYNTHIAN_UI=qt zynthian"
-	su zyn -c "cd; QT_QPA_PLATFORM=offscreen ZYNTHIAN_LOG_LEVEL=20 setsid $launcher >/tmp/zynthian.log 2>&1 &"
+	if [[ -z $PIPEWIRE ]]; then
+		su zyn -c "jackd --no-realtime -d dummy -r 48000 -p 256 >/tmp/jackd.log 2>&1 &"
+		sleep 3
+		su zyn -c "cd; QT_QPA_PLATFORM=offscreen ZYNTHIAN_LOG_LEVEL=20 setsid $launcher >/tmp/zynthian.log 2>&1 &"
+	else
+		# A desktop session in small: the runtime directory and D-Bus session, PipeWire and
+		# WirePlumber, a null sink (no sound card in the container) as the default output, then
+		# zynthian in the same session
+		rt=/run/user/$(id -u zyn)
+		install -d -m 700 -o zyn -g zyn "$rt"
+		cat >/tmp/session.sh <<-EOS
+		pipewire >/tmp/jackd.log 2>&1 &
+		sleep 1
+		wireplumber >/tmp/wireplumber.log 2>&1 &
+		sleep 2
+		pw-cli create-node adapter "{ factory.name=support.null-audio-sink node.name=test-sink node.description=test-sink media.class=Audio/Sink audio.position=[FL FR] object.linger=true }" >/dev/null
+		sleep 1
+		wpctl status >/tmp/wpctl-status.log 2>&1
+		cd
+		# a null sink is no hardware: pipewire-jack does not flag its ports physical (an ALSA sink on
+		# a desktop is), so zynthian is told its main output, as its audio settings would
+		export ZYNTHIAN_AUDIO_MAIN_OUTPUT="test-sink:playback_FL|test-sink:playback_FR"
+		QT_QPA_PLATFORM=offscreen ZYNTHIAN_LOG_LEVEL=20 exec $launcher
+		EOS
+		chmod a+r /tmp/session.sh
+		su zyn -c "export XDG_RUNTIME_DIR=$rt; setsid dbus-run-session -- bash /tmp/session.sh >/tmp/zynthian.log 2>&1 &"
+	fi
 	for i in $(seq 600); do
 		grep -q "QML UI loaded" /tmp/zynthian.log 2>/dev/null && break
 		sleep 1
@@ -117,9 +146,12 @@ docker run --rm --name "$c" "${DOCKER_ARCH_OPTS[@]}" --shm-size=1g --cap-add=SYS
 		if (( i % 60 == 0 )); then echo ">> $(grep -c "\"snapshot\"" /tmp/snapshot-test.jsonl 2>/dev/null || true) snapshots after $i s"; fi
 		sleep 1
 	done
+	if [[ -n $PIPEWIRE ]]; then
+		su zyn -c "XDG_RUNTIME_DIR=$rt pw-link -l; echo; XDG_RUNTIME_DIR=$rt pw-cli ls Port" >/out/links.log 2>&1 || true
+	fi
 	pkill -TERM -f zynthian_desktop.sh || true
 	sleep 5
-	cp /tmp/zynthian.log /tmp/jackd.log /out/ 2>/dev/null || true
+	cp /tmp/zynthian.log /tmp/jackd.log /tmp/wireplumber.log /tmp/wpctl-status.log /out/ 2>/dev/null || true
 	cp /tmp/snapshot-test.jsonl /out/results.jsonl 2>/dev/null || touch /out/results.jsonl
 	status=0
 	python3 /snapshot-test/report.py /out/results.jsonl --markdown /out/summary.md || status=$?
@@ -130,6 +162,6 @@ status=$?
 set -e
 echo ">> $(( (SECONDS - start) / 60 )) min; results in $out" >&2
 if [[ -n ${GITHUB_STEP_SUMMARY:-} && -f $out/summary.md ]]; then
-	{ echo "### factory snapshots, $arch${content:+ (with content packs)}"; echo; cat "$out/summary.md"; echo; } >>"$GITHUB_STEP_SUMMARY"
+	{ echo "### factory snapshots, $arch${content:+ (with content packs)}${pipewire:+ (PipeWire)}"; echo; cat "$out/summary.md"; echo; } >>"$GITHUB_STEP_SUMMARY"
 fi
 exit $status

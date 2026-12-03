@@ -1,7 +1,9 @@
 # The factory snapshot test (tools/test-snapshots.sh): zynthian-desktop from the published
 # repository in a fresh container, each factory snapshot loaded in a running zynthian, notes played
 # on its chains, zynthian's output measured; on both architectures (x86_64: the archlinux image,
-# aarch64: Arch Linux ARM natively). After each build run on main (when it published), and by hand.
+# aarch64: Arch Linux ARM natively), each with jackd (dummy driver) and with PipeWire's JACK
+# (pipewire-jack, WirePlumber, a null sink: a desktop's audio setup). After each build run on main,
+# and by hand.
 # The content packs (the SFZ chains' instruments, ~1.2 GB from GitHub/os.zynthian.org) are cached.
 name: test-snapshots
 on:
@@ -28,6 +30,7 @@ jobs:
       fail-fast: false
       matrix:
         arch: [x86_64, aarch64]
+        audio: [jackd, pipewire]
     runs-on: ${{ matrix.arch == 'x86_64' && 'ubuntu-24.04' || 'ubuntu-24.04-arm' }}
     timeout-minutes: 90
     steps:
@@ -43,12 +46,13 @@ jobs:
           ARCH: ${{ matrix.arch }}
           CONTENT: ${{ (github.event_name != 'workflow_dispatch' || inputs.content) && '--content' || '' }}
           ONLY: ${{ inputs.only }}
+          PIPEWIRE: ${{ matrix.audio == 'pipewire' && '--pipewire' || '' }}
         run: |
-          # shellcheck disable=SC2086 # CONTENT: an option or nothing
-          tools/test-snapshots.sh "$ARCH" $CONTENT ${ONLY:+--only "$ONLY"}
+          # shellcheck disable=SC2086 # CONTENT, PIPEWIRE: an option or nothing
+          tools/test-snapshots.sh "$ARCH" $CONTENT $PIPEWIRE ${ONLY:+--only "$ONLY"}
       - uses: actions/upload-artifact@v7
         if: success() || failure()
         with:
-          name: snapshot-test-${{ matrix.arch }}
-          path: cache/logs/snapshot-test-${{ matrix.arch }}/
+          name: snapshot-test-${{ matrix.arch }}-${{ matrix.audio }}
+          path: cache/logs/snapshot-test-${{ matrix.arch }}*/
           retention-days: 14
