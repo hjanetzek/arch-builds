@@ -1,0 +1,13 @@
+post_install() {
+	cat <<'MSG'
+zynthian-desktop: before the first start, as root (USER: the desktop user):
+  usermod -aG realtime,audio USER    # real-time scheduling; the content packs' directory
+then log out and in again. Start "zynthian" from the menu, or zynthian-desktop in a terminal.
+The factory snapshots' SFZ/SF2 content (about 3 GB): zynthian-factory-content (as USER).
+Steps: https://github.com/hjanetzek/arch-builds/blob/main/docs/desktop.md
+MSG
+}
+
+post_upgrade() {
+	:
+}

@@ -1,0 +1,50 @@
+# Maintainer: arch-builds <https://github.com/hjanetzek/arch-builds>
+# zynthian on an Arch desktop, as a normal user: a launcher (zynthian-desktop, around zynthian-ui's
+# /usr/bin/zynthian: the Qt UI, a JACK check, PipeWire's period, the engine rescan after plugin
+# changes), a menu entry, and the engines and LV2 plugins zynthian's factory snapshots (the
+# default performances) use, plus the engines zynthian enables by default. docs/desktop.md has the
+# steps from a fresh Arch desktop. arch-builds' own; nura-builds' kiosk session
+# (postmarketos-ui-zynthian) is the model for the launcher's additions.
+#
+# The plugin list is docs/iterations.md's table (iteration 7); the names are Arch's where Arch has
+# the package (x86_64), the same names for arch-builds' Arch Linux ARM builds.
+pkgname=zynthian-desktop
+pkgver=1
+pkgrel=1
+pkgdesc="zynthian synthesizer platform on a desktop: launcher, menu entry, the factory snapshots' engines and plugins"
+arch=('any')
+url="https://github.com/hjanetzek/arch-builds"
+license=('GPL-3.0-or-later')
+depends=('bash' 'python' 'zynthian-ui' 'zynthian-packages' 'zynthian-soundfont-fluid'
+         # JACK: pipewire-jack (Arch's default desktop audio) or jack2
+         'jack'
+         # real-time limits for the group realtime
+         'realtime-privileges'
+         # engines: the factory snapshots' (ZynAddSubFX, LinuxSampler, sfizz, FluidSynth) and
+         # zynthian's other default ones (setBfree, Aeolus, Pure Data)
+         'zynaddsubfx' 'linuxsampler' 'sfizz-standalone' 'fluidsynth' 'setbfree-standalone'
+         'aeolus' 'pd'
+         # LV2 plugins of the factory snapshots
+         'aether-lv2' 'artyfx' 'bolliedelay-lv2' 'calf' 'dexed-lv2' 'distrho-ports-lv2'
+         'dpf-plugins-lv2' 'dragonfly-reverb-lv2' 'eq10q' 'fabla-lv2' 'guitarix' 'helm-lv2'
+         'kr106-lv2' 'mod-arpeggiator-lv2' 'mod-caps-lv2' 'mod-distortion-lv2' 'mod-mda-lv2'
+         'mod-tap-lv2' 'mod-utilities-lv2' 'neural-amp-modeler-lv2' 'punk-console-lv2'
+         'ratatouille-lv2' 'shiro-lv2' 'string-machine-lv2' 'swh-lv2' 'synthv1-lv2'
+         'talentedhack-lv2' 'x42-plugins-lv2' 'ykchorus-lv2' 'zam-plugins-lv2')
+optdepends=('pipewire-jack: JACK through PipeWire (else jack2 with a running jackd)'
+            'zynthian-webconf: the web configuration (http://localhost:8080)'
+            'drivenbymoss: controller drivers (Push, Launchpads, Maschine)'
+            'libnotify: messages when started from the menu')
+install=zynthian-desktop.install
+source=("zynthian-desktop"
+        "zynthian.desktop")
+sha512sums=('30f7229e47db5fd30de2afdd06c7a44b32e5ecbd2ff18c8f984153e8481d070b0f56b3bd3e13d3b6e71b92e7bf794e0032d25d9a79802b16c4e79257448100ad'
+            '386e2835644b013827790d1508a319bd55f2de9108bb20b1f58a116ccf339ed752924fcd41b2fe686f4bb6afc320b00f3a9c7322a535e75d4c430341c36108eb')
+
+package() {
+	install -Dm755 zynthian-desktop -t "$pkgdir"/usr/bin/
+	install -Dm644 zynthian.desktop -t "$pkgdir"/usr/share/applications/
+	# zynthian-ui's logo as the menu icon
+	install -d "$pkgdir"/usr/share/pixmaps
+	ln -s /usr/share/zynthian/zynthian-ui/icons/zynthian_logo.png "$pkgdir"/usr/share/pixmaps/zynthian.png
+}

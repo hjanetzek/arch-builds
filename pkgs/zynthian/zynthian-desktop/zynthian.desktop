@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=zynthian
+GenericName=Synthesizer
+Comment=zynthian synthesizer platform: chains of synths, effects and MIDI tools
+Exec=zynthian-desktop
+Icon=zynthian
+Terminal=false
+Categories=AudioVideo;Audio;Midi;Music;
+Keywords=synthesizer;sampler;LV2;MIDI;JACK;

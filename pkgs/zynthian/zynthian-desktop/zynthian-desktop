@@ -1,0 +1,56 @@
+#!/bin/bash
+# zynthian-desktop: start zynthian in a window of a desktop session, as the logged-in user.
+#
+# zynthian itself is /usr/bin/zynthian (zynthian-ui's desktop launcher: the user's configuration
+# in ~/.config/zynthian, data in ~/.local/share/zynthian). This adds what a desktop needs around
+# it (as nura-builds' kiosk session does): the Qt UI by default, a check that a JACK server is
+# there (PipeWire with pipewire-jack, or jackd), a 256-frame period for PipeWire's JACK clients,
+# and a rescan of zynthian's engine list when LV2 plugins were installed or removed (zynthian only
+# enables new plugins through that rescan).
+#
+# Environment (all optional): ZYNTHIAN_UI (qt or tk; default qt), PIPEWIRE_LATENCY (default
+# 256/48000), ZYNTHIAN_LOG_LEVEL, ZYNTHIAN_FULLSCREEN=1; see /usr/share/zynthian/zynthian-ui/
+# desktop/zynthian_desktop.sh.
+set -u
+
+export ZYNTHIAN_DIR=${ZYNTHIAN_DIR:-/usr/share/zynthian}
+export ZYNTHIAN_UI=${ZYNTHIAN_UI:-qt}
+# PipeWire's JACK: the period zynthian's engines are tuned for (ZynthianOS runs jackd with 256)
+export PIPEWIRE_LATENCY=${PIPEWIRE_LATENCY:-256/48000}
+cfg=${ZYNTHIAN_CONFIG_DIR:-${XDG_CONFIG_HOME:-$HOME/.config}/zynthian}
+pydir=$ZYNTHIAN_DIR/python
+
+say() {
+	echo "zynthian-desktop: $*" >&2
+	# started from the desktop menu there's no terminal: a notification too, where there is one
+	command -v notify-send >/dev/null && [ ! -t 2 ] && notify-send -a zynthian zynthian "$*" 2>/dev/null
+	return 0
+}
+
+# A JACK server: PipeWire's (pipewire-jack) or jackd. Without one zynthian has no audio.
+if ! PYTHONPATH=$pydir python3 -c 'import jack; jack.Client("zynthian-desktop-check", no_start_server=True).close()' 2>/dev/null; then
+	say "no JACK server: install pipewire-jack (PipeWire, Arch's default) or start jackd; see https://github.com/hjanetzek/arch-builds/blob/main/docs/desktop.md"
+	exit 1
+fi
+
+# The engine list rescanned when LV2 plugins or zynthian's default engine config changed since the
+# last rescan (a stamp of what was scanned; zynthian rewrites engine_config.json at every start).
+now="$(stat -c %Y /usr/lib/lv2 "${XDG_DATA_HOME:-$HOME/.local/share}/zynthian/plugins/lv2" \
+	"$ZYNTHIAN_DIR/zynthian-sys/config/engine_config.json" 2>/dev/null | tr '\n' ' ')"
+stamp=$cfg/.engines-scanned
+if [ -f "$cfg/engine_config.json" ] && [ "$(cat "$stamp" 2>/dev/null)" != "$now" ]; then
+	echo "zynthian-desktop: LV2 plugins changed, rescanning zynthian's engine list ..." >&2
+	if ZYNTHIAN_UI_DIR=$ZYNTHIAN_DIR/zynthian-ui bash -c '
+		. "$ZYNTHIAN_UI_DIR/desktop/zynthian_desktop_env.sh" &&
+		export PYTHONPATH="'"$pydir"'${PYTHONPATH:+:$PYTHONPATH}" &&
+		cd "$ZYNTHIAN_UI_DIR" && python3 zyngine/zynthian_lv2.py engines' >"$cfg/rescan.log" 2>&1; then
+		echo "$now" >"$stamp"
+	else
+		echo "zynthian-desktop: the rescan failed, see $cfg/rescan.log" >&2
+	fi
+elif [ ! -f "$cfg/engine_config.json" ]; then
+	# first start: zynthian scans itself; the stamp says what it saw
+	mkdir -p "$cfg" && echo "$now" >"$stamp"
+fi
+
+exec /usr/bin/zynthian "$@"
