@@ -1,0 +1,65 @@
+# Maintainer: arch-builds <https://github.com/hjanetzek/arch-builds>
+# Converted from nura-builds aports/lv2/dusk-audio-lv2 (0_git20261108-r0) by tools/apk2pkg.py.
+# Dusk Audio's DAF plugins (URIs https://dusk-audio.github.io/plugins/...; zynthian enables 4K EQ 2,
+# TapeMachine 2, Tape Echo 2, Sunset Circuits, Chord Analyzer Headless, prebuilt glibc binaries on
+# ZynthianOS): TapeMachine 2, 4K EQ 2, Tape Echo 2, Multi-Q 2, Multi-Comp 2, DuskVerb 2, Ring Out,
+# Chord Analyzer 2 (and its MIDI variant), Sunset Circuits, built as their CI does (each
+# plugins/<name>/daf-plugin against DAF, Dusk's DPF fork, at the pinned commit; LV2 targets only),
+# and the GUI-less Chord Analyzer Headless. The DAF plugins are monolithic with an OpenGL UI.
+pkgname=dusk-audio-lv2
+_commit=c3546a58aabd688f76804d786883b01ac5dfee57
+_daf=0abd02e3d23372052c1025e841955d8f398a36bb
+# plugin directory:LV2 target base names
+_plugins='TapeMachine:tapemachine-2 4k-eq:4k-eq-2 tape-echo:tape-echo-2 multi-q:multi-q-2
+	multi-comp:multi-comp-2 DuskVerb:duskverb-2 ring-out:ring-out
+	chord-analyzer:chord-analyzer-2,chord-analyzer-midi-2 sunset-circuits:sunset-circuits'
+pkgver=0_git20261108
+pkgrel=1
+pkgdesc="Dusk Audio LV2 plugins: tape, EQ, dynamics, reverb, chord analyzer"
+arch=('aarch64' 'x86_64')
+url="https://github.com/dusk-audio/dusk-audio-plugins"
+license=('GPL-3.0-or-later AND ISC')
+depends=('glibc' 'libgcc' 'libstdc++')
+# libxtst-dev, lilv-dev: the plugins' CMake requires XTest and lilv for their UI and LV2 state
+# tests (configured, not built)
+makedepends=('cmake'
+             'libx11'
+             'libxcursor'
+             'libxext'
+             'libxrandr'
+             'libxtst'
+             'lilv'
+             'lv2'
+             'mesa'
+             'ninja')
+source=("$pkgname-$_commit.tar.gz::https://github.com/dusk-audio/dusk-audio-plugins/archive/$_commit.tar.gz"
+        "daf-$_daf.tar.gz::https://github.com/dusk-audio/DAF/archive/$_daf.tar.gz")
+sha512sums=('5a79ed6ccfdad142941eef64ccac8870df05f75b985f2d37b3a948b936265c34fc9a015bb27c5a563b2ab5ccab7dc045e4fbae9e314c0edcccb2fe88a3903f84'
+            '8fa494da784a71405fa4a4716d9f00ba01fed8d99111861208f3ca28a5e5bf5deaa3a0591b4546ba96876b187fea593b2aac6ace274818acce8205b1d7e75363')
+
+build() {
+	cd "$srcdir/dusk-audio-plugins-$_commit"
+	local p dir targets t
+	for p in $_plugins; do
+		dir=${p%%:*}
+		targets=
+		for t in $(echo ${p#*:} | tr , ' '); do
+			targets="$targets $t-lv2"
+		done
+		cmake -S plugins/$dir/daf-plugin -B build-$dir -G Ninja \
+			-DCMAKE_BUILD_TYPE=Release \
+			-DCMAKE_POLICY_VERSION_MINIMUM=3.5 \
+			-DDUSK_DAF_INSTALL_LOCAL=OFF \
+			-DDAF_PATH="$srcdir"/DAF-$_daf
+		cmake --build build-$dir --target $targets
+	done
+	cmake -S plugins/chord-analyzer/lv2 -B build-headless -G Ninja -DCMAKE_BUILD_TYPE=Release
+	cmake --build build-headless
+}
+
+package() {
+	cd "$srcdir/dusk-audio-plugins-$_commit"
+	mkdir -p "$pkgdir"/usr/lib/lv2
+	# bundle names can contain spaces ("Chord Analyzer Headless.lv2")
+	find build-* -type d -path '*/bin/*.lv2' -prune -exec cp -r {} "$pkgdir"/usr/lib/lv2/ \;
+}

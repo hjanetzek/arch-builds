@@ -1,0 +1,53 @@
+# Maintainer: arch-builds <https://github.com/hjanetzek/arch-builds>
+# Converted from nura-builds aports/lv2/cloudreverb-lv2 (0.5-r0) by tools/apk2pkg.py.
+# CloudReverb: algorithmic reverb (port of CloudSeed), JUCE, with its GUI. Disabled in zynthian's config (one shared snapshot uses it).
+# JUCE and the other git submodules are extra sources (nura/tools/gh-submodule-sources.py). LV2
+# only. The plugin has its JUCE GUI built in, so it needs X11 and freetype headers to build (JUCE
+# loads X11 only when the editor opens).
+pkgname=cloudreverb-lv2
+_commit=92804eda8439d058a018dad606ebd1c403c37b90
+_juce=d6181bde38d858c283c3b7bf699ce6340c050b5d
+pkgver=0.5
+pkgrel=1
+pkgdesc="CloudReverb algorithmic reverb (LV2, with GUI)"
+arch=('aarch64' 'x86_64')
+url="https://github.com/xunil-cloud/CloudReverb"
+license=('GPL-3.0-or-later')
+depends=('glibc' 'libgcc' 'libstdc++' 'alsa-lib' 'freetype2' 'fontconfig')
+makedepends=('alsa-lib'
+             'cmake'
+             'fontconfig'
+             'freetype2'
+             'libx11'
+             'libxcursor'
+             'libxext'
+             'libxinerama'
+             'libxrandr'
+             'ninja')
+source=("$pkgname-$_commit.tar.gz::https://github.com/xunil-cloud/CloudReverb/archive/$_commit.tar.gz"
+        "juce-$_juce.tar.gz::https://github.com/juce-framework/JUCE/archive/$_juce.tar.gz")
+sha512sums=('fe969f255bc3a1c85f216fa18c8d881497e3ff226e0fc1c12c80977d96650fa1d75bb1b09e4a892213136d20badebb324095bc076a8fe319a4814b936b1b8a85'
+            'b3d6c3585c6c9dc3866edef2c8c8fff49e49d441747b24e666c689f474d46b46755f7461b527fd50dd1cc8b43aa9055718c40ea8afe05674558d32bb962b3ddb')
+
+prepare() {
+	cd "$srcdir/CloudReverb-$_commit"
+	# git submodules (outer ones first)
+	rm -rf JUCE && mv "$srcdir"/JUCE-${_juce} JUCE
+	# LV2 only
+	sed -i 's/FORMATS AU VST3 LV2 Standalone/FORMATS LV2/' CMakeLists.txt
+}
+
+build() {
+	cd "$srcdir/CloudReverb-$_commit"
+	cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_POLICY_VERSION_MINIMUM=3.5
+	cmake --build build --target CloudReverb_LV2
+}
+
+package() {
+	cd "$srcdir/CloudReverb-$_commit"
+	local d
+	mkdir -p "$pkgdir"/usr/lib/lv2
+	for d in $(find build -type d -path '*/LV2/*.lv2' -prune); do
+		cp -r "$d" "$pkgdir"/usr/lib/lv2/
+	done
+}

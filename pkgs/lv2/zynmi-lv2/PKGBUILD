@@ -30,7 +30,7 @@ license=('GPL-3.0-or-later AND MIT')
 depends=('glibc' 'libgcc' 'libstdc++')
 # mesa-dev, glu-dev, libx11-dev: the UI (-lGL -lGLU -lGLX -lX11, <GL/...>)
 makedepends=('glu' 'libx11' 'lv2' 'mesa')
-source=("$pkgname-$_commit.tar.gz::https://github.com/PatttF/zynMI/archive/$_commit.tar.gz"
+source=("$pkgbase-$_commit.tar.gz::https://github.com/PatttF/zynMI/archive/$_commit.tar.gz"
         "$pkgname-$_commit_mutated.tar.gz::https://github.com/PatttF/zynMI/archive/$_commit_mutated.tar.gz"
         "$pkgname-$_commit_chaos.tar.gz::https://github.com/PatttF/zynMI/archive/$_commit_chaos.tar.gz")
 sha512sums=('251d1909b2212dee2058ecd1a9d09e12f967170fb8726f342c5747d51cc1c60b3cb9a40b6847a0780e6568770c1581e85adc192ea86c4d88b49af9dbf3a5cce7'

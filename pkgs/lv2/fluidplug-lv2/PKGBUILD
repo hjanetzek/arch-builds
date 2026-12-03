@@ -1,0 +1,91 @@
+# Maintainer: arch-builds <https://github.com/hjanetzek/arch-builds>
+# Converted from nura-builds aports/lv2/fluidplug-lv2 (0_git20210207-r4) by tools/apk2pkg.py.
+# FluidPlug: SoundFonts as LV2 instruments (URIs http://kxstudio.linuxaudio.org/plugins/FluidPlug_*),
+# 19 of them enabled by default in zynthian (zynthian-sys recipe install_fluidplug.sh). zynthian's
+# fork contains the SoundFonts (sf2/, about 300 MB), so nothing is downloaded at build time.
+# FluidGM has no SoundFont in the fork and is left out.
+# split package: the main package goes last, after the others have moved their files out of the staging directory
+pkgbase=fluidplug-lv2
+pkgname=('fluidplug-lv2-data' 'fluidplug-lv2')
+_commit=697be3d063da50c05962ade38588b99f97955205
+pkgver=0_git20210207
+pkgrel=1
+pkgdesc="SoundFonts as LV2 instrument plugins (FluidPlug)"
+arch=('x86_64' 'aarch64' 'armv7h')
+url="https://github.com/zynthian/FluidPlug"
+# the SoundFonts come from various sources (zynthian's fork does not state their licences)
+license=('GPL-2.0-or-later AND LicenseRef-soundfonts')
+makedepends=('lv2' 'fluidsynth')
+source=("$pkgbase-$_commit.tar.gz::https://github.com/zynthian/FluidPlug/archive/$_commit.tar.gz")
+sha512sums=('377ec35e75bd9ae25223333af4d2a1adba5950f5cdb794873c84934d40cd25445032599c89128bd0375c133f55176477fc2d49528dbf1eab1e82d211211d1fd9')
+
+# Alpine's split model: package() installs everything once (here into $srcdir/staging, in the first
+# package function makepkg runs, inside fakeroot), subpackages move their parts out (amove).
+_amove() {
+	local p
+	for p in "$@"; do
+		p=${p#/}
+		mkdir -p "$pkgdir/$(dirname "$p")"
+		mv "$srcdir/staging/$p" "$pkgdir/$(dirname "$p")"/
+	done
+}
+
+prepare() {
+	cd "$srcdir/FluidPlug-$_commit"
+	# x86 flags (as the zynthian recipe removes them); FluidGM: no SoundFont in the fork
+	sed -i 's/-ffast-math -mtune=generic -msse -msse2 -mfpmath=sse -fdata-sections -ffunction-sections//; s/-msse -msse2//' Makefile.mk
+	# FluidGM out of the Makefile: its whole multi-line "install -m 644" block, and every other
+	# line naming it (in lists it is never the last entry)
+	awk '
+		/^\tinstall -m 644 \\$/ { buf = $0; inblk = 1; next }
+		inblk { buf = buf "\n" $0; if ($0 !~ /\\$/) { inblk = 0; if (buf !~ /FluidGM/) print buf }; next }
+		/FluidGM/ { next }
+		{ print }
+	' Makefile > Makefile.new
+	mv Makefile.new Makefile
+	! grep -q FluidGM Makefile
+	rm -rf FluidGM.lv2
+}
+
+build() {
+	cd "$srcdir/FluidPlug-$_commit"
+	# GCC 14: the LV2 descriptor's struct tag changed in the headers (incompatible pointer type,
+	# now an error); old C otherwise too
+	CFLAGS="$CFLAGS -std=gnu17 -fpermissive" make
+}
+
+# package() of the APKBUILD, into $srcdir/staging; run once
+_stage() {
+	[[ -e $srcdir/staging ]] && return 0
+	mkdir -p "$srcdir/staging"
+	(
+	cd "$srcdir/FluidPlug-$_commit"
+	make install DESTDIR="$srcdir/staging" PREFIX=/usr
+	)
+}
+
+package_fluidplug-lv2-data() {
+	_stage
+	pkgdesc="$pkgdesc (SoundFonts)"
+	depends=()
+	local f
+	cd "$srcdir/staging"
+	for f in usr/lib/lv2/*/FluidPlug.sf2; do
+		_amove "$f"
+	done
+	# zynthian's fluidsynth engine lists them as SoundFonts too (System banks), as ZynthianOS links
+	# them into zynthian-data's soundfonts/sf2: <Bundle>.sf2 -> the bundle's FluidPlug.sf2
+	local b
+	mkdir -p "$pkgdir"/usr/share/zynthian/zynthian-data/soundfonts/sf2
+	for b in "$pkgdir"/usr/lib/lv2/*.lv2; do
+		b=${b##*/}
+		ln -s /usr/lib/lv2/$b/FluidPlug.sf2 \
+			"$pkgdir"/usr/share/zynthian/zynthian-data/soundfonts/sf2/${b%.lv2}.sf2
+	done
+}
+
+package_fluidplug-lv2() {
+	_stage
+	depends=('fluidplug-lv2-data' 'glibc' 'fluidsynth')
+	cp -a "$srcdir/staging"/. "$pkgdir"/
+}
