@@ -37,7 +37,7 @@ python3-dev	python
 python3-tkinter	tk
 py3-pip	python-pip
 py3-pyside6	pyside6
-py3-lilv	lilv
+py3-lilv	python-lilv
 py3-dbus	python-dbus
 py3-usb	python-pyusb
 py3-udev	python-pyudev

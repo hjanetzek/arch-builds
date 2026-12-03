@@ -57,6 +57,7 @@ DROP_SPLITS = ("-dev", "-doc", "-openrc", "-lang", "-dbg", "-static", "-bash-com
 
 # Words in function bodies that need a look on Arch.
 SUSPICIOUS = [
+    (r"\bobjcopy\b|logue_prefix|ld -r\b", "objcopy/ld -r tricks: Arch builds with LTO (options=(!lto) if they fail)"),
     (r"\babuild-meson\b", "abuild-meson: use arch-meson"),
     (r"\bgpep517\b", "gpep517: Arch uses python -m build --wheel --no-isolation / python -m installer"),
     (r"\bdefault_(dev|doc|lang|openrc)\b", "abuild default_* split helper: no makepkg equivalent"),
@@ -284,7 +285,8 @@ def convert_body(body, unexpand, builddir_expr, staging, is_sub):
         else:
             text = re.sub(r"\$\{?pkgdir\}?", "$srcdir/staging", text)
     text = re.sub(r"(?m)^(\s*)amove\b", r"\1_amove", text)
-    text = re.sub(r'"?\$\{?builddir\}?"?', bash_dq(builddir_expr), text)
+    # bare: the reference may sit inside a quoted string already ("$builddir/$d")
+    text = re.sub(r"\$\{?builddir\}?", lambda m: builddir_expr, text)
     return text.split("\n")
 
 
@@ -412,18 +414,26 @@ def main():
     out.append(bash_array("arch", map_arch(v.get("arch", "all"), notes)))
     out.append(f"url={bash_dq(v.get('url', ''))}")
     lic = v.get("license", "").strip()
+    if re.search(r"\bcustom\b", lic):
+        notes.append(f"license {lic!r}: 'custom' -> LicenseRef-<name>, and install the licence file")
     out.append(bash_array("license", [lic] if lic else []) or "license=()")
     for field in ("depends", "makedepends", "checkdepends"):
         out += comment(field)
         arr = bash_array(field, deps.map_list(v.get(field, ""), field))
         if arr:
             out.append(arr)
-    for field in ("provides", "replaces"):
-        if v.get(field, "").strip():
-            out += comment(field)
-            out.append(bash_array(field, deps.map_list(v[field], field)))
-            if field == "provides":
-                notes.append("provides: add conflicts=() if they replace each other")
+    if v.get("provides", "").strip():
+        out += comment("provides")
+        out.append(bash_array("provides", deps.map_list(v["provides"], "provides")))
+        notes.append("provides: add conflicts=() if they replace each other")
+    if v.get("replaces", "").strip():
+        # Alpine's replaces lets this package overwrite the other's files; pacman's means
+        # "obsoletes" (-Syu removes the other package): not the same, left commented out
+        out += comment("replaces")
+        out.append("# Alpine replaces (may overwrite its files), not pacman's (obsoletes): "
+                   + (bash_array("replaces", v["replaces"].split()) or ""))
+        notes.append("replaces: commented out: Alpine's means 'may overwrite its files', "
+                     "pacman's 'obsoletes it'; use conflicts=/replaces= only for a rename")
     # options
     opts = []
     for o in v.get("options", "").split():
@@ -479,6 +489,42 @@ def main():
         out.append("\tdone")
         out.append("}")
 
+    def fields_in_body(body, name):
+        """Alpine string assignments to package fields in a package function -> arrays."""
+        body2 = []
+        for line in body:
+            m = re.match(r'\s*(pkgdesc|depends|provides|replaces|license|install_if)="(.*)"\s*$',
+                         line)
+            if m:
+                key, val = m.groups()
+                if key == "pkgdesc":
+                    body2.append(f"\tpkgdesc={bash_dq(val)}")
+                elif key == "license":
+                    body2.append(f"\tlicense=({bash_sq(val)})")
+                elif key in ("depends", "provides", "replaces"):
+                    items = []
+                    for tok in val.split():
+                        if re.fullmatch(r"\$\{?[A-Za-z_][A-Za-z0-9_]*\}?", tok):
+                            items.append(tok)  # a list in a variable: word-split
+                            notes.append(f"subpackage {name}: {key} from {tok}: map its "
+                                         f"names by hand")
+                        elif "$" in tok:
+                            # e.g. "$pkgname=$pkgver-r$pkgrel": Alpine's -rN is pacman's -N
+                            items.append(bash_dq(tok.replace("-r$pkgrel", "-$pkgrel")))
+                        else:
+                            a = deps.map_one(tok, f"{name} {key}")
+                            if a:
+                                items.append(bash_sq(a))
+                    body2.append(f"\t{key}=(" + " ".join(items) + ")")
+                else:
+                    notes.append(f"subpackage {name}: {key} dropped")
+            else:
+                if re.search(r'(^|[\s);])(depends|provides|replaces|license|arch|options)=["\']', line):
+                    notes.append(f"package {name}: string assignment to an array field "
+                                 f"left as it is: {line.strip()}")
+                body2.append(line)
+        return body2
+
     def emit_func(name, body, cd=True, extra_top=()):
         out.append("")
         out.append(f"{name}() {{")
@@ -511,13 +557,14 @@ def main():
                                       False, False))
     if not staging:
         if "package" in funcs:
-            emit_func("package", convert_body(function_text(lines, funcs["package"]), unexpand,
-                                              builddir_expr, False, False))
+            emit_func("package", fields_in_body(convert_body(
+                function_text(lines, funcs["package"]), unexpand, builddir_expr, False, False),
+                pkgname))
         else:
             notes.append("no package() function")
     else:
-        stage_body = convert_body(function_text(lines, funcs["package"]), unexpand,
-                                  builddir_expr, True, False) if "package" in funcs else []
+        stage_body = fields_in_body(convert_body(function_text(lines, funcs["package"]), unexpand,
+                                  builddir_expr, True, False), pkgname) if "package" in funcs else []
         out.append("")
         out.append("# package() of the APKBUILD, into $srcdir/staging; run once")
         out.append("_stage() {")
@@ -536,20 +583,7 @@ def main():
                 body = convert_body(function_text(lines, funcs[func]), unexpand, builddir_expr,
                                     True, True)
             top = ["\t_stage"]
-            body2 = []
-            for line in body:
-                m = re.match(r'\s*(pkgdesc|depends|provides|replaces|install_if)="(.*)"\s*$', line)
-                if m:
-                    key, val = m.groups()
-                    if key == "pkgdesc":
-                        body2.append(f"\tpkgdesc={bash_dq(val)}")
-                    elif key in ("depends", "provides", "replaces"):
-                        mapped = deps.map_list(val, f"{name} {key}")
-                        body2.append("\t" + (bash_array(key, mapped) or f"{key}=()"))
-                    else:
-                        notes.append(f"subpackage {name}: {key} dropped")
-                else:
-                    body2.append(line)
+            body2 = fields_in_body(body, name)
             if name in installs:
                 body2.insert(0, f"\tinstall={name}.install")
             emit_func(f"package_{name}", body2, cd=False, extra_top=top)
@@ -574,7 +608,8 @@ def main():
     made = [d for d in deps.map_list(v.get("makedepends", ""), "makedepends")]
     libs = [d for d in v.get("makedepends", "").split() if d.endswith("-dev")]
     notes.append("runtime depends: Alpine adds shared-library dependencies itself, makepkg "
-                 "doesn't; add them by hand (namcap on the built package)" +
+                 "doesn't; add them by hand (namcap on the built package; glibc, and for C++ "
+                 "libgcc libstdc++: Arch split gcc-libs)" +
                  (f"; candidates from -dev makedepends: "
                   f"{' '.join(deps.map_one(d, 'hint') for d in libs)}" if libs else ""))
     del made
