@@ -1,0 +1,39 @@
+# Maintainer: arch-builds <https://github.com/hjanetzek/arch-builds>
+# Converted from nura-builds aports/lv2/granulator-lv2 (1.0_git20121217-r0) by tools/apk2pkg.py.
+# Granulator, a granular delay in Faust by Mayank Sanganeria (URI
+# https://faustlv2.bitbucket.io/granulator; zynthian's recipe install_faust_lv2.sh builds it with
+# faust2lv2 from e7mac's faust-code). faust2lv2 and Faust's LV2 architecture come from Alpine's
+# faust and faust-tools.
+pkgname=granulator-lv2
+_commit=a2316752ce9b59e9fd4a47cfa76c2be49a4ba8c3
+pkgver=1.0_git20121217
+pkgrel=1
+pkgdesc="Granulator granular delay (Faust, LV2)"
+arch=('x86_64' 'aarch64' 'armv7h')
+url="https://github.com/e7mac/faust-code"
+# the repository states no licence
+license=('LicenseRef-unknown')
+depends=('glibc' 'libgcc' 'libstdc++')
+# boost-dev: Faust's LV2 architecture includes boost/circular_buffer.hpp; faust-dev: faust2lv2
+# checks for its headers
+makedepends=('boost' 'faust' 'lv2')
+source=("granulator-$_commit.dsp::https://raw.githubusercontent.com/e7mac/faust-code/$_commit/granulator.dsp")
+sha512sums=('cf23c558af079f8d34e300d32b00eb23468cba76641776e10bcafaa1eb12ea81ef8815c731681badfc6301b3b7a0801aa77b5314f68377c38c86c4e63f9a7a28')
+
+prepare() {
+	mkdir -p "$srcdir/build"
+	cp "$srcdir"/granulator-$_commit.dsp "$srcdir/build"/granulator.dsp
+}
+
+build() {
+	cd "$srcdir/build"
+	# faust2lv2 derives the include directory from `which faust` (s?/bin/faust?/include/faust?):
+	# with faust in /usr/sbin that gives /usr/sinclude/faust
+	FAUSTINC=/usr/include/faust FAUSTLIB=/usr/share/faust faust2lv2 granulator.dsp
+}
+
+package() {
+	cd "$srcdir/build"
+	mkdir -p "$pkgdir"/usr/lib/lv2
+	cp -r granulator.lv2 "$pkgdir"/usr/lib/lv2/
+}

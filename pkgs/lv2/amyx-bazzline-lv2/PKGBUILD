@@ -1,0 +1,61 @@
+# Maintainer: arch-builds <https://github.com/hjanetzek/arch-builds>
+# Converted from nura-builds aports/lv2/amyx-bazzline-lv2 (0.3_git20261203-r0) by tools/apk2pkg.py.
+# bazz_voice: one bass voice of LXRXXL-BAZZLINE (Erica DB-01 style) as an amyx plugin, built as LV2:
+# MIDI in, stereo out (zynthian: MIDI Synth), 39 parameters, 8 factory presets, default MIDI CCs.
+# URI https://github.com/hjanetzek/amyx-bazzline/dsp/bazz_voice.
+# Licence: the plugin as a whole is under the LXR02 Open-Source licence (not to be sold or used
+# commercially; binaries of modified sources only with the complete source), the adapter and
+# build code MIT (LICENSE in the repository). This recipe builds the public sources unmodified.
+# amyx (MIT) is a git submodule at amyx/, which GitHub's archives leave out: its tarball at the
+# pinned commit is the second source. LV2-only build of amyx's host/ with amyx-bazzline's plugins/
+# as an out-of-tree plugin dir, the LV2 list restricted to bazz_voice (amyx's own biquad_eq and
+# am_reverb come with amyboard-dsp-lv2). No MI/logue sources: bazz_voice has its own tables.
+pkgname=amyx-bazzline-lv2
+_commit=f357abb4cc66dce461bb162fae7d9dfdf98cde75
+# the amyx submodule's commit at _commit
+_amyx=b644b466759f73d4fe0c76443b1015e164e12f9f
+pkgver=0.3_git20261203
+pkgrel=1
+pkgdesc="AMYX Bazz Voice: an LXRXXL-BAZZLINE bass voice (amyx plugin) as an LV2 instrument"
+arch=('x86_64' 'aarch64' 'armv7h')
+url="https://github.com/hjanetzek/amyx-bazzline"
+license=('LicenseRef-LXR02-Open AND MIT')
+depends=('glibc' 'libgcc' 'libstdc++')
+makedepends=('cmake' 'ninja' 'python' 'lv2')
+source=("amyx-bazzline-$_commit.tar.gz::https://github.com/hjanetzek/amyx-bazzline/archive/$_commit.tar.gz"
+        "amyx-$_amyx.tar.gz::https://github.com/hjanetzek/amyx/archive/$_amyx.tar.gz")
+sha512sums=('dc45131bf3e38f38e2e2c424692307f9f7938bd4d39b2527f89086f07b4715d2dccae1e91468d6cfc90d85cc33dcf6d6291f00182d620e47701e17786c4c14ab'
+            '196c862040eb7a9fc97a3b2177017188a5d5969d8c4123a56a73fa8d7a322ab22558bd4eb34f4b4313f7600c0e32c223c8bb52520289c133f72cf34fbf41cfed')
+
+prepare() {
+	cd "$srcdir/amyx-bazzline-$_commit"
+	# the submodule where the checkout has it
+	rmdir amyx 2>/dev/null || true
+	ln -sfn "$srcdir"/amyx-$_amyx amyx
+}
+
+build() {
+	cd "$srcdir/amyx-bazzline-$_commit"
+	# AMYX_LV2_CV_PARAMS off: zynthian doesn't route CV ports
+	cmake -S amyx/host -B build -G Ninja \
+		-DCMAKE_BUILD_TYPE=None \
+		-DCMAKE_INSTALL_PREFIX=/usr \
+		-DCMAKE_INSTALL_LIBDIR=lib \
+		-DAMYX_LV2_ONLY=ON \
+		-DAMYX_LV2_CV_PARAMS=OFF \
+		-DAMYX_EXTRA_PLUGIN_DIRS="$srcdir/amyx-bazzline-$_commit"/plugins \
+		-DAMYX_DSP_LV2_PLUGINS=bazz_voice
+	cmake --build build --target lv2
+}
+
+check() {
+	cd "$srcdir/amyx-bazzline-$_commit"
+	# amyx's static TTL check: presets set only control inputs, lv2:default only on them
+	python3 amyx/host/lv2/check_ttl.py build/lv2
+}
+
+package() {
+	cd "$srcdir/amyx-bazzline-$_commit"
+	DESTDIR="$pkgdir" cmake --install build
+	install -Dm644 LICENSE "$pkgdir"/usr/share/licenses/$pkgname/LICENSE
+}

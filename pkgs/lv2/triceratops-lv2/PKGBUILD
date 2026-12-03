@@ -1,0 +1,45 @@
+# Maintainer: arch-builds <https://github.com/hjanetzek/arch-builds>
+# Converted from nura-builds aports/lv2/triceratops-lv2 (0_git20261025-r0) by tools/apk2pkg.py.
+# Triceratops, a polyphonic subtractive synth (zynthian's recipe install_triceratops.sh builds the
+# old waf version, URI http://nickbailey.co.nr/triceratops). The current version is a DPF plugin
+# with the URI http://thunderox.com/triceratops: zynthian's rescan adds it under the new URI.
+# DPF (a git submodule) is a second source; DSP only (lv2_dsp, UI off), and its presets bundle.
+pkgname=triceratops-lv2
+_commit=ee7fc7aef578a4d936a0cb032627e3042dcfe994
+_dpf=4238e1c7f0351bbe488d79f0899c540543ac7583
+pkgver=0_git20261025
+pkgrel=1
+pkgdesc="Triceratops polyphonic synthesizer (LV2)"
+arch=('x86_64' 'aarch64' 'armv7h')
+url="https://github.com/thunderox/triceratops"
+license=('GPL-3.0-or-later')
+depends=('glibc' 'libgcc' 'libstdc++')
+makedepends=('lv2')
+source=("$pkgname-$_commit.tar.gz::https://github.com/thunderox/triceratops/archive/$_commit.tar.gz"
+        "dpf-$_dpf.tar.gz::https://github.com/DISTRHO/DPF/archive/$_dpf.tar.gz")
+sha512sums=('a43c742156711c3d0a59d3703d6a7cf509ce2e46ec8f8f2bb556f5e15e1debdcc6453afbede72a9ac3b63b0d594a671dbed9c201354fffb1740f4ac7b798a485'
+            '56d7f907422c283584183fe9f23d984533e6f9841d30123a5d27b79760daa6114971fd95a85606652c9b12b5dd2fbcb36739a82f5199ff0a676a8f9a5f4c656b')
+
+prepare() {
+	cd "$srcdir/triceratops-$_commit"
+	rm -rf DPF
+	mv "$srcdir"/DPF-$_dpf DPF
+	# no GUI: without this the TTL references the UI binary, which isn't built
+	sed -i 's/\(DISTRHO_PLUGIN_HAS_UI *\)1/\10/' plugins/triceratops/DistrhoPluginInfo.h
+	# uint (a glibc typedef, not in musl): the one cast, kept as it is standard C either way
+	sed -i 's/(uint)/(unsigned int)/' plugins/triceratops/synth.cpp
+}
+
+build() {
+	cd "$srcdir/triceratops-$_commit"
+	make -C plugins/triceratops NOOPT=true HAVE_DGL=false HAVE_OPENGL=false HAVE_CAIRO=false lv2_dsp
+	make -C DPF/utils/lv2-ttl-generator
+	"$srcdir/triceratops-$_commit"/DPF/utils/generate-ttl.sh
+}
+
+package() {
+	cd "$srcdir/triceratops-$_commit"
+	mkdir -p "$pkgdir"/usr/lib/lv2
+	cp -r bin/triceratops.lv2 plugins/triceratops/triceratops_presets.lv2 "$pkgdir"/usr/lib/lv2/
+	rm -f "$pkgdir"/usr/lib/lv2/triceratops_presets.lv2/*.py
+}

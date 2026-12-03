@@ -1,0 +1,26 @@
+# Maintainer: arch-builds <https://github.com/hjanetzek/arch-builds>
+# Converted from nura-builds aports/lv2/abgate-lv2 (1.2.0_git20210810-r0) by tools/apk2pkg.py.
+# abGate noise gate (URI http://hippie.lt/lv2/gate), enabled by default in zynthian (Debian abgate
+# on ZynthianOS); the plugin only, without its GTK and Qt GUIs.
+pkgname=abgate-lv2
+_commit=bcb61514760ead02511620979749fb55a8b447bd
+pkgver=1.2.0_git20210810
+pkgrel=1
+pkgdesc="abGate noise gate LV2 plugin"
+arch=('x86_64' 'aarch64' 'armv7h')
+url="https://github.com/antanasbruzas/abGate"
+license=('LGPL-3.0-or-later')
+depends=('glibc' 'libgcc' 'libstdc++')
+makedepends=('lv2')
+source=("$pkgname-$_commit.tar.gz::https://github.com/antanasbruzas/abGate/archive/$_commit.tar.gz")
+sha512sums=('32dadf93a2992e05a7f95bdf6639d7dca0fcd4e0d2a56e71ba48592dac7be2393f313eb7d96103802701a379c32cf1d5574b4b34a6357dd912c519a03778e1bc')
+
+build() {
+	cd "$srcdir/abGate-$_commit"
+	make TARGET=gate.so CXXFLAGS="$CXXFLAGS"
+}
+
+package() {
+	cd "$srcdir/abGate-$_commit"
+	make install TARGET=gate.so DESTDIR="$pkgdir" PREFIX=/usr
+}

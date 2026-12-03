@@ -1,0 +1,36 @@
+# Maintainer: arch-builds <https://github.com/hjanetzek/arch-builds>
+# Converted from nura-builds aports/lv2/lv2-examples (1.18.10-r1) by tools/apk2pkg.py.
+# The LV2 specification's example sampler (eg-sampler), the one example plugin Alpine's lv2 package
+# doesn't build (it needs libsndfile and libsamplerate). Alpine's lv2 (1.18.10-r1) ships the
+# specification bundles (core.lv2, ...: without them lilv can't resolve plugin classes, and zynthian
+# files every plugin under "Other") and the other examples (eg-amp, eg-fifths, which shared zynthian
+# snapshots use, eg-metro, eg-midigate, eg-params, eg-scope): this package depends on it, and images
+# get it through zynthian-lv2-plugins. Up to r0 this package had all eg-*.lv2 bundles, which
+# conflicted with lv2 r1 (eg-scope.lv2/manifest.ttl), and nothing pulled lv2 in. The sampler's GTK 2
+# UI is left out (GTK 2 UIs can't be embedded in a GTK 3 host).
+pkgname=lv2-examples
+pkgver=1.18.10
+pkgrel=1
+pkgdesc="LV2 example sampler (eg-sampler); the other examples are in lv2"
+arch=('x86_64' 'aarch64' 'armv7h')
+url="https://lv2plug.in"
+license=('ISC')
+depends=('lv2' 'glibc' 'libsamplerate' 'libsndfile')
+makedepends=('libsamplerate' 'libsndfile' 'meson')
+source=("https://lv2plug.in/spec/lv2-$pkgver.tar.xz")
+sha512sums=('ab4bcf593f633b1ed16c0eb6aa4525458a00655ef9c87619bf85eaa966f8fd094a8e871b825f679e0d97923f8bbbf11841ff467022390ca2f1a5b5f66ccd5d1b')
+
+build() {
+	cd "$srcdir/lv2-$pkgver"
+	# plugins=auto (enabled would require gtk+-2.0); libsamplerate and libsndfile are in makedepends
+	arch-meson -Dplugins=auto -Dtests=disabled -Ddocs=disabled \
+		-Donline_docs=false -Dold_headers=false . output
+	meson compile -C output
+}
+
+package() {
+	cd "$srcdir/lv2-$pkgver"
+	DESTDIR="$srcdir/inst" meson install --no-rebuild -C output
+	mkdir -p "$pkgdir"/usr/lib/lv2
+	mv "$srcdir"/inst/usr/lib/lv2/eg-sampler.lv2 "$pkgdir"/usr/lib/lv2/
+}
