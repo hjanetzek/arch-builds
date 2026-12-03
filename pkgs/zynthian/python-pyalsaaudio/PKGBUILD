@@ -1,0 +1,27 @@
+# Maintainer: arch-builds <https://github.com/hjanetzek/arch-builds>
+# ALSA bindings for Python (zynthian-ui imports alsaaudio: mixer and PCM levels). Alpine packages it
+# as py3-pyalsaaudio, Arch only in the AUR (python-pyalsaaudio, used as the reference): a recipe of
+# arch-builds' own, not from nura-builds.
+pkgname=python-pyalsaaudio
+_name=pyalsaaudio
+pkgver=0.11.0
+pkgrel=1
+pkgdesc="ALSA bindings for Python"
+arch=('x86_64' 'aarch64' 'armv7h')
+url="https://github.com/larsimmisch/pyalsaaudio"
+license=('PSF-2.0')
+depends=('glibc' 'python' 'alsa-lib')
+makedepends=('python-build' 'python-installer' 'python-setuptools' 'python-wheel')
+source=("https://files.pythonhosted.org/packages/source/${_name::1}/$_name/$_name-$pkgver.tar.gz")
+sha256sums=('a78a9dca33524b2c9064b34e21f5ab874272313cf324a9a77592f396a5e0fddc')
+
+build() {
+	cd "$_name-$pkgver"
+	python -m build --wheel --no-isolation
+}
+
+package() {
+	cd "$_name-$pkgver"
+	python -m installer --destdir="$pkgdir" dist/*.whl
+	install -Dm644 LICENSE -t "$pkgdir/usr/share/licenses/$pkgname/"
+}
