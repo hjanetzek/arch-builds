@@ -2,7 +2,8 @@
 # repository in a fresh container, each factory snapshot loaded in a running zynthian, notes played
 # on its chains, zynthian's output measured; on both architectures (x86_64: the archlinux image,
 # aarch64: Arch Linux ARM natively), each with jackd (dummy driver) and with PipeWire's JACK
-# (pipewire-jack, WirePlumber, a null sink: a desktop's audio setup). After each build run on main,
+# (pipewire-jack, WirePlumber, a null sink: a desktop's audio setup; there in an X11 window on Xvfb,
+# with screenshots). After each build run on main,
 # and by hand.
 # The content packs (the SFZ chains' instruments, ~1.2 GB from GitHub/os.zynthian.org) are cached.
 name: test-snapshots
@@ -46,7 +47,7 @@ jobs:
           ARCH: ${{ matrix.arch }}
           CONTENT: ${{ (github.event_name != 'workflow_dispatch' || inputs.content) && '--content' || '' }}
           ONLY: ${{ inputs.only }}
-          PIPEWIRE: ${{ matrix.audio == 'pipewire' && '--pipewire' || '' }}
+          PIPEWIRE: ${{ matrix.audio == 'pipewire' && '--pipewire --xvfb' || '' }}
         run: |
           # shellcheck disable=SC2086 # CONTENT, PIPEWIRE: an option or nothing
           tools/test-snapshots.sh "$ARCH" $CONTENT $PIPEWIRE ${ONLY:+--only "$ONLY"}

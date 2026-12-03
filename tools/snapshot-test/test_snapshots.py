@@ -15,6 +15,7 @@ ONLY = ""                    # a substring of snapshot names: test only those
 SETTLE = 4                   # seconds after a load (engines finishing their start)
 NOTE_SECONDS = 1.2           # how long the notes are held
 SILENT_DB = -70.0            # below this peak a chain counts as silent
+SCREENSHOTS = ""             # an X display (":99"): a screenshot after each snapshot to /tmp/screenshots
 
 import copy
 import glob
@@ -188,6 +189,14 @@ def _zyn_test():
                                       "engines": engines, "peak_db": db, "info": info,
                                       "silent": db is None or db < SILENT_DB})
             lib_zyncore.ui_send_all_notes_off()
+            if SCREENSHOTS:
+                try:
+                    from PIL import ImageGrab
+                    os.makedirs("/tmp/screenshots", exist_ok=True)
+                    ImageGrab.grab(xdisplay=SCREENSHOTS).save(
+                        "/tmp/screenshots/" + os.path.splitext(os.path.basename(name))[0] + ".png")
+                except Exception as e:
+                    res["problems"].append(["screenshot failed", str(e)])
             res["log"] = _log_problems(logpos)
             _write(res)
     except BaseException:

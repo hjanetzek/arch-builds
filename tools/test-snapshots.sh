@@ -14,6 +14,8 @@
 #              cache/content/ for the next run
 #   --only     only snapshots whose name contains TEXT (e.g. 003)
 #   --packages what to install instead of zynthian-desktop (e.g. while it isn't published yet)
+#   --xvfb     zynthian in an X11 window (Xvfb, Qt's xcb platform) instead of offscreen; a
+#              screenshot after each snapshot (screenshots/*.png)
 #   --pipewire PipeWire with pipewire-jack and WirePlumber (a null sink as the output, in a D-Bus
 #              session of the user) instead of jackd: the audio setup of an Arch desktop
 #
@@ -27,7 +29,7 @@
 set -euo pipefail
 . "$(dirname "$0")/lib.sh"
 
-arch=x86_64 local= content= only= packages=zynthian-desktop pipewire=
+arch=x86_64 local= content= only= packages=zynthian-desktop pipewire= xvfb=
 while (($#)); do
 	case $1 in
 	--local) local=1 ;;
@@ -35,6 +37,7 @@ while (($#)); do
 	--only) only=$2; shift ;;
 	--packages) packages=$2; shift ;;
 	--pipewire) pipewire=1 ;;
+	--xvfb) xvfb=1 ;;
 	-h|--help) sed -n '2,/^set /{/^set /d;s/^# \{0,1\}//;p}' "$0"; exit 0 ;;
 	-*) die "unknown option $1" ;;
 	*) arch=$1 ;;
@@ -56,11 +59,12 @@ trap 'docker rm -f "$c" >/dev/null 2>&1 || true' EXIT
 start=$SECONDS
 set +e
 docker run --rm --name "$c" "${DOCKER_ARCH_OPTS[@]}" --shm-size=1g --cap-add=SYS_PTRACE --cap-add=SYS_RESOURCE \
-	"${mounts[@]}" -e ARCH="$arch" -e ARCH_BUILDS_PUBLISHED=1 -e CONTENT="$content" -e ONLY="$only" -e PACKAGES="$packages" -e PIPEWIRE="$pipewire" \
+	"${mounts[@]}" -e ARCH="$arch" -e ARCH_BUILDS_PUBLISHED=1 -e CONTENT="$content" -e ONLY="$only" -e PACKAGES="$packages" -e PIPEWIRE="$pipewire" -e XVFB="$xvfb" \
 	-e HOST_UID="$(id -u)" -e HOST_GID="$(id -g)" "$IMAGE" bash -euo pipefail -c "
 	{ $CONTAINER_PACMAN_SETUP } >/out/pacman.log 2>&1"'
 	audio="jack2"
 	[[ -z $PIPEWIRE ]] || audio="pipewire pipewire-jack wireplumber"
+	[[ -z $XVFB ]] || audio="$audio xorg-server-xvfb"
 	pacman -S --noconfirm $audio realtime-privileges $PACKAGES >>/out/pacman.log 2>&1 || { tail -30 /out/pacman.log; exit 2; }
 	pacman -Q | grep -E "^(zynthian|linuxsampler|zynaddsubfx|sfizz|fluidsynth|aeolus|python |jack2|pipewire )" | tr "\n" " "; echo
 
@@ -88,10 +92,17 @@ docker run --rm --name "$c" "${DOCKER_ARCH_OPTS[@]}" --shm-size=1g --cap-add=SYS
 	chmod -R a+rX /tmp/snapshot-test
 	launcher=zynthian-desktop
 	command -v zynthian-desktop >/dev/null || launcher="env ZYNTHIAN_UI=qt zynthian"
+	qpa="QT_QPA_PLATFORM=offscreen"
+	if [[ -n $XVFB ]]; then
+		su zyn -c "Xvfb :99 -screen 0 1280x800x24 -nolisten tcp >/tmp/xvfb.log 2>&1 &"
+		sleep 2
+		qpa="DISPLAY=:99 QT_QPA_PLATFORM=xcb"
+		sed -i "s|^SCREENSHOTS = .*|SCREENSHOTS = \":99\"|" /tmp/snapshot-test/test_snapshots.py
+	fi
 	if [[ -z $PIPEWIRE ]]; then
 		su zyn -c "jackd --no-realtime -d dummy -r 48000 -p 256 >/tmp/jackd.log 2>&1 &"
 		sleep 3
-		su zyn -c "cd; QT_QPA_PLATFORM=offscreen ZYNTHIAN_LOG_LEVEL=20 setsid $launcher >/tmp/zynthian.log 2>&1 &"
+		su zyn -c "cd; $qpa ZYNTHIAN_LOG_LEVEL=20 setsid $launcher >/tmp/zynthian.log 2>&1 &"
 	else
 		# A desktop session in small: the runtime directory and D-Bus session, PipeWire and
 		# WirePlumber, a null sink (no sound card in the container) as the default output, then
@@ -110,7 +121,8 @@ docker run --rm --name "$c" "${DOCKER_ARCH_OPTS[@]}" --shm-size=1g --cap-add=SYS
 		# a null sink is no hardware: pipewire-jack does not flag its ports physical (an ALSA sink on
 		# a desktop is), so zynthian is told its main output, as its audio settings would
 		export ZYNTHIAN_AUDIO_MAIN_OUTPUT="test-sink:playback_FL|test-sink:playback_FR"
-		QT_QPA_PLATFORM=offscreen ZYNTHIAN_LOG_LEVEL=20 exec $launcher
+		export $qpa
+		ZYNTHIAN_LOG_LEVEL=20 exec $launcher
 		EOS
 		chmod a+r /tmp/session.sh
 		su zyn -c "export XDG_RUNTIME_DIR=$rt; setsid dbus-run-session -- bash /tmp/session.sh >/tmp/zynthian.log 2>&1 &"
@@ -152,6 +164,7 @@ docker run --rm --name "$c" "${DOCKER_ARCH_OPTS[@]}" --shm-size=1g --cap-add=SYS
 	pkill -TERM -f zynthian_desktop.sh || true
 	sleep 5
 	cp /tmp/zynthian.log /tmp/jackd.log /tmp/wireplumber.log /tmp/wpctl-status.log /out/ 2>/dev/null || true
+	[[ ! -d /tmp/screenshots ]] || cp -r /tmp/screenshots /out/
 	cp /tmp/snapshot-test.jsonl /out/results.jsonl 2>/dev/null || touch /out/results.jsonl
 	status=0
 	python3 /snapshot-test/report.py /out/results.jsonl --markdown /out/summary.md || status=$?
