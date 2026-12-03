@@ -1,0 +1,64 @@
+# Maintainer: arch-builds <https://github.com/hjanetzek/arch-builds>
+# Converted from nura-builds aports/engines/sooperlooper (1.7.9-r0) by tools/apk2pkg.py.
+# SooperLooper, the looper zynthian runs as its own engine (zynthian_engine_sooperlooper: the
+# `sooperlooper` binary controlled over OSC; Debian's sooperlooper on ZynthianOS). Debian's source
+# and patches (no dmalloc, current liblo API, missing ALSA sequencer, cross); without the wxWidgets
+# GUI (slgui), as zynthian has its own widget.
+pkgname=sooperlooper
+_debver=1.7.9+dfsg
+pkgver=1.7.9
+pkgrel=1
+pkgdesc="Live looping sampler (headless, controlled over OSC)"
+arch=('x86_64' 'aarch64' 'armv7h')
+url="https://sonosaurus.com/sooperlooper/"
+license=('GPL-2.0-or-later')
+depends=('glibc' 'libgcc' 'libstdc++' 'alsa-lib' 'jack' 'liblo' 'libsamplerate' 'libsigc++'
+         'libsndfile' 'libxml2' 'ncurses' 'rubberband')
+makedepends=('alsa-lib'
+             'autoconf'
+             'automake'
+             'fftw'
+             'gettext'
+             'jack'
+             'libsamplerate'
+             'libsigc++'
+             'libsndfile'
+             'libtool'
+             'liblo'
+             'libxml2'
+             'ncurses'
+             'rubberband')
+source=("https://deb.debian.org/debian/pool/main/s/$pkgname/${pkgname}_$_debver.orig.tar.xz"
+        "02-remove_dmalloc.patch"
+        "11-fix_liblo_OSC_API_compatibility.patch"
+        "12-handle-missing-alsa-sequencer.patch"
+        "13-cross.patch")
+sha512sums=('5d2cdafa9ba7f5894b328b2e09b934271c0a22535833a49c66e0923d00470de4089daf9da7be4c295a5ffdfdee6bd4ebc52dc4ed7cdd4883ec05d582929c10bc'
+            '6708237f0130bf6ff4e622d21176f82c4e019188b95db395d920ce53203fa9e415a546b52ce34b37afbc01ae03a8b7d1fd51faaf5cb1d54d5d207ec7e0782578'
+            '77ed9692b13686f46cb47e903e7cd8867d11b75007c96306d92949dee244aa4029739733eb192d88852084245d5c9bf5841d456a9ef4b49298db9ee0f79b215d'
+            '28558a9673e0ace991018173565be261340543711a1b7683b2e9f6c7c7ec736f941b7f2c74711064be7c0a2be4755cf6dd29d00b39d0e2b4a4ae97beaee8ae7c'
+            '4a6181ac0c27aca5cf6c0e832a5fac9038ab853b848e2011641c3aacfee06d8e64264d4e02026cc2f1447abad3cb8a3b4a84fb3703e5fb6725e1a989118575e0')
+
+prepare() {
+	cd "$srcdir/essej-$pkgname-92515b2"
+	patch -Np1 -i "$srcdir/02-remove_dmalloc.patch"
+	patch -Np1 -i "$srcdir/11-fix_liblo_OSC_API_compatibility.patch"
+	patch -Np1 -i "$srcdir/12-handle-missing-alsa-sequencer.patch"
+	patch -Np1 -i "$srcdir/13-cross.patch"
+	sh ./autogen.sh
+}
+
+build() {
+	cd "$srcdir/essej-$pkgname-92515b2"
+	# C++11 as Debian builds it (old code, e.g. std::auto_ptr-era idioms)
+	export CXXFLAGS="$CXXFLAGS -std=gnu++11"
+	./configure \
+		--prefix=/usr \
+		--without-gui
+	make
+}
+
+package() {
+	cd "$srcdir/essej-$pkgname-92515b2"
+	make DESTDIR="$pkgdir" install
+}
