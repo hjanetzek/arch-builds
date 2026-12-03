@@ -55,7 +55,7 @@ prepare() {
 	rm -rf deps/NeuralAudio/Utils/deps/argparse && mv "$srcdir"/argparse-${_deps_neuralaudio_utils_deps_argparse} deps/NeuralAudio/Utils/deps/argparse
 	# source_group(<name> <dir> FILES ...): CMake 4.5 rejects the directory argument; IDE file
 	# grouping only
-	find deps/NeuralAudio -name CMakeLists.txt -exec sed -i '/^[[:space:]]*source_group(/d' {} +
+	find . -name CMakeLists.txt -exec sed -i '/^[[:space:]]*source_group(/d' {} +
 }
 
 build() {
