@@ -76,7 +76,13 @@ Query politely (one request at a time). zynthian-ui's runtime dependencies too
 
 Done when the table is complete and the converter's to-do list (the "convert" rows) is known.
 
-**Status:** open
+**Status:** done (2026-12-03). `docs/arch-differences.md` (with `tools/arch-lookup.py`): of 107
+recipes, 31 are in Arch's repositories, 21 usable as they are and 10 to convert anyway (a patch
+that matters, or a different plugin under the same name); 15 are AUR only, 44 in neither, 16 are
+zynthian's/nura-builds' own, 1 (the postmarketOS kiosk) becomes the session package: 85 to
+convert (5 done in iteration 2). Plus `python-pyalsaaudio` (zynthian-ui depends; Alpine has it,
+Arch doesn't: AUR only). Not verified by building: whether Arch's packages actually work in
+zynthian (URIs, presets), e.g. that Arch's vaporizer2 aborts as nura-builds' patch says.
 
 ## 4. aarch64
 
