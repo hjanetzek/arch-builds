@@ -1,0 +1,68 @@
+# Maintainer: arch-builds <https://github.com/hjanetzek/arch-builds>
+# Converted from nura-builds aports/zynthian-jalv (1.12.1_git20261128-r0) by tools/apk2pkg.py.
+# zynthian's jalv for postmarketOS/Nura: the LV2 host zynthian's jalv engine runs. The engine
+# talks to the command line of this fork (branch asyncli, ZynthianOS recipe
+# install_lv2_jalv.sh); with Alpine's jalv, loading an LV2 chain waits forever.
+#
+# Installed as /usr/lib/zynthian/bin/jalv, beside Arch's jalv; zynthian's environment
+# (desktop/zynthian_desktop_env.sh) puts /usr/lib/zynthian/bin first on PATH.
+#
+# The JACK command line host, and in zynthian-jalv-gtk the GTK frontend jalv.gtk3 (suil), which
+# shows plugin GUIs (X11 UIs embedded through suil's x11-in-gtk3, GTK3 UIs) in sessions that can
+# show other windows. No Qt frontend (nura-builds: Alpine's suil has no Qt5 wrapper; the same here),
+# no PortAudio.
+#
+# Built from the fork https://github.com/hjanetzek/jalv, branch `nura`: zynthian's asyncli
+# (e01b6d6) plus these changes, each also a topic branch there for upstream pull requests:
+# - bundle-list: -B DIRS loads only the given bundles instead of all of LV2_PATH, in both
+#   frontends (zynthian-ui passes each plugin's bundles: ~0.8 s less per jalv start on a Pi 4);
+# - exit-fixes: at exit, JACK is deactivated before the worker stops, and no command line command
+#   runs while jalv frees the plugin and the world (a preset loaded right before SIGTERM crashed);
+# - fast-exit: after SIGTERM stop audio, worker, UI and plugin, then _exit() without freeing the
+#   LV2 world; a preset's file is parsed before the command lock; the exit gives up after 2 s
+#   (status 3) if the plugin is stuck in run();
+# - gtk-hide-ui: start the GTK frontend with the window hidden (-H), show/hide it by command
+#   ("ui show", "ui hide") - the topic branch sits on exit-fixes; `nura` has it rebased onto fast-exit;
+# - gtk-lazy-ui: with -H, the plugin UI exists only while the window is shown and the update timer
+#   runs only then (8 hidden KR-106 GUIs cost ~2.5 cores on the Duet); SIGTERM in the GTK main loop.
+# New versions: the `nura` commit in _commit (no patch files here).
+pkgbase=zynthian-jalv
+pkgname=('zynthian-jalv' 'zynthian-jalv-gtk')
+_commit=78bd4482fb0f5bbb75ae563ad49027e788621e05
+pkgver=1.12.1_git20261128
+pkgrel=1
+pkgdesc="zynthian's jalv: LV2 host with the asynchronous command line zynthian uses"
+arch=('x86_64' 'aarch64' 'armv7h')
+url="https://github.com/hjanetzek/jalv"
+license=('ISC')
+makedepends=('gtk3' 'jack' 'lilv' 'lv2' 'meson' 'serd' 'sord' 'sratom' 'suil' 'zix')
+source=("$pkgbase-$_commit.tar.gz::https://github.com/hjanetzek/jalv/archive/$_commit.tar.gz")
+sha512sums=('81a2bff7454c86bd6c5439d64e963442fae26c1c24f0b8775e8fb307395ad5db9ec5d689186b0a808f0a47204d1f3d10ad18f8788ef53d71d288c4cc0d70e99d')
+
+build() {
+	cd "$srcdir/jalv-$_commit"
+	arch-meson \
+		--wrap-mode=nodownload \
+		-Djack=enabled \
+		-Dgtk3=enabled \
+		-Dqt5=disabled \
+		-Dportaudio=disabled \
+		-Dsuil=enabled \
+		-Dtests=disabled \
+		. output
+	meson compile -C output
+}
+
+package_zynthian-jalv() {
+	depends=('glibc' 'jack' 'lilv' 'serd' 'sratom' 'suil' 'zix')
+	install -Dm755 "$srcdir/jalv-$_commit"/output/jalv -t "$pkgdir"/usr/lib/zynthian/bin/
+	install -Dm644 "$srcdir/jalv-$_commit"/COPYING -t "$pkgdir"/usr/share/licenses/$pkgname/
+}
+
+package_zynthian-jalv-gtk() {
+	pkgdesc="$pkgdesc (GTK frontend: plugin GUIs)"
+	depends=("zynthian-jalv=$pkgver-$pkgrel" 'gtk3' 'glib2' 'glibc' 'jack' 'lilv' 'serd'
+		'sratom' 'suil' 'zix')
+	install -Dm755 "$srcdir/jalv-$_commit"/output/jalv.gtk3 -t "$pkgdir"/usr/lib/zynthian/bin/
+	install -Dm644 "$srcdir/jalv-$_commit"/COPYING -t "$pkgdir"/usr/share/licenses/$pkgname/
+}
