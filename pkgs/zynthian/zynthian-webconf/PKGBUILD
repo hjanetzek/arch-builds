@@ -1,0 +1,74 @@
+# Maintainer: arch-builds <https://github.com/hjanetzek/arch-builds>
+# From hjanetzek/zynthian-webconf's nura/zynthian-webconf/APKBUILD (2610_git20261107-r2), by hand.
+# zynthian-webconf (the web configuration), its nura branch (tomita with the port changes:
+# zynthian-ui's desktop environment, paths, login as the device user, no root).
+# nura-builds builds it from a checkout (targets/zynthian.sh, --src) and installs the Python
+# packages Alpine lacks with pip in build() (network); here the branch's commit as a tarball and
+# those packages as sources: Arch has all but four (mido is python-mido here), the same pinned
+# versions and hashes as the recipe's requirements.txt.
+#
+# Runs as a systemd user service in the user's session, on port 8080 (http://<host>.local:8080,
+# announced with avahi), login with that user's password. Not enabled by the package (nura-builds
+# enables it for all users; arch-builds' session package will, phase 2): systemctl --user enable
+# --now zynthian-webconf. nura-builds' nftables snippet (postmarketOS' /etc/nftables.d) and the
+# OpenRC service are left out.
+pkgname=zynthian-webconf
+_commit=aa6951ad61b0b0be8e72715aa54c82ec6e78c435
+pkgver=2610_git20261118
+pkgrel=1
+pkgdesc="zynthian synthesizer platform: web configuration"
+arch=('any')
+url="https://github.com/hjanetzek/zynthian-webconf"
+license=('GPL-3.0-or-later')
+depends=('bash' 'python' 'zynthian-ui' 'zynthian-packages' '7zip'
+         'python-bcrypt' 'python-beautifulsoup4' 'python-jsonpickle' 'python-mido' 'python-mutagen'
+         'python-packaging' 'python-pam' 'python-pexpect' 'python-psutil' 'python-pyalsaaudio'
+         'python-rarfile' 'python-requests' 'python-terminado' 'python-tornado' 'python-yaml')
+makedepends=('python-pip' 'python-setuptools' 'python-wheel')
+optdepends=('avahi: announce the web configuration on the network (zeroconf)'
+            'i2c-tools: the hardware pages (i2cdetect)')
+backup=('etc/avahi/services/zynthian-webconf.service')
+_pywheels=(tornado_xstatic-0.3-py3-none-any.whl
+           XStatic-1.0.3-py3-none-any.whl
+           xstatic_term_js-0.0.7.1-py3-none-any.whl)
+noextract=("${_pywheels[@]}" tornadostreamform-0.2.2.tar.gz)
+source=("$pkgname-$_commit.tar.gz::https://github.com/hjanetzek/zynthian-webconf/archive/$_commit.tar.gz"
+        "https://files.pythonhosted.org/packages/67/74/b3c035bc1c0cf05ebf4c2c783426de0f8a325a02690e4a9148bf58a5d777/tornado_xstatic-0.3-py3-none-any.whl"
+        "https://files.pythonhosted.org/packages/a7/73/6be224b0e18ac454909a236ad6d67c6c0f59962d5350dda797998b0409bf/XStatic-1.0.3-py3-none-any.whl"
+        "https://files.pythonhosted.org/packages/c4/22/02b15214b8942378e042c3d71bb1b06bd04c16ad38655f5b9c2837edf3a0/xstatic_term_js-0.0.7.1-py3-none-any.whl"
+        "https://files.pythonhosted.org/packages/fa/7c/b1f4b760d66e795fcaecef42f4aff1cc34a16f9c391d2ab086a51ba5736a/tornadostreamform-0.2.2.tar.gz")
+# the wheels' and the sdist's: requirements.txt's pins
+sha256sums=('34309eab1fe39e3d89a5de57bcc871f474a4951da85e82f5697c12c5070fe4c7'
+            '29aac34f77105275a9dcf75ef7ee7ead0458596758fc63bbc0f256a33b5ab15a'
+            'ff8f9c5132c400f2f308eb6c998ca5530899926ec71c89818ef46bc854e98989'
+            '3fca54e1e28f1700b4408e4ed225342eee874d44141e8a9bf10d783bae1b0add'
+            '3e6dbad4e8e6374495b247f4e1b4629827e122e318cd485f309465b033658c3d')
+
+build() {
+	rm -rf "$srcdir"/pysrc "$srcdir"/pywheels
+	mkdir -p "$srcdir"/pysrc "$srcdir"/pywheels
+	tar --no-same-owner -xzf "$srcdir"/tornadostreamform-0.2.2.tar.gz -C "$srcdir"/pysrc
+	python -m pip wheel --no-index --no-deps --no-build-isolation \
+		--wheel-dir "$srcdir"/pywheels "$srcdir"/pysrc/tornadostreamform-0.2.2
+}
+
+package() {
+	cd "$srcdir/$pkgname-$_commit"
+	local dst="$pkgdir"/usr/share/zynthian/zynthian-webconf f wheels=()
+	mkdir -p "$dst"
+	# The tree without the recipes (mockup/ stays: the capture log routes serve from it)
+	tar --exclude=./.git --exclude=./nura --exclude=__pycache__ --exclude=./cert --exclude=./tmp \
+		-cf - . | tar -C "$dst" -xf -
+	for f in "${_pywheels[@]}"; do
+		wheels+=("$srcdir/$f")
+	done
+	python -m pip install --no-index --no-deps --no-compile --target "$dst"/python \
+		"${wheels[@]}" "$srcdir"/pywheels/*.whl
+	rm -rf "$dst"/python/bin
+	python -m compileall -q -d /usr/share/zynthian/zynthian-webconf "$dst"
+
+	install -Dm644 nura/zynthian-webconf/zynthian-webconf.service \
+		"$pkgdir"/usr/lib/systemd/user/zynthian-webconf.service
+	install -Dm644 nura/zynthian-webconf/zynthian-webconf.avahi \
+		"$pkgdir"/etc/avahi/services/zynthian-webconf.service
+}
