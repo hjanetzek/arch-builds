@@ -1,3 +1,0 @@
-# tools/apk2pkg.py notes for zynthian-sys-config (from aports/zynthian/zynthian-sys-config); review, fix, then delete this file
-- replaces: zynthian-data -> zynthian-data: not an Arch package (or provide): check, add to depmap.tsv
-- runtime depends: Alpine adds shared-library dependencies itself, makepkg doesn't; add them by hand (namcap on the built package)

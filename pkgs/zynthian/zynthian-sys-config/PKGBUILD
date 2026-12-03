@@ -14,10 +14,12 @@ pkgdesc="zynthian configuration templates (from zynthian-sys)"
 arch=('any')
 url="https://github.com/zynthian/zynthian-sys"
 license=('GPL-3.0-or-later')
+# the config templates include bash scripts (zynthian_envars_*.sh)
+depends=('bash')
 makedepends=('python')
-# keymaps.json: zynthian-data up to its r4 build of 2026-11-25 has it too (later builds leave it
-# out); zynthian-ui reads it only there
-replaces=('zynthian-data')
+# nura-builds has replaces="zynthian-data" (Alpine: may overwrite zynthian-data's keymaps.json,
+# which its builds up to 2026-11-25 had). pacman's replaces means "obsoletes" (it would remove
+# zynthian-data on -Syu), and arch-builds' zynthian-data never had the file: left out.
 source=("zynthian-sys-$_sys_commit.tar.gz::https://github.com/zynthian/zynthian-sys/archive/$_sys_commit.tar.gz"
         "nura-engine-config.json"
         "keymaps-$_data_commit.json::https://raw.githubusercontent.com/zynthian/zynthian-data/$_data_commit/zynseq/keymaps.json"
