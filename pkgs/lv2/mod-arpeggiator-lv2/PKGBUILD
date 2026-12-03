@@ -1,0 +1,38 @@
+# Maintainer: arch-builds <https://github.com/hjanetzek/arch-builds>
+# Converted from nura-builds aports/lv2/mod-arpeggiator-lv2 (0_git20211109-r0) by tools/apk2pkg.py.
+# MOD's Arpeggiator (URI http://moddevices.com/plugins/mod-devel/arpeggiator; zynthian's recipe
+# install_mod-arpeggiator.sh). A DPF plugin with DPF in the repository; DSP only (lv2_dsp) with
+# the project's static TTLs, as its Makefile installs them. Patched: run() copied a 150 KB buffer onto
+# the stack, more than musl's default thread stack (segfault in the host's audio thread); on
+# glibc still a needless copy on the audio thread: kept.
+pkgname=mod-arpeggiator-lv2
+_commit=82f3d9f159ce216454656a8782362c3d5ed48bed
+pkgver=0_git20211109
+pkgrel=1
+pkgdesc="MOD Arpeggiator LV2 MIDI plugin"
+arch=('x86_64' 'aarch64' 'armv7h')
+url="https://github.com/mod-audio/mod-arpeggiator-lv2"
+license=('GPL-3.0-or-later')
+depends=('glibc' 'libgcc' 'libstdc++')
+makedepends=('lv2')
+source=("$pkgname-$_commit.tar.gz::https://github.com/mod-audio/$pkgname/archive/$_commit.tar.gz"
+        "midibuffer-by-reference.patch")
+sha512sums=('df5970d625bd0d017c22b13de7f6d33558115f155d7e9cd11f0e1abec508e61673f780f8927476704ed85435f97c06dcf3c42c9b4793bf5ef81a101a95dd40cc'
+            '28fe89fc9681433769bd0684a9db79593707790999f00bec32716c58b617fd41bbf93f74e9d56b00fbf8bfa80d96ab039430d9f91c894525e858b1411f373a3b')
+
+prepare() {
+	cd "$srcdir/$pkgname-$_commit"
+	patch -Np1 -i "$srcdir/midibuffer-by-reference.patch"
+}
+
+build() {
+	cd "$srcdir/$pkgname-$_commit"
+	make -C plugins/arpeggiator NOOPT=true HAVE_DGL=false HAVE_OPENGL=false lv2_dsp
+	cp -r static-lv2-data/mod-arpeggiator.lv2/* bin/mod-arpeggiator.lv2/
+}
+
+package() {
+	cd "$srcdir/$pkgname-$_commit"
+	mkdir -p "$pkgdir"/usr/lib/lv2
+	cp -r bin/mod-arpeggiator.lv2 "$pkgdir"/usr/lib/lv2/
+}

@@ -1,0 +1,26 @@
+# Maintainer: arch-builds <https://github.com/hjanetzek/arch-builds>
+# Converted from nura-builds aports/lv2/bolliedelay-lv2 (0_git20170613-r0) by tools/apk2pkg.py.
+# Bollie Delay (URI https://ca9.eu/lv2/bolliedelay), enabled by default in zynthian (zynthian-sys
+# recipe install_bolliedelay.sh).
+pkgname=bolliedelay-lv2
+_commit=e00d63e5011ac209de3a70bd9a83c7cbb896383a
+pkgver=0_git20170613
+pkgrel=1
+pkgdesc="Bollie Delay LV2 plugin"
+arch=('x86_64' 'aarch64' 'armv7h')
+url="https://github.com/MrBollie/bolliedelay.lv2"
+license=('GPL-3.0-or-later')
+depends=('glibc')
+makedepends=('lv2')
+source=("$pkgname-$_commit.tar.gz::https://github.com/MrBollie/bolliedelay.lv2/archive/$_commit.tar.gz")
+sha512sums=('872176bbfa917a34f7199c1c7da8d4e17864028248ba1079735cf894af114a902f1e539761da04e39f2c21d5b02d712322065df9dec7bf05cf7ad0b62aea8973')
+
+build() {
+	cd "$srcdir/bolliedelay.lv2-$_commit"
+	make PREFIX=/usr
+}
+
+package() {
+	cd "$srcdir/bolliedelay.lv2-$_commit"
+	make install PREFIX=/usr DESTDIR="$pkgdir"
+}

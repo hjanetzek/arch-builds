@@ -1,0 +1,36 @@
+# Maintainer: arch-builds <https://github.com/hjanetzek/arch-builds>
+# Converted from nura-builds aports/lv2/talentedhack-lv2 (1.92_git20220214-r0) by tools/apk2pkg.py.
+# TalentedHack, an autotuner (URI urn:jeremy.salwen:plugins:talentedhack; zynthian's recipe
+# install_talentedhack.sh).
+pkgname=talentedhack-lv2
+_commit=1b4c2e9dbd83948ab0273efa64b348a72697b8e3
+pkgver=1.92_git20220214
+pkgrel=1
+pkgdesc="TalentedHack autotuner LV2 plugin"
+arch=('x86_64' 'aarch64' 'armv7h')
+url="https://github.com/jeremysalwen/TalentedHack"
+license=('GPL-3.0-or-later')
+depends=('glibc' 'fftw')
+makedepends=('fftw' 'lv2')
+source=("$pkgname-$_commit.tar.gz::https://github.com/jeremysalwen/TalentedHack/archive/$_commit.tar.gz")
+sha512sums=('4e69328108efd694864151e61f4c7134b007a89c1e61c06823463c7c24afada273191ce97b6c2cf465c79001dbb929a97103f1af6298c98e47c4039d5f984ae4')
+
+prepare() {
+	cd "$srcdir/TalentedHack-$_commit"
+	# plain C99 "inline" helpers without an external definition: with -Os not every call is
+	# inlined (SendPitchBend undefined at load); -fgnu89-inline instead defines quantizer.h's
+	# positive_mod in every file. static inline: one private copy where needed
+	sed -i 's/^inline /static inline /' midi.c talentedhack.c quantizer.h
+}
+
+build() {
+	cd "$srcdir/TalentedHack-$_commit"
+	# without -g (DEBUG) and with the distribution's flags
+	make DEBUG= CFLAGS="$CFLAGS --std=c99 -Wall -fPIC $(pkg-config --cflags fftw3f)"
+}
+
+package() {
+	cd "$srcdir/TalentedHack-$_commit"
+	install -Dm755 talentedhack.so "$pkgdir"/usr/lib/lv2/talentedhack.lv2/talentedhack.so
+	install -m644 manifest.ttl talentedhack.ttl "$pkgdir"/usr/lib/lv2/talentedhack.lv2/
+}

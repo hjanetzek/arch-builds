@@ -1,0 +1,26 @@
+# Maintainer: arch-builds <https://github.com/hjanetzek/arch-builds>
+# Converted from nura-builds aports/lv2/mod-distortion-lv2 (0_git20191001-r0) by tools/apk2pkg.py.
+# MOD's distortion plugins (DS1, Big Muff; URIs http://moddevices.com/plugins/mod-devel/), enabled
+# by default in zynthian (Debian mod-distortion on ZynthianOS).
+pkgname=mod-distortion-lv2
+_commit=3622901c643570087b9d26fec2fd878384eaa98e
+pkgver=0_git20191001
+pkgrel=1
+pkgdesc="MOD distortion LV2 plugins (DS1, Big Muff)"
+arch=('x86_64' 'aarch64' 'armv7h')
+url="https://github.com/moddevices/mod-distortion"
+license=('GPL-3.0-or-later')
+depends=('glibc' 'libgcc' 'libstdc++')
+makedepends=('lv2')
+source=("$pkgname-$_commit.tar.gz::https://github.com/moddevices/mod-distortion/archive/$_commit.tar.gz")
+sha512sums=('0e86ce9d00fda68e37259a0b6d6edab16dbda9f63ae5ac5d78a68c1ae7a1fdadfbc33f3dc8c79e7638d58f205cd5e61dd7ffe8909fb09d69e9d1546faf4258a5')
+
+build() {
+	cd "$srcdir/mod-distortion-$_commit"
+	make NOOPT=true
+}
+
+package() {
+	cd "$srcdir/mod-distortion-$_commit"
+	make install NOOPT=true INSTALL_PATH=/usr/lib/lv2 DESTDIR="$pkgdir"
+}
