@@ -111,3 +111,30 @@ that will come up again in converted recipes:
 - `CMAKE_BUILD_TYPE=None` (Arch's flags only) instead of nura-builds' `RelWithDebInfo`/`Release`.
 - Alpine triggers become alpm hooks with `NeedsTargets` (the paths come on stdin, relative, without
   the leading slash).
+
+## The factory snapshots' plugins and engines (iteration 7)
+
+Converted in one go (`tools/apk2pkg.py` on 27 recipes, all parsed), reviewed by hand, built in CI.
+What came up, beyond the runtime depends every recipe needs:
+- **musl compatibility in JUCE recipes** (helm, kr106, distrho-ports, linuxsampler): nura-builds
+  adds an `execinfo.h` stub, `-D_LARGEFILE64_SOURCE`, `_NL_IDENTIFICATION_*`/`_NL_ADDRESS_*`
+  defines, `#if defined (__GLIBC__)` guards. All dropped on glibc. `-include utility` and
+  `-Wno-template-body` (GCC 15) stay.
+- **nura-builds' ARM speedups:** kept where they are DSP changes that help everywhere (kr106's four
+  patches, helm's equal chunks, zynaddsubfx's watchpoint fix); distrho-ports' inline `floorf`/
+  `exp2f` replacements (written against musl's libm on armv7) only on armv7h.
+- **"-O3 because abuild's -Os came last"** comments: on Arch the distribution's `-O2` comes last
+  the same way, so the explicit `-O3` stays where nura-builds measured it.
+- **Packages Arch has but Arch Linux ARM lacks** (dpf-plugins-lv2, dragonfly-reverb-lv2, eq10q,
+  artyfx, zam-plugins-lv2, linuxsampler, clthreads, clxclient): built for aarch64/armv7h only under
+  Arch's name, so `zynthian-desktop` depends on the same names on both architectures. zam-plugins,
+  clthreads, clxclient and linuxsampler come from Arch's PKGBUILDs (`gitlab.archlinux.org/
+  archlinux/packaging/packages/<name>`), the others from nura-builds' DSP-only recipes. ALARM also
+  lacks zita-convolver and dssi: zam-plugins builds without the former (bundled copy), linuxsampler
+  without a DSSI plugin.
+- **Packages under Arch's name with our patches** (distrho-ports-lv2, linuxsampler, aeolus; on
+  aarch64 zynaddsubfx): pacman takes a package from the first repository that has it, so
+  `[arch-builds]` must come before `[extra]` (docs/desktop.md says before `[core]`); the build and
+  test containers put it there.
+- **aeolus:** zynthian's fork against Arch's `clthreads`/`clxclient` (nura-builds compiled them into
+  the recipe, Alpine has neither).
