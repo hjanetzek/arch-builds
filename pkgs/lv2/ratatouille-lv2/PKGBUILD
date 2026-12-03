@@ -1,0 +1,31 @@
+# Maintainer: arch-builds <https://github.com/hjanetzek/arch-builds>
+# Converted from nura-builds aports/lv2/ratatouille-lv2 (0.9.12-r0) by tools/apk2pkg.py.
+# Ratatouille, a neural amp modeler and impulse response loader (URI urn:brummer:ratatouille;
+# zynthian's recipe install_ratatouille.sh). The release source contains the submodules
+# (libxputty, RTNeural, NeuralAmpModelerCore with Eigen, FFTConvolver). `make mod`: the plugin
+# without its X11 GUI, with MOD's TTLs; the modgui images left out.
+pkgname=ratatouille-lv2
+pkgver=0.9.12
+pkgrel=1
+pkgdesc="Ratatouille neural amp modeler and IR loader (LV2)"
+arch=('aarch64' 'x86_64')
+url="https://github.com/brummer10/Ratatouille.lv2"
+license=('BSD-3-Clause')
+depends=('glibc' 'libgcc' 'libstdc++' 'libsndfile')
+# libsndfile-dev: the link flags ask pkg-config for sndfile
+makedepends=('libsndfile' 'lv2')
+source=("https://github.com/brummer10/Ratatouille.lv2/releases/download/v0.9.12/Ratatouille.lv2-v0.9.12-src.tar.xz")
+sha512sums=('24d8fd065bd6c3358657f4a7683e108f3029d0712332595ee48a0fb574a953fbf49ebbdf846c0d2152180b56456c2a1bdc46d5ce232a7087e0ce64bda233fa55')
+
+build() {
+	cd "$srcdir/Ratatouille.lv2-v0.9.12"
+	make mod
+}
+
+package() {
+	cd "$srcdir/Ratatouille.lv2-v0.9.12"
+	mkdir -p "$pkgdir"/usr/lib/lv2
+	cp -r bin/*.lv2 "$pkgdir"/usr/lib/lv2/
+	rm -rf "$pkgdir"/usr/lib/lv2/*/modgui
+	install -Dm644 LICENSE "$pkgdir"/usr/share/licenses/$pkgname/LICENSE
+}

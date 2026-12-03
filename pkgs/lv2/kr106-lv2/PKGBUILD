@@ -1,0 +1,89 @@
+# Maintainer: arch-builds <https://github.com/hjanetzek/arch-builds>
+# Converted from nura-builds aports/lv2/kr106-lv2 (2.5.13-r1) by tools/apk2pkg.py.
+# Ultramaster KR-106 (URI https://kayrock.org/kr106; zynthian's recipe
+# install_Ultramaster_KR-106.sh). Arch's ultramaster-kr106-lv2 is the same version without
+# nura-builds' four DSP speedups (they matter on ARM; built for x86_64 too, one package for both).
+# JUCE and the other git submodules are extra sources (tools/gh-submodule-sources.py). LV2
+# only. The plugin has its JUCE GUI built in, so it needs X11 and freetype headers to build (JUCE
+# loads X11 only when the editor opens).
+pkgname=kr106-lv2
+_commit=bc15caee5843ab238a25d0969e68d57db2b1615f
+_libs_juce=501c07674e1ad693085a7e7c398f205c2677f5da
+_libs_clap_juce_extensions=e1f67893cc409a40c1154fa2e78c97046da24ce0
+_libs_clap_juce_extensions_clap_libs_clap=29ffcc273be7c7c651f6c9953b99e69700e2387a
+_libs_clap_juce_extensions_clap_libs_clap_helpers=a61bcdf0ecc2c8db1e80bfe8bf9cb7e8d9fd2bbc
+pkgver=2.5.13
+pkgrel=1
+pkgdesc="Ultramaster KR-106 Juno-106 style synthesizer (LV2)"
+arch=('aarch64' 'x86_64')
+url="https://github.com/kayrockscreenprinting/ultramaster_kr106"
+license=('GPL-3.0-or-later')
+depends=('glibc' 'libgcc' 'libstdc++' 'alsa-lib' 'fontconfig' 'freetype2')
+makedepends=('alsa-lib'
+             'cmake'
+             'fontconfig'
+             'freetype2'
+             'jack'
+             'libx11'
+             'libxcursor'
+             'libxext'
+             'libxinerama'
+             'libxrandr'
+             'ninja')
+source=("$pkgname-$_commit.tar.gz::https://github.com/kayrockscreenprinting/ultramaster_kr106/archive/$_commit.tar.gz"
+        "libs_juce-$_libs_juce.tar.gz::https://github.com/juce-framework/JUCE/archive/$_libs_juce.tar.gz"
+        "libs_clap_juce_extensions-$_libs_clap_juce_extensions.tar.gz::https://github.com/free-audio/clap-juce-extensions/archive/$_libs_clap_juce_extensions.tar.gz"
+        "libs_clap_juce_extensions_clap_libs_clap-$_libs_clap_juce_extensions_clap_libs_clap.tar.gz::https://github.com/free-audio/clap/archive/$_libs_clap_juce_extensions_clap_libs_clap.tar.gz"
+        "libs_clap_juce_extensions_clap_libs_clap_helpers-$_libs_clap_juce_extensions_clap_libs_clap_helpers.tar.gz::https://github.com/free-audio/clap-helpers/archive/$_libs_clap_juce_extensions_clap_libs_clap_helpers.tar.gz"
+        "0001-vcf-fewer-divisions.patch"
+        "0002-voice-precomputed-coefficients.patch"
+        "0003-skip-idle-voices.patch"
+        "0004-wavetable-init-recurrence.patch")
+sha512sums=('5ab46712534f3027f41c881591822691a683ea6908433f15e96b7a88573f130df3d52addc37fddf898d0866f19bd68106f522da970e16dab831ee3168dca51e5'
+            'ca0693f0c34f3c3808409f4a85031c52e5ca9085896c03c05900421426ff863947e492c922c2c78fdfec32c71f7921a345ccd4dd23dc97f5698baf8e2cae64e4'
+            'cbcf5469a02c0356dd8a2d78ffad4cf0d52df128882ce14e54840d8d269a196572c70c67196f2ffd93e56c303e3d27d3bd53c7c934b44a792e2937584cc619fe'
+            '003b726551d8db673e6cda71a5b4c90e6205db17f2a7fbd8e4c8d04ac85576cbbf53a657fe6cb4823ac130ea0408da17ab394e8337be5653baa04033ca7f29f2'
+            'ce30948ec694f1d7562adea93cff001e7ecf70ab5db5095584a38ce0b6621d2ef50f0ae407f9491939b884b6635258859c77f3879e1d29dbf4dbdf381c6e968c'
+            'a12428dff7792c5d573904266d18590554668f0c9263b7b9b0aab9ede627cd7ccc7be0d97f443bd6b77d3f9372ec4739aacb0fc641c6efc73954a80cbc7b4900'
+            'fac28040f95fb5183e1eb7302c2d1c7ecbdfe19d08b3e1d02ba65a43460b831206ba443639920bedca001b1a367152f77b6f178ad662edc6873308aa48bed2f8'
+            '1dcb1d6816fa318890c315781155bc373e5f95cb25fd4dc712de80fc7fa641863f729b6b27426a1ec366b0cc8c950b5c79571b6e0d2d2a4f0c0ec3fa4cfd4414'
+            '6c99aa783ddb1d84f2c8aa76769d536d9c4ed90560bf0cf420388a9c93d4a95c81fbbf53794ff96f7bd470f6b230122445cf2c2066dee55e448ca3a41e7b65f9')
+
+prepare() {
+	cd "$srcdir/ultramaster_kr106-$_commit"
+	# git submodules (outer ones first)
+	rm -rf libs/JUCE && mv "$srcdir"/JUCE-${_libs_juce} libs/JUCE
+	rm -rf libs/clap-juce-extensions && mv "$srcdir"/clap-juce-extensions-${_libs_clap_juce_extensions} libs/clap-juce-extensions
+	rm -rf libs/clap-juce-extensions/clap-libs/clap && mv "$srcdir"/clap-${_libs_clap_juce_extensions_clap_libs_clap} libs/clap-juce-extensions/clap-libs/clap
+	rm -rf libs/clap-juce-extensions/clap-libs/clap-helpers && mv "$srcdir"/clap-helpers-${_libs_clap_juce_extensions_clap_libs_clap_helpers} libs/clap-juce-extensions/clap-libs/clap-helpers
+	sed -i 's/set(KR106_FORMATS AU VST3 LV2 Standalone)/set(KR106_FORMATS LV2)/' CMakeLists.txt
+	patch -Np1 -i "$srcdir/0001-vcf-fewer-divisions.patch"
+	patch -Np1 -i "$srcdir/0002-voice-precomputed-coefficients.patch"
+	patch -Np1 -i "$srcdir/0003-skip-idle-voices.patch"
+	patch -Np1 -i "$srcdir/0004-wavetable-init-recurrence.patch"
+	# LV2 only
+	sed -i 's/set(JUCE_FORMATS AU VST3 Standalone)/set(JUCE_FORMATS)/; s/FORMATS AU VST3 Standalone/FORMATS /' \
+		CMakeLists.txt
+}
+
+build() {
+	cd "$srcdir/ultramaster_kr106-$_commit"
+	# <utility> for std::exchange; -Wno-template-body: GCC 15 errors in templates that are never
+	# instantiated
+	# -DKR106_SKIP_IDLE_VOICES (0003): voices with a finished envelope and closed VCA are not
+	# processed; an idle instance costs ~0.17 instead of ~1.15 ms per 256-frame cycle on a Pi 4.
+	# CMake Release already compiles with -O3 -ffp-contract=fast -fno-math-errno (after the distribution's -O2);
+	# -mtune/-mcpu=cortex-a72 measured no gain. Optional, ~6 % less when playing, rounding-level
+	# sound change: -ffast-math -fno-finite-math-only (also applies to the JUCE code of the plugin).
+	export CXXFLAGS="$CXXFLAGS -DKR106_SKIP_IDLE_VOICES -include utility -Wno-template-body"
+	# CMake 4: some (sub)projects declare cmake_minimum_required < 3.5
+	cmake -S . -B build -G Ninja -DCMAKE_POLICY_VERSION_MINIMUM=3.5 -DCMAKE_BUILD_TYPE=Release -DKR106_COPY_AFTER_BUILD=OFF
+	cmake --build build --target KR106_LV2
+}
+
+package() {
+	cd "$srcdir/ultramaster_kr106-$_commit"
+	mkdir -p "$pkgdir"/usr/lib/lv2
+	# bundle names can contain spaces ("Ultramaster KR-106.lv2")
+	find build -type d -path '*/LV2/*.lv2' -prune -exec cp -r {} "$pkgdir"/usr/lib/lv2/ \;
+}

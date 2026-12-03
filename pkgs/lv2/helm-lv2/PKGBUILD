@@ -1,0 +1,59 @@
+# Maintainer: arch-builds <https://github.com/hjanetzek/arch-builds>
+# Converted from nura-builds aports/lv2/helm-lv2 (0.9.0-r2) by tools/apk2pkg.py.
+# Helm, a polyphonic synthesizer by Matt Tytel (URI http://tytel.org/helm; zynthian's recipe
+# install_helm.sh: make lv2). Its own (old) JUCE is in the repository (nura-builds' musl compat
+# for it dropped: glibc has execinfo.h, stat64 and the _NL_* locale items). The LV2 plugin has its JUCE GUI built in (X11, OpenGL); the patches go to
+# /usr/share/helm/patches, where it looks for them.
+pkgname=helm-lv2
+_commit=927d2ed27f71a735c3ff2a1226ce3129d1544e7e
+pkgver=0.9.0
+pkgrel=1
+pkgdesc="Helm polyphonic synthesizer (LV2)"
+arch=('aarch64' 'x86_64')
+url="https://github.com/mtytel/helm"
+license=('GPL-3.0-or-later')
+# the libraries its Makefile asks pkg-config for (alsa freetype2 libcurl x11 xext xinerama), -lGL;
+# libxcursor-dev: JUCE includes X11/Xcursor/Xcursor.h
+depends=('glibc' 'libgcc' 'libstdc++' 'alsa-lib' 'curl' 'freetype2' 'libx11' 'libxcursor' 'libxext'
+         'libxinerama' 'libglvnd')
+makedepends=('alsa-lib' 'curl' 'freetype2' 'libx11' 'libxcursor' 'libxext' 'libxinerama' 'mesa')
+# juce-lv2-message-thread-exit.patch: the LV2 wrapper's message thread deleted JUCE's message
+# queue while the last instance's cleanup still posted its quit message to it (SIGSEGV at exit)
+# helm-equal-chunks.patch: blocks processed in chunks of equal size; a changing chunk size makes
+# the engine reconfigure its processor graph twice per block (480 or 960 frames: 9 times the CPU
+# per sample on the Galaxy S III Neo's Cortex-A7)
+source=("$pkgname-$_commit.tar.gz::https://github.com/mtytel/helm/archive/$_commit.tar.gz"
+        "juce-lv2-message-thread-exit.patch"
+        "helm-equal-chunks.patch")
+sha512sums=('e2e917f66df3e2745db35c5cdf4f7a83280514a4acc48393610695af5f12c7a44225f511ef79c6ee28f5eee50a9b063442ab65d7d049be6c4115008e18d32b52'
+            'dbd0ed9b48506f091a9eaf14d742e8c5778cdd6a5a224ff379707549d28287fc9d4500882410816b283c3acf06eb2294cd924510d8e65d65ab34abf8fec47207'
+            'eebd6e2ffe11b085a3a59b4a43145ff5cf193be943ccb90e89c586dcb9f3730a489c83cd596f69b991d2e2ec733ac7505fdd08e6a7fea00e015da3dc95c320ef')
+
+prepare() {
+	cd "$srcdir/helm-$_commit"
+	patch -Np1 -i "$srcdir/juce-lv2-message-thread-exit.patch"
+	patch -Np1 -i "$srcdir/helm-equal-chunks.patch"
+	# its old JUCE packs the pixel structs, and GCC refuses to bind references to packed fields
+	# ("cannot bind packed field"): no packing (they are bytes, or a 32-bit word over 4 bytes;
+	# later JUCE dropped it too); CRLF line endings, so no $ anchor
+	sed -i 's/^ #define JUCE_PACKED __attribute__((packed))/ #define JUCE_PACKED/' \
+		JUCE/modules/juce_core/system/juce_PlatformDefs.h
+}
+
+build() {
+	cd "$srcdir/helm-$_commit"
+	# <utility> for std::exchange, which older JUCE gets indirectly from other libstdc++ headers;
+	# -Wno-template-body: GCC 15 errors in templates that are never instantiated
+	export CXXFLAGS="$CXXFLAGS -include utility -Wno-template-body"
+	# -fpermissive: old JUCE's FreeType code converts pointer types newer FreeType changed
+	export CXXFLAGS="$CXXFLAGS -fpermissive"
+	# -O3: the Makefile's Release flags are "-O3 ... $(CFLAGS)", so the distribution's -O2 would come last and win
+	export CFLAGS="$CFLAGS -O3" CXXFLAGS="$CXXFLAGS -O3"
+	# SIMDFLAGS: the Makefile tunes for Cortex-A53
+	make lv2 CONFIG=Release SIMDFLAGS=
+}
+
+package() {
+	cd "$srcdir/helm-$_commit"
+	make install_lv2 DESTDIR="$pkgdir" LIBDIR=/usr/lib CONFIG=Release SIMDFLAGS=
+}

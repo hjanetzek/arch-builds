@@ -1,0 +1,89 @@
+# Maintainer: arch-builds <https://github.com/hjanetzek/arch-builds>
+# Converted from nura-builds aports/lv2/distrho-ports-lv2 (0_git20250914-r5) by tools/apk2pkg.py.
+# DISTRHO-Ports: JUCE plugins ported to LV2, the JUCE 5 ones ZynthianOS installs (Debian's
+# distrho-plugin-ports-lv2 / recipe install_distrho_ports.sh): enabled in zynthian by default TAL
+# Dub-3, Filter-2, Reverb I-III, Vocoder-II, NoiseMaker; Vex; OB-Xd; The Pilgrim; Luftikus; Temper;
+# dRowAudio Distortion, Distortion Shaper, Flanger; disabled by default, but on the image (TAL-Filter
+# is in the factory snapshot "008-Drone") TAL-Filter, The Function, dRowAudio Reverb and Tremolo,
+# EasySSP, EQinox, LUFS Meter (and Multichannel), PitchedDelay, ReFine, StereoSourceSeparation,
+# Wolpertinger. Not Vitalium (JUCE 6.0, also on the image). DSP only (linux-headless: no X11 or
+# freetype), LV2 only. Master, as the 2021 release predates fixes for current compilers. Arch's
+# distrho-ports-lv2 is the 2021 release without the message thread fix (below).
+pkgname=distrho-ports-lv2
+_commit=d3b62da2e83c69b0866af5bb2e29ac78dc8014cf
+_juce5=d1a2d5908202f2529886e07c3e65118c821cba98
+_plugins='arctican-function,arctican-pilgrim,drowaudio-distortion,drowaudio-distortionshaper,drowaudio-flanger,drowaudio-reverb,drowaudio-tremolo,easySSP,eqinox,LUFSMeter,LUFSMeter-Multi,luftikus,obxd,pitchedDelay,refine,stereosourceseparation,tal-dub-3,tal-filter,tal-filter-2,tal-noisemaker,tal-reverb,tal-reverb-2,tal-reverb-3,tal-vocoder-2,temper,vex,wolpertinger'
+pkgver=0_git20250914
+pkgrel=1
+pkgdesc="DISTRHO-Ports JUCE plugins as on ZynthianOS (LV2, no GUIs)"
+arch=('x86_64' 'aarch64' 'armv7h')
+url="https://github.com/DISTRHO/DISTRHO-Ports"
+license=('GPL-2.0-or-later AND GPL-3.0-or-later')
+depends=('glibc' 'libgcc' 'libstdc++' 'alsa-lib' 'fftw')
+makedepends=('alsa-lib' 'fftw' 'lv2' 'meson')
+source=("$pkgname-$_commit.tar.gz::https://github.com/DISTRHO/DISTRHO-Ports/archive/$_commit.tar.gz"
+        "juce5-$_juce5.tar.gz::https://github.com/DISTRHO/JUCE/archive/$_juce5.tar.gz"
+        "juce5-lv2-message-thread-exit.patch")
+sha512sums=('a6edf6804c573f746f1b9e82aa117d22c85a37d798d074be38f0d38d06d1bf2858d46f78a9fb6a3f9bf695465fbdb8d9d5886325b520cd75b973354ab857e45c'
+            '562b46317d567c1d4768dff373064f4bad3f874fd928db93aef330fdc04ac4ea321208517f9a4643b8b92a335c4d6b5b91e60b1962cd69bde5075a1bd7dcb964'
+            'ecdb89c29af881286ddc58b713e51a90a050245f170a27fecef43317470c7f583a1457327648fc03555fa34eff1eb47e63d9a1b434d9319c14019c0f70abdec5')
+
+prepare() {
+	cd "$srcdir/DISTRHO-Ports-$_commit"
+	# JUCE 5 (DISTRHO's fork, with its patches) is a git submodule; moved in before the patches
+	# (juce5-lv2-message-thread-exit.patch: the LV2 wrapper's message thread deleted JUCE's
+	# message queue while the last instance's cleanup still posted its quit message to it,
+	# SIGSEGV in cleanup when jalv exits, often on a Pi)
+	rmdir libs/juce5/source
+	mv "$srcdir"/JUCE-$_juce5 libs/juce5/source
+	patch -Np1 -i "$srcdir/juce5-lv2-message-thread-exit.patch"
+	# scripts/generate-lv2.sh runs each plugin to write its TTL, through qemu-arm-static unless
+	# uname -m is arm or armv7l: an armv7 build on an aarch64 kernel (the CI's arm64 runners)
+	# reports armv8l or aarch64 and runs 32-bit ARM binaries itself
+	sed -i 's/\[ "$(uname -m)" != "armv7l" \]/& \&\& [ "$(uname -m)" != "armv8l" ] \&\& [ "$(uname -m)" != "aarch64" ]/' \
+		scripts/generate-lv2.sh
+	# armv7h only (nura-builds' own speedups): inline replacements for libm calls in hot loops (on
+	# armv7 each one a function call; x86 and aarch64 have instructions or fast paths),
+	# nura-fastmath.h, forced in by -include:
+	# - TAL's delay lines call floorf() per sample (reverbs, delay, chorus; 10 % of TAL-Reverb-2 on
+	#   the Galaxy S III Neo's Cortex-A7): an exact inline floor
+	# - OB-Xd's getPitch() (440 * expf(), "SSE should be on") per sample and voice, three times:
+	#   2^x by its series (0.008 cent at most; expf was 13 % of a playing OB-Xd)
+	cat > "$srcdir"/nura-fastmath.h <<-'EOF'
+	#pragma once
+	static inline float nura_floorf(float x) { int i = (int) x; return (float) (i - (x < (float) i)); }
+	static inline float nura_exp2f(float x)
+	{
+		if (x > 127.0f) x = 127.0f; else if (x < -126.0f) x = -126.0f;
+		int i = (int) (x + (x >= 0.0f ? 0.5f : -0.5f));
+		float f = x - (float) i;
+		float p = 1.0f + f * (0.693147181f + f * (0.240226507f + f * (0.0555041087f + f * (0.00961812911f + f * 0.00133335581f))));
+		union { float f; int i; } u = { p };
+		u.i += i << 23;
+		return u.f;
+	}
+	EOF
+	[[ $CARCH == armv7h ]] || return 0
+	grep -rlE 'floorf ?\(' ports-juce5/tal-* | xargs sed -i -E 's/std::floorf ?\(/nura_floorf(/g; s/(^|[^A-Za-z0-9_:])floorf ?\(/\1nura_floorf(/g'
+	sed -i 's|return 440 \* expf(mult \* index);|return 440 * nura_exp2f(index * (1.0f / 12.0f));|' ports-juce5/obxd/source/Engine/AudioUtils.h
+	grep -q 'nura_exp2f(index' ports-juce5/obxd/source/Engine/AudioUtils.h
+}
+
+build() {
+	cd "$srcdir/DISTRHO-Ports-$_commit"
+	[[ $CARCH != armv7h ]] || export CXXFLAGS="$CXXFLAGS -include $srcdir/nura-fastmath.h"
+	arch-meson \
+		-Dlinux-headless=true \
+		-Dbuild-lv2=true \
+		-Dbuild-vst2=false \
+		-Dbuild-vst3=false \
+		-Dbuild-juce5-only=true \
+		-Dplugins=$_plugins \
+		. output
+	meson compile -C output
+}
+
+package() {
+	cd "$srcdir/DISTRHO-Ports-$_commit"
+	DESTDIR="$pkgdir" meson install --no-rebuild -C output
+}
