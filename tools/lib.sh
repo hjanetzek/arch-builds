@@ -152,6 +152,7 @@ if [[ -f /repo/arch-builds.db ]]; then
 	mkdir -p /localrepo
 	ln -sf /repo/*.pkg.tar.zst /localrepo/
 	ln -sf /repo/arch-builds.db /localrepo/arch-builds-local.db
+	[[ ! -e /repo/arch-builds.files ]] || ln -sf /repo/arch-builds.files /localrepo/arch-builds-local.files
 	sed -i "0,/^\[\(arch-builds\|core\)\]/s||[arch-builds-local]\nSigLevel = Optional TrustAll\nServer = file:///localrepo\n\n&|" /etc/pacman.conf
 fi
 pacman -Syu --noconfirm
