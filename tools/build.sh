@@ -1,0 +1,70 @@
+#!/bin/bash
+# Build one PKGBUILD directory in a fresh Arch Linux container, never on the host.
+#
+#   tools/build.sh PKGDIR [--arch x86_64] [--cflags "..."] [--nocheck] [--jobs N]
+#
+# The container (arch-builds-build-<pkgname>-<pid>, removed afterwards) starts from
+# arch-builds-<arch>:<date> (lib.sh: the official archlinux image plus base-devel), installs our
+# makepkg.conf fragment (conf/makepkg-<arch>.conf), adds out/<arch>/ as the [arch-builds]
+# repository before [core], and runs makepkg --syncdeps --cleanbuild as an unprivileged user with
+# the host user's uid (so out/ and cache/src/ stay owned by the host user). The packages are copied
+# to out/<arch>/ and added to out/<arch>/arch-builds.db.tar.gz (repo-add -R: the older version's
+# file is removed). Sources are cached in cache/src/ (SRCDEST), pacman's downloads in
+# cache/pkg/<arch>/ (owned by the container's root/alpm: clean it from a container). The log goes
+# to cache/logs/<pkgname>.log.
+set -euo pipefail
+. "$(dirname "$0")/lib.sh"
+
+arch=x86_64 cflags= nocheck= jobs= pkgdir=
+while (($#)); do
+	case $1 in
+	--arch) arch=$2; shift ;;
+	--cflags) cflags=$2; shift ;;
+	--nocheck) nocheck=--nocheck ;;
+	--jobs) jobs=$2; shift ;;
+	-h|--help) sed -n '2,/^set /{/^set /d;s/^# \{0,1\}//;p}' "$0"; exit 0 ;;
+	-*) die "unknown option $1" ;;
+	*) [[ -z $pkgdir ]] || die "one PKGDIR only"; pkgdir=$1 ;;
+	esac
+	shift
+done
+[[ -n $pkgdir && -f $pkgdir/PKGBUILD ]] || die "usage: $0 PKGDIR (a directory with a PKGBUILD)"
+pkgdir=$(cd "$pkgdir" && pwd)
+name=$(basename "$pkgdir")
+
+mkdir -p "$ROOT/out/$arch" "$ROOT/cache/src" "$ROOT/cache/pkg/$arch" "$ROOT/cache/logs"
+ensure_image "$arch"
+
+c=arch-builds-build-$name-$$
+trap 'docker rm -f "$c" >/dev/null 2>&1 || true' EXIT
+echo ">> building $name ($arch) in $c from $IMAGE; log: cache/logs/$name.log" >&2
+
+docker run --rm --name "$c" \
+	-v "$pkgdir:/build/src:ro" \
+	-v "$ROOT/out/$arch:/repo" \
+	-v "$ROOT/cache/src:/srcdest" \
+	-v "$ROOT/cache/pkg/$arch:/var/cache/pacman/pkg" \
+	-v "$ROOT/conf:/conf:ro" \
+	--ulimit nofile=1024:524288 \
+	-e HOST_UID="$(id -u)" -e HOST_GID="$(id -g)" \
+	-e ARCH_BUILDS_CFLAGS="$cflags" -e ARCH_BUILDS_JOBS="$jobs" -e NOCHECK="$nocheck" \
+	-e ARCH="$arch" \
+	"$IMAGE" bash -euc "$CONTAINER_PACMAN_SETUP"'
+		install -m644 /conf/makepkg-$ARCH.conf /etc/makepkg.conf.d/arch-builds.conf
+		groupadd -g "$HOST_GID" builder
+		useradd -m -u "$HOST_UID" -g builder builder
+		echo "builder ALL=(ALL) NOPASSWD: /usr/bin/pacman" > /etc/sudoers.d/builder
+		cp -r /build/src /home/builder/pkg
+		mkdir /home/builder/out
+		chown -R builder:builder /home/builder
+		cd /home/builder/pkg
+		sudo -u builder env SRCDEST=/srcdest PKGDEST=/home/builder/out \
+			ARCH_BUILDS_CFLAGS="$ARCH_BUILDS_CFLAGS" ARCH_BUILDS_JOBS="$ARCH_BUILDS_JOBS" \
+			makepkg --syncdeps --noconfirm --cleanbuild --noprogressbar $NOCHECK
+		cd /home/builder/out
+		sudo -u builder cp -v -- *.pkg.tar.zst /repo/
+		cd /repo
+		for f in /home/builder/out/*.pkg.tar.zst; do
+			sudo -u builder repo-add -q -R arch-builds.db.tar.gz "${f##*/}"
+		done
+	' 2>&1 | tee "$ROOT/cache/logs/$name.log"

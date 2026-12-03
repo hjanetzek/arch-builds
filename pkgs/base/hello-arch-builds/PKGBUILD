@@ -1,0 +1,15 @@
+# Maintainer: arch-builds <https://github.com/hjanetzek/arch-builds>
+# A trivial package for testing tools/build.sh: a shell script, no sources to download.
+pkgname=hello-arch-builds
+pkgver=1
+pkgrel=1
+pkgdesc="arch-builds' test package: prints a greeting"
+arch=('any')
+url="https://github.com/hjanetzek/arch-builds"
+license=('0BSD')
+
+package() {
+	install -d "$pkgdir"/usr/bin
+	printf '#!/bin/sh\necho "hello from arch-builds"\n' > "$pkgdir"/usr/bin/hello-arch-builds
+	chmod 755 "$pkgdir"/usr/bin/hello-arch-builds
+}
