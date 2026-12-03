@@ -1,0 +1,67 @@
+# Maintainer: arch-builds <https://github.com/hjanetzek/arch-builds>
+# From Arch's linuxsampler PKGBUILD (2.5.0-1, David Runge) with nura-builds' patches
+# (aports/engines/linuxsampler, 2.5.0-r3). LinuxSampler: the sampler of zynthian's LS engine
+# (linuxsampler --lscp-port, LSCP over a socket); six of zynthian's factory snapshots play SFZ
+# instruments with it. Arch builds it for x86_64 only and Arch Linux ARM lacks it: built here for
+# both, under Arch's name (put [arch-builds] before [extra] so that this one is installed: the
+# PipeWire fix below matters on a desktop).
+# jack-port-rename.patch: the JACK output ports are renamed with jack_port_set_name(), deprecated,
+# and PipeWire's JACK library returns success without renaming: zynthian's out<N>_l/_r names (its
+# routing finds the chains' outputs by them) stayed 0, 1, ...; jack_port_rename() instead.
+# thread-stop-joined.patch, thread-sched-self.patch: two bugs in src/common/Thread.cpp that musl
+# exposed (crashes when zynthian removes an SFZ chain, at times at LOAD ENGINE); glibc tolerates
+# them, kept as they are bugs (detaching a joined thread; a new thread using __thread_id before
+# pthread_create() stored it).
+pkgname=linuxsampler
+pkgver=2.5.0
+pkgrel=1
+pkgdesc="Professional-grade audio sampler alternative to Gigasampler"
+arch=('x86_64' 'aarch64' 'armv7h')
+url="https://www.linuxsampler.org/"
+license=('LicenseRef-LinuxSampler-Non-Commercial')
+depends=('glibc' 'libgcc' 'libstdc++' 'sqlite' 'alsa-lib' 'jack' 'libgig' 'libsndfile')
+# dssi: Arch Linux ARM lacks it, so no DSSI plugin (zynthian doesn't use it)
+makedepends=('ladspa' 'lv2' 'perl-xml-parser')
+optdepends=('lv2-host: for LV2 plugin')
+provides=('liblinuxsampler.so')
+source=("https://download.$pkgname.org/packages/$pkgname-$pkgver.tar.bz2"
+        "thread-stop-joined.patch"
+        "thread-sched-self.patch"
+        "jack-port-rename.patch")
+sha512sums=('bafa1f1e61a5ed67aba94ccad3a13597fce7fbade371e4071511a99f5cf5e3d02ed0357273e82cf8df8e869005a54a79083b76a2024c34761664f3744a301773'
+            '48490c9829594538c60360502b8905afafe382c97a0f59bbe0409124483b0223830c1e0e4486bfd07a477c548879fbdf71eda7e1d0a7d4505282f7ede5781775'
+            '01a38703b6a023b3ad11daa1a4c448376f0c823b0c3892365755eb76e61b6286b52283587904fbdc4c0710f55ea75b809213377c3e59194c2c0e20ff8a1eab42'
+            '646c797dd4958da8f385ed4a5382617939f7f6462f071288bff36c3c6f62e05033e8d76b1c5b2241fea6d914e6e8f73d1350c1fb5c6fb432f4f4eed608ba82b8')
+
+prepare() {
+	# extract custom license exception
+	sed -n '11,15p' $pkgname-$pkgver/README > LinuxSampler-Non-Commercial.txt
+
+	cd $pkgname-$pkgver
+	patch -Np1 -i "$srcdir/thread-stop-joined.patch"
+	patch -Np1 -i "$srcdir/thread-sched-self.patch"
+	patch -Np1 -i "$srcdir/jack-port-rename.patch"
+	autoreconf -fiv
+}
+
+build() {
+	cd $pkgname-$pkgver
+	./configure --prefix=/usr
+	# prevent excessive overlinking due to libtool
+	sed -i -e 's/ -shared / -Wl,-O1,--as-needed\0/g' libtool
+	# Prevent code generation from creating unreproducible results.
+	make -j1
+}
+
+package() {
+	cd $pkgname-$pkgver
+	make DESTDIR="$pkgdir" install
+	# the shared libraries to /usr/lib (as Arch's package)
+	mv -v "$pkgdir/usr/lib/$pkgname/lib$pkgname"* "$pkgdir/usr/lib/"
+
+	install -vDm 644 {AUTHORS,ChangeLog,NEWS,README} -t "$pkgdir/usr/share/doc/$pkgname/"
+	install -vDm 644 ../LinuxSampler-Non-Commercial.txt -t "$pkgdir/usr/share/licenses/$pkgname/"
+	# lscp conflicts with nilfs-utils (https://bugs.archlinux.org/task/45827)
+	mv -v "$pkgdir/usr/bin/lscp" "${pkgdir}/usr/bin/lscp-$pkgname"
+	mv -v "$pkgdir/usr/share/man/man1/lscp.1" "$pkgdir/usr/share/man/man1/lscp-$pkgname.1"
+}

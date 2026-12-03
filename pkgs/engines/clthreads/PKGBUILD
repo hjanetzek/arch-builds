@@ -1,0 +1,44 @@
+# Maintainer: arch-builds <https://github.com/hjanetzek/arch-builds>
+# From Arch's clthreads PKGBUILD (maintainer David Runge), unchanged but for arch=(). For Arch Linux
+# ARM, which lacks it: aeolus (zynthian's fork, pkgs/engines/aeolus) needs it. On x86_64 Arch's
+# package is used.
+# Contributor: speps <speps at aur dot archlinux dot org>
+# Contributor: Christoph Zeiler <rabyte*gmail>
+# Contributor: Tom K <tomk@runbox.com>
+# Contributor: Shinlun Hsieh <yngwiexx@yahoo.com.tw>
+# Contributor: Philipp Überbacher <murks at lavabit dot com>
+
+pkgname=clthreads
+pkgver=2.4.4
+pkgrel=1
+pkgdesc="C++ wrapper library around the POSIX threads API"
+arch=('aarch64' 'armv7h')
+url="https://kokkinizita.linuxaudio.org/linuxaudio/"
+license=(LGPL-2.1-or-later)
+depends=(
+  glibc
+  libgcc
+  libstdc++
+)
+provides=(libclthreads.so)
+source=("https://kokkinizita.linuxaudio.org/linuxaudio/downloads/$pkgname-$pkgver.tar.xz")
+sha512sums=('d3ab8013bd23891a08fec72ddd663f25b704729fbb8519f9b7c3f0ee7a6ba54a6aeba5fc75d5c43d4e12b86d5eb425c8d629eed2fa540bad0f677bc4a8d9c17a')
+
+prepare() {
+  # remove optimization
+  # call ldconfig in local context
+  # remove wrongly applied use of PREFIX (line 54,55)
+  sed -e '/native/d' \
+      -e 's/ldconfig/& -N $(DESTDIR)\/$(LIBDIR)/' \
+      -e 's/(PREFIX)\/\$//g' \
+      -i $pkgname/source/Makefile
+}
+
+build() {
+  make -C $pkgname/source
+}
+
+package(){
+  make DESTDIR="$pkgdir/" PREFIX='/usr' LIBDIR='/usr/lib' -C $pkgname/source install
+  install -vDm 644 $pkgname/AUTHORS -t "$pkgdir/usr/share/doc/$pkgname/"
+}

@@ -1,0 +1,48 @@
+# Maintainer: arch-builds <https://github.com/hjanetzek/arch-builds>
+# Converted from nura-builds aports/engines/zynaddsubfx (3.0.6-r1) by tools/apk2pkg.py.
+# ZynAddSubFX for zynthian's ZY engine, which runs it without GUI ("zynaddsubfx -O jack-multi -I jack
+# -P <osc port> -a") and controls it over OSC. Arch's (x86_64) and Arch Linux ARM's zynaddsubfx
+# (with its GUI, LV2 and VST plugins) are fine for that; this build carries nura-builds' ARM speedup
+# (below) and is for aarch64/armv7h only, under the same name (with [arch-builds] before [extra]
+# it replaces ALARM's: no GUI and no plugins then). The release tarball
+# includes the rtosc submodule and the banks; the banks go to /usr/share/zynaddsubfx/banks, where
+# zynthian-data's zynbanks symlink points.
+pkgname=zynaddsubfx
+pkgver=3.0.6
+pkgrel=1
+pkgdesc="ZynAddSubFX software synthesizer (no GUI)"
+arch=('aarch64' 'armv7h')
+url="https://zynaddsubfx.sourceforge.io"
+license=('GPL-2.0-or-later')
+depends=('glibc' 'libgcc' 'libstdc++' 'alsa-lib' 'fftw' 'jack' 'liblo' 'mxml' 'zlib')
+makedepends=('cmake' 'ninja' 'fftw' 'mxml' 'liblo' 'zlib' 'jack' 'alsa-lib')
+# watchpoint-skip-empty.patch: WatchManager::active() compared every watch slot with strcmp()
+# per voice and buffer, empty ones too (10 % of a playing ZynAddSubFX on a Cortex-A7)
+source=("https://downloads.sourceforge.net/project/$pkgname/$pkgname/$pkgver/$pkgname-$pkgver.tar.bz2"
+        "watchpoint-skip-empty.patch")
+sha512sums=('86311f00d97e20c7eb22a46c99736c56765ed9737e728ef380a324e4a92c731086ed74f5d7bfeae104b690ab1ee1b40bfb8f240bc4c46f8afd47308ec48cbcea'
+            '7ff9046312e08db4b6402e59fd5416e045af55dd161fc173df45ebd3c90dd53853940fe89f91fed684905fb5c4bd70e58b5b4447e9cdb439fcab8dc065843eec')
+
+prepare() {
+	cd "$srcdir/$pkgname-$pkgver"
+	patch -Np1 -i "$srcdir/watchpoint-skip-empty.patch"
+}
+
+build() {
+	cd "$srcdir/$pkgname-$pkgver"
+	# Headers use uint8_t etc. without <cstdint>, which GCC 13+ no longer includes indirectly
+	CXXFLAGS="$CXXFLAGS -include cstdint" \
+	cmake -B build -G Ninja \
+		-DCMAKE_BUILD_TYPE=None \
+		-DCMAKE_INSTALL_PREFIX=/usr \
+		-DGuiModule=off \
+		-DDemoMode=off \
+		-DCompileTests=off \
+		-DCMAKE_POLICY_VERSION_MINIMUM=3.5
+	cmake --build build
+}
+
+package() {
+	cd "$srcdir/$pkgname-$pkgver"
+	DESTDIR="$pkgdir" cmake --install build
+}

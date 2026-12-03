@@ -1,0 +1,42 @@
+# Maintainer: arch-builds <https://github.com/hjanetzek/arch-builds>
+# Converted from nura-builds aports/engines/aeolus (0.10.4_git20240522-r0) by tools/apk2pkg.py.
+# Aeolus pipe organ synthesizer, zynthian's fork (branch zynthian: OSC control, the "Ready" prompt
+# zynthian's AE engine waits for), as ZynthianOS' install_aeolus.sh. With its X11 interface
+# (aeolus_x11.so, used when zynthian has a display for engine GUIs; else the text interface, -t).
+# The stops come from zynthian-data (aeolus/stops; the engine passes -S). Fons Adriaensen's
+# clthreads and clxclient from Arch (nura-builds builds them: Alpine lacks them). Arch's aeolus is
+# upstream's (no OSC): same package name, [arch-builds] before [extra] makes this one win.
+# mlock-memlock-limit.patch: mlockall(MCL_FUTURE) only without a memlock limit; under the user's
+# 8 MB limit later mappings fail and libpipewire crashes in its protocol thread.
+pkgname=aeolus
+_commit=0f543acedc8a4386d2ea3cdabcd0fd32e9fc0d77
+pkgver=0.10.4_git20240522
+pkgrel=1
+pkgdesc="Aeolus pipe organ synthesizer (zynthian's fork, with OSC)"
+arch=('x86_64' 'aarch64' 'armv7h')
+url="https://github.com/zynthian/aeolus"
+license=('GPL-3.0-or-later')
+depends=('glibc' 'libgcc' 'libstdc++' 'alsa-lib' 'clthreads' 'clxclient' 'jack' 'libx11' 'readline')
+makedepends=('freetype2' 'libxft')
+source=("$pkgname-$_commit.tar.gz::https://github.com/zynthian/$pkgname/archive/$_commit.tar.gz"
+        "mlock-memlock-limit.patch")
+sha512sums=('f46d6bf11091b75a7db6e2b4f9cdce25c62fe77c73fd31ab8a253b452e6a99633532cedd9d754fbb14fb010525b3c0a88734f1b39bd5b50360a44bd08de05baa'
+            'f639de733feeb253a98e1b8a686b19031d63bda764598a183a3de014db46fa8846ab9a5b7d37bc4d918ab32599e453d5cb0b662d4d88247ac479f7518af94bf4')
+
+prepare() {
+	cd "$srcdir/$pkgname-$_commit"
+	patch -Np1 -i "$srcdir/mlock-memlock-limit.patch"
+	sed -i 's/-march=native//' source/Makefile
+}
+
+build() {
+	cd "$srcdir/$pkgname-$_commit"
+	make -C source PREFIX=/usr LIBDIR=/usr/lib
+}
+
+package() {
+	cd "$srcdir/$pkgname-$_commit"
+	install -Dm755 source/aeolus "$pkgdir"/usr/bin/aeolus
+	install -Dm755 source/aeolus_x11.so "$pkgdir"/usr/lib/aeolus_x11.so
+	install -Dm755 source/aeolus_txt.so "$pkgdir"/usr/lib/aeolus_txt.so
+}
