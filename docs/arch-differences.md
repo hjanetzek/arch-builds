@@ -195,3 +195,21 @@ reference), `sooperlooper`, `zyncoder`, `zynthian-data` (with `zynthian-help` an
 optional dependencies until the converted ones with nura-builds' patches exist. Before
 converting one, check its row: for "In Arch, but convert" ones, compare with Arch's PKGBUILD
 (`pkgctl repo clone` or the GitLab packaging repository) and keep only what differs.
+
+## Arch Linux ARM (aarch64) lacks some of Arch's packages
+
+Checked 2026-12-04 (`pacman -Si` in the ALARM container). Of the "use Arch's package" rows above,
+Arch Linux ARM has aida-x-lv2, guitarix, gxplugins.lv2, infamousplugins, jc303-lv2,
+odin2-synthesizer-lv2, padthv1-lv2, qmidiarp-lv2, samplv1-lv2, synthv1-lv2 (1.5.0), soundfont-fluid,
+libgig, setbfree(-lv2/-standalone), pd; also calf, x42-plugins-lv2, amsynth, mda.lv2, faust,
+sfizz-standalone, fluidsynth, zynaddsubfx, aeolus. It lacks:
+
+| Package | arch-builds |
+|---|---|
+| dpf-plugins-lv2, dragonfly-reverb-lv2, eq10q, artyfx, zam-plugins-lv2 | built for aarch64 under Arch's name (iteration 7) |
+| linuxsampler, clthreads, clxclient | built for both / for aarch64 (iteration 7) |
+| avldrums.lv2, geonkick-lv2, rt-tests | not yet (convert nura-builds' recipes for aarch64 under Arch's names) |
+| armadillo (mod-pitchshifter-lv2 needs it), zita-convolver, dssi | not yet; mod-pitchshifter-lv2 is x86_64 only for now |
+
+So a meta package with zynthian's default plugins (zynthian-lv2-plugins) needs those first on
+aarch64.
