@@ -49,6 +49,13 @@ say() {
 	return 0
 }
 
+# One zynthian per user: a second one (the menu entry clicked again, or a desktop's session restore
+# plus the menu) would wait 40 s in zynthian-ui's launcher and then fail on zynthian's ports
+if pgrep -u "$(id -u)" -f 'zynthian_qt_main\.py|zynthian_main\.py' >/dev/null; then
+	say "zynthian is already running"
+	exit 0
+fi
+
 # A JACK server: PipeWire's (pipewire-jack) or jackd. Without one zynthian has no audio.
 if ! PYTHONPATH=$pydir python3 -c 'import jack; jack.Client("zynthian-desktop-check", no_start_server=True).close()' 2>/dev/null; then
 	say "no JACK server: install pipewire-jack (PipeWire, Arch's default) or start jackd; see https://github.com/hjanetzek/arch-builds/blob/main/docs/desktop.md"
