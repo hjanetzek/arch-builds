@@ -460,3 +460,92 @@ has the conventions agreed with zynthian-ui's qt6-port session (base image in
   test after r3 (47410796972) stays at 15 of 15 on all four jobs.
 - Not covered (docs/desktop.md's list): real audio hardware at 256 frames, a USB MIDI keyboard,
   GNOME/X11/touch/HiDPI, aarch64 on a desktop.
+
+## 13. zynthian-ui-testing, and the forks' branches followed automatically
+
+User, 2026-12-04: the branch `testing` of hjanetzek/zynthian-ui as its own package next to
+zynthian-ui (main), as nura-builds' zynthian-ui-testing (targets/zynthian-testing.sh,
+scripts/zynthian-ui-testing.sh), on both architectures, with the snapshot test; and the packages
+that pin a commit of a fork's branch updated by CI when the branch moves.
+
+**Status:** done (2026-12-04).
+- `pkgs/zynthian/zynthian-ui-testing`: generated from zynthian-ui's PKGBUILD by
+  `tools/zynthian-ui-testing.sh` (committed, so that the plan and the recipe hash see it; `--check`
+  in the build's plan job): only the name, the description, `provides=("zynthian-ui=$pkgver")`,
+  `conflicts=("zynthian-ui")` and the testing branch's `_commit`, pkgver, pkgrel and tarball
+  checksum (kept from the file) differ. zynthian-ui r2: the tarball's directory as `_src` for that.
+  `tools/ci-plan.py`: a package's own name wins over another recipe's provides (zynthian-desktop
+  was ordered after the testing package). A desktop switches with `pacman -S zynthian-ui-testing`
+  / `pacman -S zynthian-ui` (docs/desktop.md).
+- `tools/test-snapshots.sh --ui zynthian-ui-testing`, the workflow's input `ui` (zynthian-ui,
+  zynthian-ui-testing, both); the build workflow starts the test after publishing (pushes, or
+  its new input `test`), with ui from what the plan built (test-snapshots had a workflow_run
+  trigger for push builds only; the tracker's builds are workflow_dispatch runs). One test run
+  per ui at a time.
+- `.github/workflows/track.yml` (every three hours at :23, and by hand; `dry_run`) with
+  `tools/track-branches.sh`: zynthian-ui main, zynthian-ui-testing testing, zyncoder,
+  zynthian-webconf, zynthian-packages nura, zynthian-jalv (jalv nura), drivenbymoss
+  (drivenbymoss-rust main; nura-builds pins it by hand). Where a tip (git ls-remote) isn't the
+  recipe's `_commit`: `_commit`, pkgver's date (`_git<YYYYMMDD>`, drivenbymoss
+  `_p<YYYYMMDDhhmmss>`, the commit's committer date from GitHub's API; a commit that isn't later
+  bumps pkgrel instead, so versions only go up) and the tarball's checksum, one commit per recipe,
+  pushed with the GITHUB_TOKEN (contents: write); such pushes start no workflow, so the job starts
+  the build (packages=plan, publish, test). zynthian-data and zynthian-sys-config follow upstream
+  zynthian's repositories at fixed commits: not tracked.
+- CI: build run 47425062612 (push: zynthian-ui r2, zynthian-desktop r5, zynthian-ui-testing new;
+  both architectures, published), its test job started test-snapshots 47426243792 (ui both:
+  all 8 jobs green, 15 of 15 factory snapshots on x86_64 and aarch64, jackd and PipeWire, for zynthian-ui
+  r2 and zynthian-ui-testing alike). First track run 47426352272: drivenbymoss had moved (a696beb → 19948f2, one
+  commit), committed 48bb0f3 and started build 47426393563 (drivenbymoss built and published on both architectures), whose test
+  (47427142585, zynthian-ui) stayed at 15 of 15 on all four jobs.
+
+## 14. The Qt UI on the desktop: what starts, zynthian-desktop-qt
+
+User, 2026-12-04: zynthian-desktop starts the Tk UI (set via environment variables). Verify what
+starts in the desktop VM, add a `zynthian-desktop-qt` launcher and a menu entry "zynthian (Qt)"
+that start the Qt UI whatever the configuration says, as a desktop window.
+
+**Status:** done (2026-12-04).
+- **What starts** (VM `arch-builds-desktop`, zynthian-ui 2610_git20261203-1, zynthian-desktop r4,
+  no ZYNTHIAN_UI in the config): the menu entry "zynthian" → `zynthian_qt_main.py` (Qt); Plasma's
+  session restore → Qt; `zynthian-desktop` in a shell of the session → Qt; but Plasma's search
+  offers **"Run zynthian"** right under the menu entry (KRunner's command line runner), and that
+  runs `/usr/bin/zynthian`, zynthian-ui's launcher without our launcher → `zynthian_main.py`, the
+  **Tk UI** (window "tk"); so does `zynthian` in a terminal. zynthian-ui's
+  `desktop/zynthian_desktop.sh` (start_ui) runs the Qt UI only when `ZYNTHIAN_UI=qt`; nothing in
+  zynthian-ui, its envars template (`desktop/zynthian_envars_desktop.sh`) or zynthian-webconf
+  writes ZYNTHIAN_UI into the user's config; zynthian-desktop exports `ZYNTHIAN_UI=qt` unless set.
+  So: Tk when `/usr/bin/zynthian` is started directly, or when the environment or the config
+  (`zynthian_envars.sh`, `zynthian_custom_config.sh`, sourced in each UI start's subshell after
+  the environment) says `ZYNTHIAN_UI=tk`. Also easy to mistake: the Qt UI's default theme is
+  called "tk" and looks like the Tk UI (zynqt/theme.py); the window title tells them apart
+  ("zynthian" vs "tk"). Screenshots: `cache/logs/vm-desktop-qt/` (02: menu → Qt, 04: "Run
+  zynthian" → Tk, 05: zynthian-desktop → Qt).
+- **Fixed in our packaging:** zynthian-ui r2's `/usr/bin/zynthian` exports
+  `ZYNTHIAN_UI=${ZYNTHIAN_UI:-qt}` (when the tree has zynthian_qt_main.py), as nura-builds'
+  kiosk; zynthian-desktop r5: `zynthian-desktop --ui qt|tk` and `zynthian-desktop-qt` (= `--ui
+  qt`), menu entry "zynthian (Qt)" (`zynthian-qt.desktop`). To win over a ZYNTHIAN_UI in the
+  config files, `force-ui.bash` (read through BASH_ENV by zynthian-ui's launcher only, removed at
+  once) sets a DEBUG trap (functrace) that sets the forced UI when start_ui runs. As nura-builds'
+  zynthian-session.sh for Qt: Tk when zynthian_qt_main.py is missing, ZYNTHIAN_QT_THEME from
+  /etc/default/zynthian, QT_QPA_PLATFORM wayland/xcb, the PipeWire period; not its kiosk parts
+  (no ZYNTHIAN_FULLSCREEN, decorations kept, no ZYNTHIAN_UI_SCALE=auto: the desktop's scaling).
+- **The entry "zynthian" stays** as it was: the UI the configuration chooses, Qt by default. A user
+  who sets `ZYNTHIAN_UI=tk` gets what they asked for there, and "zynthian (Qt)" is the explicit
+  Qt one; making "zynthian" explicit too would leave no menu entry that follows the
+  configuration.
+- **Tested in the VM** with r5 and zynthian-ui r2 from the releases (screenshots 10-15 in
+  `cache/logs/vm-desktop-qt/`): both menu entries listed (10); with `export ZYNTHIAN_UI=tk` in
+  zynthian_custom_config.sh "zynthian" → Tk (11), "zynthian (Qt)" → Qt in a Plasma-decorated
+  Wayland window (12; QT_QPA_PLATFORM=wayland, PIPEWIRE_LATENCY 1024/48000, BASH_ENV not in
+  zynthian's environment); the factory snapshot test against that Qt zynthian: **15 of 15, every
+  chain audible**; without the line "zynthian" → Qt (13) and "Run zynthian" → Qt now (14).
+  `pacman -S zynthian-ui-testing` asks "Remove zynthian-ui? [y/N]", then "zynthian (Qt)" runs the
+  testing tree's zynthian_qt_main.py (15), snapshot 012: 15 of 15 chains audible; back with
+  `pacman -S zynthian-ui`.
+- **For zynthian-ui** (not changed here, for the user): `desktop/zynthian_desktop.sh`'s start_ui
+  defaults to the Tk UI when ZYNTHIAN_UI is unset, also in trees that have the Qt UI; the desktop
+  launcher and `install.sh`'s `/usr/bin/zynthian` could default to qt when zynthian_qt_main.py is
+  installed (as nura-builds' kiosk and now arch-builds' package do), and a way to force the UI
+  over the config (an option, or the environment winning over the config files for ZYNTHIAN_UI)
+  would make the BASH_ENV hook unnecessary.

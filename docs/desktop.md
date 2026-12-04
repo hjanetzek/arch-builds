@@ -88,11 +88,26 @@ chains stay silent.
 
 ## 6. Start zynthian
 
-From the application menu ("zynthian"), or in a terminal (to see its log):
+From the application menu, or in a terminal (to see its log):
+
+| Menu entry | Command | UI |
+|---|---|---|
+| zynthian | `zynthian-desktop` | the one zynthian's configuration chooses: the Qt UI unless `ZYNTHIAN_UI=tk` is set (in the environment, `~/.config/zynthian/zynthian_envars.sh` or `zynthian_custom_config.sh`) |
+| zynthian (Qt) | `zynthian-desktop-qt` | always the Qt UI, whatever the configuration says |
 
 ```sh
 zynthian-desktop
 ```
+
+(`zynthian` alone, zynthian-ui's own launcher, starts the Qt UI too since zynthian-ui r2, but
+without the launcher's JACK check and PipeWire period: use the menu entries or
+`zynthian-desktop`. Plasma's search offers "Run zynthian" under the menu entry: that is this one.)
+
+Which UI runs: the Qt UI's window is titled "zynthian", the Tk UI's "tk"; `pgrep -af
+zynthian_` shows `zynthian_qt_main.py` (Qt) or `zynthian_main.py` (Tk). The Qt UI's default
+theme is called "tk": it looks like the Tk UI on purpose (its colours, font and layout). Other
+themes: zynthian's Admin menu → Theme (classic, galactica, enterprise, v4), or
+`ZYNTHIAN_QT_THEME=classic zynthian-desktop-qt`.
 
 The first start scans the LV2 plugins (some seconds). zynthian opens a 960x600 window (the Qt
 UI; it can be resized and maximised, the UI scales); `ZYNTHIAN_QT_WINDOW_SIZE=1280x800
@@ -108,6 +123,21 @@ To play a factory snapshot: zynthian's main menu → Snapshots → "000" → e.g
 keyboard (USB MIDI devices show up as zynthian MIDI inputs; enable one in the MIDI settings if it
 isn't), or zynthian's on-screen keyboard.
 
+## The testing branch: zynthian-ui-testing
+
+`zynthian-ui-testing` is zynthian-ui built from the branch `testing` of
+[hjanetzek/zynthian-ui](https://github.com/hjanetzek/zynthian-ui) (work in progress; `zynthian-ui`
+is the branch `main`): the same files in the same places, so a desktop has one of them. Switch with
+
+```sh
+sudo pacman -S zynthian-ui-testing    # replaces zynthian-ui (pacman asks: answer y)
+sudo pacman -S zynthian-ui            # back
+```
+
+then start zynthian again. The configuration, snapshots and presets stay. Both packages follow
+their branch: a CI job looks for new commits every three hours and builds and publishes them
+(their version is the commit's date).
+
 ## Where zynthian keeps things
 
 | What | Where |
@@ -120,7 +150,10 @@ isn't), or zynthian's on-screen keyboard.
 
 `zynthian-desktop` is a small script around zynthian-ui's own desktop launcher
 (`/usr/bin/zynthian` → `/usr/share/zynthian/zynthian-ui/desktop/zynthian_desktop.sh`): it chooses
-the Qt UI (`ZYNTHIAN_UI=tk` for the Tk UI), checks that a JACK server answers, asks PipeWire for a
+the Qt UI (`ZYNTHIAN_UI=tk` for the Tk UI; `--ui qt`, which `zynthian-desktop-qt` is, forces the
+Qt UI over the configuration, which zynthian-ui's launcher sources after the environment at each
+UI start, and starts it as a window: no `ZYNTHIAN_FULLSCREEN`, Qt's Wayland platform in a Wayland
+session, `ZYNTHIAN_QT_THEME` from `/etc/default/zynthian` if set there), checks that a JACK server answers, asks PipeWire for a
 256-frame period for zynthian (`PIPEWIRE_LATENCY=256/48000`, ZynthianOS' jackd setting), or for
 the period PipeWire will actually run: its forced quantum if one is set
 (`clock.force-quantum`), else at least its minimum (`clock.min-quantum`: 1024 in a virtual
@@ -221,3 +254,19 @@ What differed from the steps, and what changed:
 
 Screenshots and logs of the run (on the test machine): `cache/logs/vm-desktop/`,
 `cache/logs/vm-snapshot-test-arch-builds-desktop/`.
+
+Later on 2026-12-04, which UI starts (the user had seen the Tk UI): the menu entry, Plasma's
+session restore and `zynthian-desktop` started the Qt UI, but Plasma's search shows "Run zynthian"
+right under the menu entry, which ran zynthian-ui's own `/usr/bin/zynthian`: the Tk UI, as did
+`zynthian` in a terminal (zynthian-ui's launcher starts Qt only with `ZYNTHIAN_UI=qt`). zynthian-ui
+r2 makes Qt the default there; zynthian-desktop r5 adds "zynthian (Qt)" / `zynthian-desktop-qt`.
+Then, with r5 and zynthian-ui r2 from the releases:
+
+| Test | Result |
+|---|---|
+| `ZYNTHIAN_UI=tk` in `zynthian_custom_config.sh`, menu "zynthian" | Tk UI (`zynthian_main.py`, window "tk"): the configuration is followed |
+| the same, menu "zynthian (Qt)" | Qt UI (`zynthian_qt_main.py`), a Wayland window with Plasma's decorations; the factory snapshot test against it: 15 of 15, every chain audible |
+| no ZYNTHIAN_UI in the configuration: "zynthian", "Run zynthian" | Qt UI, both |
+| `pacman -S zynthian-ui-testing` | "Remove zynthian-ui? [y/N]" y; "zynthian (Qt)" runs the testing tree's Qt UI, snapshot 012 plays (15 of 15 chains); `pacman -S zynthian-ui` back |
+
+Screenshots: `cache/logs/vm-desktop-qt/`.
