@@ -124,7 +124,7 @@ Things to know when using Arch's packages:
 | `granulator-lv2` | lv2 | 1.0_git20121217-r0 |  |  |
 | `gula-plugins-lv2` | lv2 | 0_git20220207-r0 |  |  |
 | `jv880-lv2` | lv2 | 1.0.1_git20260904-r0 |  |  |
-| `lv2-examples` | lv2 | 1.18.10-r1 |  | Arch's `lv2` ships the specification bundles but no example plugins; this is eg-sampler |
+| `lv2-examples` | lv2 | 1.18.10-r1 |  | Arch's `lv2` ships the specification bundles, `lv2-example-plugins` five of the examples (not eg-sampler, eg-scope); this is eg-sampler |
 | `miniopl3-lv2` | lv2 | 0_git20200111-r0 |  |  |
 | `mod-arpeggiator-lv2` | lv2 | 0_git20211109-r0 |  | `midibuffer-by-reference.patch`: a 150 KB copy on the audio thread's stack per run() (musl's 128 KB stacks crashed; still a needless copy on glibc) |
 | `mod-caps-lv2` | lv2 | 0.9.26_git20200530-r0 |  | Arch's `caps` is the LADSPA suite, not MOD's LV2 port |
@@ -164,7 +164,7 @@ Things to know when using Arch's packages:
 | `mdt-va-lv2` | lv2 | 0.0.1_git20261123-r0 |  | converted in iteration 2 |
 | `mimid-lv2` | lv2 | 0_git20260918-r2 |  |  |
 | `zynmi-lv2` | lv2 | 0_git20251122-r0 |  |  |
-| `zynthian-lv2-plugins` | lv2 | 1-r27 |  | meta package: its depends point at Arch's packages where we use them (names differ: guitarix, odin2-synthesizer-lv2, ...) |
+| `zynthian-lv2-plugins` | lv2 | 1-r27 |  | meta package (iteration 10): its depends point at Arch's packages where we use them (calf, guitarix, gxplugins.lv2, infamousplugins, mda.lv2, odin2-synthesizer-lv2, x42-plugins-lv2, amsynth-lv2 / on ALARM amsynth), plus `lv2-example-plugins` (Arch splits the examples out of lv2) |
 | `drivenbymoss` | engines | 26.1.0_p20261126114152-r0 |  | built from a checkout in nura-builds (iteration 5) |
 | `microdexed-touch` | engines | 2.0.13_git20261127-r119 |  |  |
 | `zynthian-puredata` | pd | 1-r0 |  | meta package for the externals |
@@ -201,15 +201,18 @@ converting one, check its row: for "In Arch, but convert" ones, compare with Arc
 Checked 2026-12-04 (`pacman -Si` in the ALARM container). Of the "use Arch's package" rows above,
 Arch Linux ARM has aida-x-lv2, guitarix, gxplugins.lv2, infamousplugins, jc303-lv2,
 odin2-synthesizer-lv2, padthv1-lv2, qmidiarp-lv2, samplv1-lv2, synthv1-lv2 (1.5.0), soundfont-fluid,
-libgig, setbfree(-lv2/-standalone), pd; also calf, x42-plugins-lv2, amsynth, mda.lv2, faust,
+libgig, setbfree(-lv2/-standalone), pd; also calf, x42-plugins-lv2, mda.lv2, faust,
 sfizz-standalone, fluidsynth, zynaddsubfx, aeolus. It lacks:
 
 | Package | arch-builds |
 |---|---|
 | dpf-plugins-lv2, dragonfly-reverb-lv2, eq10q, artyfx, zam-plugins-lv2 | built for aarch64 under Arch's name (iteration 7) |
 | linuxsampler, clthreads, clxclient | built for both / for aarch64 (iteration 7) |
-| avldrums.lv2, geonkick-lv2, rt-tests | not yet (convert nura-builds' recipes for aarch64 under Arch's names) |
-| armadillo (mod-pitchshifter-lv2 needs it), zita-convolver, dssi | not yet; mod-pitchshifter-lv2 is x86_64 only for now |
+| avldrums.lv2, geonkick-lv2 (nura-builds' recipes), rt-tests (Arch's PKGBUILD) | built for aarch64 under Arch's names (iteration 10) |
+| armadillo (mod-pitchshifter-lv2 needs it) | Arch's PKGBUILD without the Intel MKL split, `pkgs/libs/armadillo`, set `libs` (iteration 10) |
+| amsynth-lv2 | Arch Linux ARM has only the unsplit `amsynth` 1.8.0, which depends on gtk2, which it no longer has (not installable): Arch's PKGBUILD (2.0.1, split) built for aarch64 without the man page (no pandoc), `pkgs/lv2/amsynth` (iteration 10) |
+| lv2-example-plugins | Arch Linux ARM has it (Arch's lv2 split: eg-amp, eg-fifths, eg-metro, eg-midigate, eg-params; eg-sampler is our lv2-examples) |
 
-So a meta package with zynthian's default plugins (zynthian-lv2-plugins) needs those first on
-aarch64.
+zita-convolver and dssi, missing at the first check, are in Arch Linux ARM now (2026-12-04,
+zita-convolver 4.0.3-6, dssi 1.1.1-14); zam-plugins and linuxsampler for aarch64 still build
+without them (unchanged recipes).
