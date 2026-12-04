@@ -6,10 +6,10 @@
 pkgname=mod-pitchshifter-lv2
 _commit=3140d9a3c29a44f9c79813b34de1e44404a39b98
 pkgver=0_git20261016
-pkgrel=1
+pkgrel=2
 pkgdesc="MOD pitch shifter LV2 plugins"
-# x86_64 only for now: Arch Linux ARM lacks armadillo (Arch's PKGBUILD could be built for it)
-arch=('x86_64')
+# armadillo: Arch's on x86_64, arch-builds' pkgs/libs/armadillo on Arch Linux ARM (which lacks it)
+arch=('x86_64' 'aarch64')
 url="https://github.com/moddevices/mod-pitchshifter"
 license=('GPL-3.0-or-later')
 depends=('glibc' 'libgcc' 'libstdc++' 'fftw' 'armadillo')

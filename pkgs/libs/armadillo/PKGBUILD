@@ -1,0 +1,39 @@
+# Maintainer: arch-builds <https://github.com/hjanetzek/arch-builds>
+# From Arch's armadillo PKGBUILD (15.8.0-1, maintainer Alexander F. Rødseth), the plain build only
+# (no armadillo-intel: Intel MKL is x86 only), arch=() for Arch Linux ARM, which lacks armadillo.
+# mod-pitchshifter-lv2 needs it. On x86_64 Arch's package.
+# Contributor: Joey Dumont <joey.dumont@gmail.com>
+# Contributor: Lucas Hermann Negri <lucashnegri@gmail.com>
+
+pkgname=armadillo
+pkgver=15.8.0
+pkgrel=1
+pkgdesc='Linear algebra library for C++'
+arch=('aarch64' 'armv7h')
+url='https://arma.sourceforge.net/'
+license=('Apache-2.0')
+depends=('arpack' 'blas' 'lapack' 'superlu')
+makedepends=('cmake')
+optdepends=('hdf5: for HDF5 I/O support'
+            'hdf5-openmpi: for parallel HDF5 I/O support')
+source=("https://downloads.sourceforge.net/sourceforge/arma/$pkgname-$pkgver.tar.xz")
+b2sums=('b416477ba67bc5b84337e503b9d8c831385e2b13f88537306c04b51f809d1a9cadf9c79d89062f8fdc7a96e0c54dc7d40349257750f6ffa98bd2610b8faf90a5')
+
+build() {
+	cmake \
+		-B build \
+		-D BUILD_SHARED_LIBS=ON \
+		-D CMAKE_BUILD_TYPE=Release \
+		-D CMAKE_INSTALL_PREFIX=/usr \
+		-D INSTALL_LIB_DIR:PATH=/usr/lib \
+		-D mkl_rt_LIBRARY:STRING=NO \
+		-S "$pkgname-$pkgver" \
+		-W no-dev
+	make -C build
+}
+
+package() {
+	make -C build DESTDIR="$pkgdir" install
+	install -Dm644 "$pkgname-$pkgver/LICENSE.txt" \
+		"$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+}
