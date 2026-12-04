@@ -18,6 +18,17 @@ Read [docs/PLAN.md](docs/PLAN.md) (why, what, decisions) and [docs/iterations.md
   read its recipes, scripts and docs; don't edit, commit or build there (other agents work in it,
   including a reorganisation of its layout: paths in docs/PLAN.md may move, look them up).
 - Builds that need a lot of CPU: fine, but one at a time, and say what's running.
+- **Host makepkg for quick tests** (user, 2026-12-04): building a PKGBUILD with the host's
+  `makepkg` to see whether it works is OK. There's no sudo, so no `makepkg -s`/`-i` and no
+  `pacman -S`/`-U` on the host (makedepends must already be installed, or use a container).
+  Packages built on the host (CachyOS: x86-64-v3 flags and libraries) are never published or
+  copied into `out/` or the releases: published packages come from container/CI builds only.
+- **A VM is OK too** (user, 2026-12-04), e.g. an Arch Linux VM (QEMU, Arch's cloud/basic image)
+  for the desktop milestone: a real desktop session with PipeWire, zynthian in a window, the
+  factory snapshots. Give it its own directory (under `cache/` or `/mnt/ssd860/qemu/arch-builds-*`)
+  and its own host ports. Don't touch other VMs: port 2222 is the user's, 2240
+  (`/mnt/ssd860/qemu/nura-builds-builder`) is nura-builds' builder VM used by other sessions, 2242
+  (nura-builds-compare-qt) belongs to another session. Power your VM off when done.
 
 ## Rules
 
