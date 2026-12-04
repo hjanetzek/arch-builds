@@ -4,20 +4,27 @@
 # 19 of them enabled by default in zynthian (zynthian-sys recipe install_fluidplug.sh). zynthian's
 # fork contains the SoundFonts (sf2/, about 300 MB), so nothing is downloaded at build time.
 # FluidGM has no SoundFont in the fork and is left out.
+# Licences (docs/licences.md): the plugin code is LGPL-2.0-or-later (falkTX's headers: "GNU Library
+# General Public License ... version 2 ... or any later"; the TTLs say "LGPL"). The SoundFonts
+# (SOUNDFONTS.txt): Fluid R3 GM (Frank Wen) MIT, AVL Drumkits (Glen MacArthur) CC-BY-SA-3.0 with an
+# exception for produced music, AirFont 320 (Milton Paredes) GPL-2.0-or-later.
 # split package: the main package goes last, after the others have moved their files out of the staging directory
 pkgbase=fluidplug-lv2
 pkgname=('fluidplug-lv2-data' 'fluidplug-lv2')
 _commit=697be3d063da50c05962ade38588b99f97955205
 pkgver=0_git20210207
-pkgrel=1
+pkgrel=2
 pkgdesc="SoundFonts as LV2 instrument plugins (FluidPlug)"
 arch=('x86_64' 'aarch64' 'armv7h')
 url="https://github.com/zynthian/FluidPlug"
-# the SoundFonts come from various sources (zynthian's fork does not state their licences)
-license=('GPL-2.0-or-later AND LicenseRef-soundfonts')
+license=('LGPL-2.0-or-later' 'MIT' 'CC-BY-SA-3.0' 'GPL-2.0-or-later')
 makedepends=('lv2' 'fluidsynth')
-source=("$pkgbase-$_commit.tar.gz::https://github.com/zynthian/FluidPlug/archive/$_commit.tar.gz")
-sha512sums=('377ec35e75bd9ae25223333af4d2a1adba5950f5cdb794873c84934d40cd25445032599c89128bd0375c133f55176477fc2d49528dbf1eab1e82d211211d1fd9')
+source=("$pkgbase-$_commit.tar.gz::https://github.com/zynthian/FluidPlug/archive/$_commit.tar.gz"
+        SOUNDFONTS.txt LICENSE-FluidR3_GM LICENSE-AVL-Drumkits)
+sha512sums=('377ec35e75bd9ae25223333af4d2a1adba5950f5cdb794873c84934d40cd25445032599c89128bd0375c133f55176477fc2d49528dbf1eab1e82d211211d1fd9'
+            'a882fe9f49bc79d815be54d2f715aeb0395534756af5094019e6043747f63b210e452db4af238dff8db1e720aa3f6afc26ee0b792f1bd9b79ba83bca914d0169'
+            '59712e089b8ed72622d0b8378326603bb24e697ddecf4dc877066b39a0be86b1182f23682253115f8b496c117ad78e9f6ea5a14e2a42613afd9173384b3a3700'
+            '65394ced1bda0e76a15ef02bc10397f1ec5589b3447f7eeb0560b3bdb643e920fecf5eae97cbd78c20e49e03415c8a62745a2a0c7611c1c66e94279279525d44')
 
 # Alpine's split model: package() installs everything once (here into $srcdir/staging, in the first
 # package function makepkg runs, inside fakeroot), subpackages move their parts out (amove).
@@ -67,6 +74,7 @@ _stage() {
 package_fluidplug-lv2-data() {
 	_stage
 	pkgdesc="$pkgdesc (SoundFonts)"
+	license=('MIT' 'CC-BY-SA-3.0' 'GPL-2.0-or-later')
 	depends=()
 	local f
 	cd "$srcdir/staging"
@@ -82,10 +90,13 @@ package_fluidplug-lv2-data() {
 		ln -s /usr/lib/lv2/$b/FluidPlug.sf2 \
 			"$pkgdir"/usr/share/zynthian/zynthian-data/soundfonts/sf2/${b%.lv2}.sf2
 	done
+	install -Dm644 "$srcdir"/SOUNDFONTS.txt "$srcdir"/LICENSE-FluidR3_GM "$srcdir"/LICENSE-AVL-Drumkits \
+		-t "$pkgdir"/usr/share/licenses/$pkgname/
 }
 
 package_fluidplug-lv2() {
 	_stage
 	depends=('fluidplug-lv2-data' 'glibc' 'fluidsynth')
+	license=('LGPL-2.0-or-later')
 	cp -a "$srcdir/staging"/. "$pkgdir"/
 }

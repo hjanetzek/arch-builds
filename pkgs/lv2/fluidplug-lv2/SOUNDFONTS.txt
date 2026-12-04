@@ -1,0 +1,31 @@
+The SoundFonts in fluidplug-lv2-data and their licences
+
+zynthian's FluidPlug fork (https://github.com/zynthian/FluidPlug, from
+ninodewit/FluidPlug, from falkTX's FluidPlug, now codeberg.org/falkTX/FluidPlug)
+contains the SoundFonts in sf2/. falkTX's Makefile (MOD's copy:
+https://github.com/mod-audio/FluidPlug) downloads them from
+https://download.linuxaudio.org/musical-instrument-libraries/sf2/. Each file's
+SoundFont INFO chunk names its author and licence:
+
+- Fluid*.sf2 (FluidBass, FluidBrass, FluidChromPerc, FluidDrums,
+  FluidEnsemble, FluidEthnic, FluidGuitars, FluidOrgans, FluidPercussion,
+  FluidPianos, FluidPipes, FluidReeds, FluidSoundFX, FluidStrings,
+  FluidSynthFX, FluidSynthLeads, FluidSynthPads): the Fluid R3 GM SoundFont by
+  Frank Wen, split by instrument family (linuxaudio.org's fluidr3-splitted).
+  MIT: see LICENSE-FluidR3_GM. (The INFO comment "DO NOT REDISTRIBUTE ANY OF
+  THESE SAMPLES" is a leftover from before the MIT release; Debian
+  (fluid-soundfont) and Arch Linux (soundfont-fluid) distribute Fluid R3 under
+  the MIT licence.)
+
+- AVL_Drumkits_Perc.sf2, Black_Pearl_4A.sf2, Black_Pearl_4B.sf2,
+  Black_Pearl_5.sf2, Red_Zeppelin_4.sf2, Red_Zeppelin_5.sf2: AVL Drumkits 1.1
+  by Glen MacArthur (http://www.bandshed.net/avldrumkits/), CC-BY-SA-3.0 with
+  an exception for music made with them: see LICENSE-AVL-Drumkits (the
+  License.pdf in each bundle of the fork).
+
+- AirFont320.sf2: "Airfont 320", a General MIDI SoundFont by Milton Paredes
+  (2005, for Musix GNU+Linux), GPL-2.0-or-later (the README in the bundle and
+  in linuxaudio.org's airfont_a340u archive: "Released under GNU GPL v2"; the
+  SoundFont's comment gives the full notice, "either version 2 of the
+  License, or (at your option) any later version"). The GPL text is in
+  /usr/share/licenses/spdx/GPL-2.0-or-later.txt (Arch's licenses package).
