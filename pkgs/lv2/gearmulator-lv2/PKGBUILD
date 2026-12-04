@@ -26,12 +26,12 @@ _source_3rdparty_portmidi_latest=101dac9455e2718512c94e24cbcae6a6f34b908b
 _source_3rdparty_lunasvg=f8aabfb444bb37f69df7290790f57e4a27730a93
 _source_3rdparty_lunasvg_plutovg=5e4712cf873b0c7829a4a6157763e2ad3ac49164
 pkgver=2.2.27
-pkgrel=1
+pkgrel=2
 pkgdesc="Osirus and OsTIrus Virus emulations (LV2, with GUI; ROMs not included)"
 arch=('aarch64' 'x86_64')
 url="https://github.com/dsp56300/gearmulator"
 license=('GPL-3.0-or-later')
-depends=('glibc' 'libgcc' 'libstdc++' 'alsa-lib' 'freetype2' 'fontconfig')
+depends=('glibc' 'libgcc' 'libstdc++' 'alsa-lib' 'freetype2' 'fontconfig' 'libglvnd')
 makedepends=('alsa-lib'
              'cmake'
              'fontconfig'

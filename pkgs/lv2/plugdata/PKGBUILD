@@ -41,14 +41,14 @@ _libraries_xz=dd4a1b259936880e04669b43e778828b60619860
 # not on GitHub (Bitbucket), so not found by gh-submodule-sources.py
 _libraries_fuzzysearchdatabase=23122d1ff60d936fd766361a30210c954e0c5449
 pkgver=0.9.4_git20261103
-pkgrel=1
+pkgrel=2
 pkgdesc="Pure Data with a modern GUI (standalone and LV2)"
 arch=('aarch64' 'x86_64')
 url="https://github.com/plugdata-team/plugdata"
 license=('GPL-3.0-or-later')
 # !lto: as nura-builds (CMake's IPO switched off below) and Arch Linux ARM's makepkg.conf
 options=('!lto')
-depends=('glibc' 'libgcc' 'libstdc++' 'alsa-lib' 'freetype2' 'fontconfig' 'curl')
+depends=('glibc' 'libgcc' 'libstdc++' 'libatomic' 'alsa-lib' 'freetype2' 'fontconfig' 'curl' 'libx11' 'libglvnd')
 optdepends=('jack: the standalone program with JACK (JUCE loads libjack at run time)')
 makedepends=('alsa-lib'
              'cmake'
