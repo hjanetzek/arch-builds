@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=zynthian (Qt)
+GenericName=Synthesizer
+Comment=zynthian synthesizer platform with its Qt UI, whatever its configuration says
+Exec=zynthian-desktop-qt
+Icon=zynthian
+Terminal=false
+Categories=AudioVideo;Audio;Midi;Music;
+Keywords=synthesizer;sampler;LV2;MIDI;JACK;Qt;

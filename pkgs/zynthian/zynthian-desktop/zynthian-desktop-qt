@@ -1,0 +1,4 @@
+#!/bin/sh
+# zynthian-desktop-qt: zynthian's Qt UI in a window of the desktop session, whatever zynthian's
+# configuration says (ZYNTHIAN_UI): zynthian-desktop --ui qt. The menu entry "zynthian (Qt)".
+exec /usr/bin/zynthian-desktop --ui qt "$@"

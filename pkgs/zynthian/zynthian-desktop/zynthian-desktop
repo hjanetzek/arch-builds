@@ -8,14 +8,35 @@
 # and a rescan of zynthian's engine list when LV2 plugins were installed or removed (zynthian only
 # enables new plugins through that rescan).
 #
+# Usage: zynthian-desktop [--ui qt|tk]
+#   (no option)  the UI zynthian's configuration and the environment choose (ZYNTHIAN_UI; default
+#                qt): the menu entry "zynthian"
+#   --ui qt      the Qt UI whatever the configuration says (zynthian-desktop-qt, the menu entry
+#                "zynthian (Qt)"), in a window with the desktop's decorations and scaling (no
+#                ZYNTHIAN_FULLSCREEN); the Tk UI if this zynthian-ui has no Qt UI
+#   --ui tk      the Tk UI whatever the configuration says
+#
 # Environment (all optional): ZYNTHIAN_UI (qt or tk; default qt), PIPEWIRE_LATENCY (default
 # 256/48000, or PipeWire's forced or minimum quantum when set or larger), ZYNTHIAN_LOG_LEVEL,
-# ZYNTHIAN_FULLSCREEN=1, ZYNTHIAN_QT_WINDOW_SIZE=WxH; see /usr/share/zynthian/zynthian-ui/
-# desktop/zynthian_desktop.sh.
+# ZYNTHIAN_FULLSCREEN=1, ZYNTHIAN_QT_WINDOW_SIZE=WxH, ZYNTHIAN_QT_THEME (else
+# /etc/default/zynthian's, else the one chosen in zynthian's Admin menu), QT_QPA_PLATFORM
+# (default with --ui qt: wayland in a Wayland session, else xcb); see
+# /usr/share/zynthian/zynthian-ui/desktop/zynthian_desktop.sh.
 set -u
+
+force_ui=
+case ${1:-} in
+--ui=*) force_ui=${1#--ui=}; shift ;;
+--ui) force_ui=${2:-?}; shift 2 || shift ;;
+esac
+case $force_ui in
+"" | qt | tk) ;;
+*) echo "usage: zynthian-desktop [--ui qt|tk]" >&2; exit 2 ;;
+esac
 
 export ZYNTHIAN_DIR=${ZYNTHIAN_DIR:-/usr/share/zynthian}
 export ZYNTHIAN_UI=${ZYNTHIAN_UI:-qt}
+uidir=$ZYNTHIAN_DIR/zynthian-ui
 # PipeWire's JACK: the period zynthian's engines are tuned for (ZynthianOS runs jackd with 256), or
 # what PipeWire will actually run: its forced quantum if one is set, else at least its minimum
 # (1024 in a VM: PipeWire's rule for cpu.vm.name). It must be what the graph runs at: zynthian
@@ -48,6 +69,38 @@ say() {
 	command -v notify-send >/dev/null && [ ! -t 2 ] && notify-send -a zynthian zynthian "$*" 2>/dev/null
 	return 0
 }
+
+# --ui: the Qt UI (or the Tk UI) whatever zynthian's configuration says. zynthian-ui's launcher
+# sources the user's config files (zynthian_envars.sh, zynthian_custom_config.sh) in each UI start's
+# subshell, after the environment, so a ZYNTHIAN_UI=tk there would win over ours; force-ui.bash
+# (through BASH_ENV, read by the launcher's bash only) sets ZYNTHIAN_UI again when its start_ui
+# runs, i.e. after the config files. As nura-builds' kiosk session (zynthian-session.sh) for the
+# Qt UI: the Tk UI when this zynthian-ui has no zynthian_qt_main.py, the session's theme
+# (/etc/default/zynthian) if there is one, Qt's Wayland platform in a Wayland session (else X11);
+# unlike the kiosk a window: no ZYNTHIAN_FULLSCREEN, the desktop's decorations and scaling.
+if [ -n "$force_ui" ]; then
+	if [ "$force_ui" = qt ] && [ ! -f "$uidir/zynthian_qt_main.py" ]; then
+		say "this zynthian-ui has no Qt UI: starting the Tk UI"
+		force_ui=tk
+	fi
+	grep -q '^start_ui()' "$uidir/desktop/zynthian_desktop.sh" 2>/dev/null ||
+		say "zynthian_desktop.sh has no start_ui any more: --ui $force_ui may not win over the configuration"
+	export ZYNTHIAN_UI=$force_ui ZYNTHIAN_DESKTOP_FORCE_UI=$force_ui
+	unset ZYNTHIAN_FULLSCREEN QT_WAYLAND_DISABLE_WINDOWDECORATION
+	if [ "$force_ui" = qt ]; then
+		if [ -z "${ZYNTHIAN_QT_THEME:-}" ] && [ -f /etc/default/zynthian ]; then
+			ZYNTHIAN_QT_THEME=$(unset ZYNTHIAN_QT_THEME; . /etc/default/zynthian >/dev/null 2>&1; printf %s "${ZYNTHIAN_QT_THEME:-}")
+		fi
+		[ -z "${ZYNTHIAN_QT_THEME:-}" ] || export ZYNTHIAN_QT_THEME
+		if [ -z "${QT_QPA_PLATFORM:-}" ]; then
+			if [ -n "${WAYLAND_DISPLAY:-}" ]; then
+				export QT_QPA_PLATFORM=wayland
+			else
+				export QT_QPA_PLATFORM=xcb
+			fi
+		fi
+	fi
+fi
 
 # One zynthian per user: a second one (the menu entry clicked again, or a desktop's session restore
 # plus the menu) would wait 40 s in zynthian-ui's launcher and then fail on zynthian's ports
@@ -82,4 +135,6 @@ elif [ ! -f "$cfg/engine_config.json" ]; then
 	mkdir -p "$cfg" && echo "$now" >"$stamp"
 fi
 
+# (BASH_ENV only for zynthian-ui's launcher, not for the rescan above; force-ui.bash removes it)
+[ -z "$force_ui" ] || export BASH_ENV=/usr/lib/zynthian-desktop/force-ui.bash
 exec /usr/bin/zynthian "$@"

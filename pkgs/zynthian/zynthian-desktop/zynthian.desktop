@@ -2,7 +2,7 @@
 Type=Application
 Name=zynthian
 GenericName=Synthesizer
-Comment=zynthian synthesizer platform: chains of synths, effects and MIDI tools
+Comment=zynthian synthesizer platform: chains of synths, effects and MIDI tools (the UI its configuration chooses, Qt by default)
 Exec=zynthian-desktop
 Icon=zynthian
 Terminal=false

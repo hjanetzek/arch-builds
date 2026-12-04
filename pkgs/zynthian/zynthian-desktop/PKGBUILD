@@ -1,7 +1,8 @@
 # Maintainer: arch-builds <https://github.com/hjanetzek/arch-builds>
 # zynthian on an Arch desktop, as a normal user: a launcher (zynthian-desktop, around zynthian-ui's
 # /usr/bin/zynthian: the Qt UI, a JACK check, PipeWire's period, the engine rescan after plugin
-# changes), a menu entry, and the engines and LV2 plugins zynthian's factory snapshots (the
+# changes), the menu entries "zynthian" (the UI zynthian's configuration chooses, Qt by default)
+# and "zynthian (Qt)" (zynthian-desktop-qt: the Qt UI whatever the configuration says), and the engines and LV2 plugins zynthian's factory snapshots (the
 # default performances) use, plus the engines zynthian enables by default. docs/desktop.md has the
 # steps from a fresh Arch desktop. arch-builds' own; nura-builds' kiosk session
 # (postmarketos-ui-zynthian) is the model for the launcher's additions.
@@ -10,7 +11,7 @@
 # the package (x86_64), the same names for arch-builds' Arch Linux ARM builds.
 pkgname=zynthian-desktop
 pkgver=1
-pkgrel=4
+pkgrel=5
 pkgdesc="zynthian synthesizer platform on a desktop: launcher, menu entry, the factory snapshots' engines and plugins"
 arch=('any')
 url="https://github.com/hjanetzek/arch-builds"
@@ -38,15 +39,22 @@ optdepends=('pipewire-jack: JACK through PipeWire (else jack2 with a running jac
             'libnotify: messages when started from the menu')
 install=zynthian-desktop.install
 source=("zynthian-desktop"
+        "zynthian-desktop-qt"
+        "force-ui.bash"
         "zynthian.desktop"
+        "zynthian-qt.desktop"
         "zynthian.png")
-sha512sums=('cf4447f2c241ea7edac8afb362e75e4417b894e55fa2b6ad2d162b69be6a6dc7e2ce4f70f503660944cae53b80b149779613e5c0e991f54c02e0389c084c1f9f'
-            '386e2835644b013827790d1508a319bd55f2de9108bb20b1f58a116ccf339ed752924fcd41b2fe686f4bb6afc320b00f3a9c7322a535e75d4c430341c36108eb'
+sha512sums=('506348d11f31f5b7ebcf7bfa4d36444410db66c94dfb5b9dd7c9e320f492701be5c0bfd585d3210f69afd78dce3ae4c74fc381cad9bee59a376c0588f0b619f6'
+            'f08c9604b3f2d3aa387a1cf902dcce97544ea1151b6c489716a67c7fe2fdc6ee7507377e5659ec54b689c326bfe8c7e213363f06c6872b13ab14620b5009f792'
+            '14b59959846556102c3562e0d937f8f61d958adb0e8cde0a5ad8e9be42008c15c66b5203e96bd0d33fb2b0148c4122c2b34bf06dad351063074ea758a8434309'
+            'dbb74bb26cd3f1b9573430f9a9a2af7c1a0696923d80358b95fbe1e1ef5d31a56a4913778b98fa016dd9af0a82a6368092791a53a879aa8fcace98a23cfca69a'
+            '0c6756ade4c2a4599e7ccf2d5a1a96068120f6b2800921cdb14dac063d5d9f6c2780851a8319cee88ed0cd9359986ed3441e79d48e2c805135eea691ea625750'
             '0cac31bc4f581b79a57d5594682718ac87c2b283e93d6923893feae02df0b1946e38afc9449198d47874e5903c88569301edb13d46abacec90dbdd99ddf85d8c')
 
 package() {
-	install -Dm755 zynthian-desktop -t "$pkgdir"/usr/bin/
-	install -Dm644 zynthian.desktop -t "$pkgdir"/usr/share/applications/
+	install -Dm755 zynthian-desktop zynthian-desktop-qt -t "$pkgdir"/usr/bin/
+	install -Dm644 force-ui.bash -t "$pkgdir"/usr/lib/zynthian-desktop/
+	install -Dm644 zynthian.desktop zynthian-qt.desktop -t "$pkgdir"/usr/share/applications/
 	# The menu icon: zynthian-ui's logo (white on transparent, invisible on light themes; the
 	# black variants vanish on dark ones) on a tile in zynthian's UI colours. Made once with
 	# Pillow from /usr/share/zynthian/zynthian-ui/icons/zynthian_logo.png (docs/desktop.md,
