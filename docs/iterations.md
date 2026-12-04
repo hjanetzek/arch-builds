@@ -361,7 +361,22 @@ taking effect).
 The other "convert" rows of `docs/arch-differences.md` (zynthian's 313 enabled plugins), the Pd
 externals and `zynthian-puredata`, `zynthian-lv2-plugins` (meta package), in sets.
 
-**Status:** to do.
+**Status:** in progress (2026-12-04).
+- Batch 1 (CI run 47230423930): 14 LV2 recipes without JUCE (abgate, invada, mod-pitchshifter,
+  regrader, triceratops, mimid, miniopl3, foo-yc20, granulator, gula-plugins, ams, zynmi,
+  amyx-bazzline, lv2-examples) and the Pure Data set (13 externals, zynthian-puredata; Pure Data is
+  Arch's pd): 25 of 28 built on x86_64, 24 of 28 on aarch64; lv2-examples (arch-meson's
+  auto-features), pd-tb-peakcomp (a GNU grep pattern) and therefore zynthian-puredata failed, fixed
+  in 3928a11; mod-pitchshifter-lv2 is x86_64 only (ALARM lacks armadillo).
+- Batch 2 (CI run 47230866621, still building when this was written): 17 JUCE and data-heavy
+  recipes (byod, six CHOW plugins, cloudreverb, ripplerx, monique, roboverb, vaporizer2 + data,
+  surge-xt + data, dusk-audio, dusk-audio-juce, fluidplug + data, jv880); musl compatibility
+  removed by a script, vaporizer2 without libbsd.
+- For Arch Linux ARM: rt-tests (Arch's PKGBUILD), avldrums.lv2, geonkick-lv2 (51ed5a2), which
+  ALARM lacks (docs/arch-differences.md); zynthian-desktop r2 depends on zynthian-puredata.
+- Left: gearmulator, plugdata (not in zynthian's config), the zynthian-lv2-plugins meta package
+  (needs the ALARM gaps first: armadillo), the namcap review of batch 2's runtime depends, and the
+  results of the queued build run (47234433216, the fixes and the aarch64 packages).
 
 ## 11. armv7h (at the end)
 
@@ -369,3 +384,11 @@ Iteration 4's notes: the arm64 runners run AArch32 natively, ALARM's armv7h make
 -m` inside the container. A set with nura-builds' armv7 list and CFLAGS.
 
 **Status:** to do (after phase 2 and 3, PLAN.md).
+
+## Next: a real desktop in a VM
+
+The user allowed (2026-12-04) host makepkg for quick tests and a VM: an Arch Linux VM with a
+PipeWire desktop session would test what the containers can't (docs/desktop.md's checklist: the
+menu entry, a Wayland/X11 window, an ALSA sink found by zynthian's autoconnect, real-time limits).
+AGENTS.md has the conventions agreed with zynthian-ui's qt6-port session (base image in
+/mnt/ssd860/qemu/arch-base/, overlays, vm.env, ports 2600+).
