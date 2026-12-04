@@ -12,6 +12,8 @@ Read [docs/PLAN.md](docs/PLAN.md) (why, what, decisions) and [docs/iterations.md
   checking a PKGBUILD. Builds run in containers (skill `arch-container-build`).
 - **docker** works without sudo (the user is in the `docker` group); **no sudo** otherwise. qemu-user
   binfmt for aarch64 and arm is registered, so ALARM containers run under emulation (slow).
+- **Missing dev tools on the host** (user, 2026-12-04): stop and ask the user to install them (name
+  the Arch package and why); no workarounds or substitutes. There's no sudo for agents.
 - **Other containers on this machine are not yours** (e.g. `personal-agent-*`): only create, stop
   and remove containers and images named `arch-builds*`. Don't prune docker globally.
 - **nura-builds** (`~/bastel/github/nura-builds`, GitHub `hjanetzek/nura-builds`) is the reference:

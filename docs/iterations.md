@@ -408,7 +408,8 @@ externals and `zynthian-puredata`, `zynthian-lv2-plugins` (meta package), in set
   47345508268 (namcap: no licence errors left on either architecture).
 - Open: granulator-lv2 and pd-plaits' wrapper have no licence upstream (`LicenseRef-unknown`, a
   file with the evidence): ask the authors (e7mac; jnonis, a zynthian developer), or keep them out
-  of the published repository (docs/licences.md).
+  of the published repository (docs/licences.md). The user decided (2026-12-04): both stay
+  published until the public announcement of these builds, then revisit.
 
 ## 11. armv7h (at the end)
 

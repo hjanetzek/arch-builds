@@ -54,6 +54,8 @@ Rules followed (Arch's package guidelines, namcap's licence check):
   either accept that for a package zynthian itself ships (ZynthianOS builds it with faust2lv2), or
   keep it out of the published repository (remove it from `sets/` and from
   `zynthian-lv2-plugins`' depends; zynthian's snapshots using it would miss the plugin).
+- **Decision** (user, 2026-12-04): keep it published until the public announcement of these
+  builds, then revisit (ask the author for a licence, or drop it).
 
 ### miniopl3-lv2: GPL-3.0-or-later (as a whole), from ISC, BSL-1.0, GPL-2.0-or-later, LGPL-2.1-or-later, MIT parts
 
@@ -169,6 +171,8 @@ Rules followed (Arch's package guidelines, namcap's licence check):
   likely MIT like the code it wraps. Until then the same choice as granulator-lv2 (keeping it out
   of the published repository would mean dropping it from `zynthian-puredata`'s depends: the
   WeaveZyn patch would miss plts~).
+- **Decision** (user, 2026-12-04): keep it published until the public announcement of these
+  builds, then revisit (ask the author for a licence, or drop it).
 
 ### pd-tb-peakcomp: MIT
 
