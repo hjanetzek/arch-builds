@@ -1,0 +1,14 @@
+pd-plaits (plts~.cpp) - licence of the Pure Data wrapper unknown
+
+https://github.com/jnonis/pd-plaits: the wrapper plts~.cpp says only
+"Copyright (c) 2019 jnonis. All rights reserved." (Xcode's template), the
+repository has no LICENSE file and GitHub detects none.
+
+The Plaits and stmlib code it compiles is Mutable Instruments' (Emilie
+Gillet), MIT: see LICENSE-MutableInstruments next to this file (taken from the
+source files' headers).
+
+Without a licence for the wrapper, the right to redistribute it is not
+established; arch-builds packages it because zynthian's WeaveZyn patch uses
+it. The question has to be put to the author (see docs/licences.md in
+https://github.com/hjanetzek/arch-builds).

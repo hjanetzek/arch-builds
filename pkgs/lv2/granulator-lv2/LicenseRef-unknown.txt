@@ -1,0 +1,17 @@
+Granulator (granulator.dsp) - licence unknown
+
+granulator.dsp, by Mayank Sanganeria (2012), comes from
+https://github.com/e7mac/faust-code. Neither the file nor the repository
+states a licence (no LICENSE file, no "declare license" in the Faust code,
+GitHub detects none). The same file is in GRAME's Faust online compiler
+catalogue (grame-cncm/onlinecompiler, catalog/userEffects), also without a
+licence. MOD's modified version (pjotrompet/Freaked) declares the GPL in its
+TTL, but that statement is a third party's, not the author's.
+
+Without a licence from the author, the right to redistribute this plugin is
+not established. arch-builds packages it because zynthian ships it
+(ZynthianOS builds it with faust2lv2); the question has to be put to the
+author (see docs/licences.md in https://github.com/hjanetzek/arch-builds).
+
+The rest of the binary is Faust's LV2 architecture (architecture/lv2.cpp,
+Albert Graef, LGPL-3.0-or-later) and Boost headers (BSL-1.0).

@@ -7,18 +7,26 @@
 pkgname=granulator-lv2
 _commit=a2316752ce9b59e9fd4a47cfa76c2be49a4ba8c3
 pkgver=1.0_git20121217
-pkgrel=1
+pkgrel=2
 pkgdesc="Granulator granular delay (Faust, LV2)"
 arch=('x86_64' 'aarch64' 'armv7h')
 url="https://github.com/e7mac/faust-code"
-# the repository states no licence
-license=('LicenseRef-unknown')
+# LICENCE UNKNOWN: neither granulator.dsp nor e7mac/faust-code states a licence (no LICENSE, no
+# "declare license", GitHub detects none; also none in GRAME's online compiler catalogue, which has
+# the same file). MOD's modified copy declares "GPL", but that's a third party's statement. So the
+# right to redistribute the DSP part isn't established: LicenseRef-unknown, with a file saying so
+# (LicenseRef-unknown.txt); docs/licences.md has the evidence and the proposal (ask the author, or
+# keep it out of the published repository). The binary also contains Faust's LV2 architecture
+# (lv2.cpp, Albert Graef, LGPL-3.0-or-later) and Boost headers (BSL-1.0).
+license=('LicenseRef-unknown' 'LGPL-3.0-or-later' 'BSL-1.0')
 depends=('glibc' 'libgcc' 'libstdc++')
 # boost-dev: Faust's LV2 architecture includes boost/circular_buffer.hpp; faust-dev: faust2lv2
 # checks for its headers
 makedepends=('boost' 'faust' 'lv2')
-source=("granulator-$_commit.dsp::https://raw.githubusercontent.com/e7mac/faust-code/$_commit/granulator.dsp")
-sha512sums=('cf23c558af079f8d34e300d32b00eb23468cba76641776e10bcafaa1eb12ea81ef8815c731681badfc6301b3b7a0801aa77b5314f68377c38c86c4e63f9a7a28')
+source=("granulator-$_commit.dsp::https://raw.githubusercontent.com/e7mac/faust-code/$_commit/granulator.dsp"
+        LicenseRef-unknown.txt)
+sha512sums=('cf23c558af079f8d34e300d32b00eb23468cba76641776e10bcafaa1eb12ea81ef8815c731681badfc6301b3b7a0801aa77b5314f68377c38c86c4e63f9a7a28'
+            '118131df88f3bc3caf2a1e7f68b1f3fc0886b1149e8c0d66a1b61cbbd6231855776f9b8542e1b037eb45b75a6627e6111429824d6eb7d861a1ef524ba8b1f061')
 
 prepare() {
 	mkdir -p "$srcdir/build"
@@ -36,4 +44,5 @@ package() {
 	cd "$srcdir/build"
 	mkdir -p "$pkgdir"/usr/lib/lv2
 	cp -r granulator.lv2 "$pkgdir"/usr/lib/lv2/
+	install -Dm644 "$srcdir"/LicenseRef-unknown.txt -t "$pkgdir"/usr/share/licenses/$pkgname/
 }

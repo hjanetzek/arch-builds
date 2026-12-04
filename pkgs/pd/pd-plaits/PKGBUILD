@@ -1,20 +1,25 @@
 # Maintainer: arch-builds <https://github.com/hjanetzek/arch-builds>
 # Converted from nura-builds aports/pd/pd-plaits (0_git20190526-r0) by tools/apk2pkg.py.
 # plts~: Mutable Instruments Plaits for Pure Data, used by zynthian's WeaveZyn patch. The Plaits
-# and stmlib code is Mutable Instruments' (MIT); the Pd wrapper states no licence. Built with the
+# and stmlib code is Mutable Instruments' (MIT, the file headers); the Pd wrapper plts~.cpp says
+# only "Copyright 2019 jnonis. All rights reserved." (Xcode's template) and the repository has no
+# licence: LICENCE UNKNOWN for the wrapper (LicenseRef-unknown, a file saying so; docs/licences.md:
+# ask the author, a zynthian developer, to add one). Built with the
 # system m_pd.h instead of the repo's copy. Installed to /usr/lib/pd/extra/plts~.
 pkgname=pd-plaits
 _commit=aad346c64028c987595c9270e010a9fe41b85ff1
 pkgver=0_git20190526
-pkgrel=1
+pkgrel=2
 pkgdesc="Mutable Instruments Plaits for Pure Data (plts~)"
 arch=('x86_64' 'aarch64' 'armv7h')
 url="https://github.com/jnonis/pd-plaits"
-license=('MIT AND LicenseRef-unknown')
+license=('MIT' 'LicenseRef-unknown')
 depends=('pd' 'glibc' 'libgcc' 'libstdc++')
 makedepends=('pd')
-source=("$pkgname-$_commit.tar.gz::https://github.com/jnonis/$pkgname/archive/$_commit.tar.gz")
-sha512sums=('d2babe23e9e3021e91d45305fa371e19ea596f05809f5a3ab684e9eaae731e5ce2a7cf187750622f3e2dbfa24af671acfa18856f71ddb15b4ccfdcf5fb7fe0d9')
+source=("$pkgname-$_commit.tar.gz::https://github.com/jnonis/$pkgname/archive/$_commit.tar.gz"
+        LicenseRef-unknown.txt)
+sha512sums=('d2babe23e9e3021e91d45305fa371e19ea596f05809f5a3ab684e9eaae731e5ce2a7cf187750622f3e2dbfa24af671acfa18856f71ddb15b4ccfdcf5fb7fe0d9'
+            'a2d149dd4b1f97c4e5ad8af7027a85a3410673eb8b797e3b1896164d86404439930fb95f97a3f7ce5adc53d51d050d782c736397fb20bdb88681b3a0bbbe0001')
 
 prepare() {
 	cd "$srcdir/$pkgname-$_commit"
@@ -29,4 +34,9 @@ build() {
 package() {
 	cd "$srcdir/$pkgname-$_commit"
 	make install PDINCLUDEDIR=/usr/include/pd DESTDIR="$pkgdir" pkglibdir=/usr/lib/pd/extra
+	local l="$pkgdir"/usr/share/licenses/$pkgname
+	install -Dm644 "$srcdir"/LicenseRef-unknown.txt -t "$l"/
+	# Mutable Instruments' MIT notice, from a source file's header (no LICENSE file in the repository)
+	sed -n '1,/creativecommons/p' plaits/dsp/voice.cc | sed -E 's#^// ?##' > "$l"/LICENSE-MutableInstruments
+	grep -q 'Permission is hereby granted' "$l"/LICENSE-MutableInstruments
 }
