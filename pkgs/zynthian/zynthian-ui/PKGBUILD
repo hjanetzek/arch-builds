@@ -7,8 +7,11 @@
 # Sources: nura-builds builds it from a checkout of hjanetzek/zynthian-ui (branch main,
 # targets/zynthian.sh, pmbootstrap --src) and puts the bundled Python packages into pmbootstrap's
 # distfiles cache first (aports/zynthian/seed-distfiles.sh: --src skips $source). Here the branch's
-# commit as a tarball (_commit, update pkgver's date with it), the Python packages as ordinary
-# sources.
+# commit as a tarball (_commit and pkgver's date: .github/workflows/track.yml follows the branch,
+# tools/track-branches.sh), the Python packages as ordinary sources.
+#
+# zynthian-ui-testing (the branch testing) is generated from this file by
+# tools/zynthian-ui-testing.sh: run it after changing this file.
 #
 # Python packages that Arch doesn't package are bundled in /usr/share/zynthian/python (namcap: an
 # ELF file, pyliblo3's module, outside /usr/lib; kept where zynthian's launcher looks)
@@ -20,7 +23,7 @@ pkgname=zynthian-ui
 _commit=ebad56eb5225068b3f8e51221456137910ca7988
 _pyliblo3_commit=029b83a03b4f24d905f818591903411753901273
 pkgver=2610_git20261203
-pkgrel=1
+pkgrel=2
 pkgdesc="zynthian synthesizer platform: user interface and engine manager"
 arch=('x86_64' 'aarch64' 'armv7h')
 url="https://github.com/hjanetzek/zynthian-ui"
@@ -66,7 +69,9 @@ _pysdists="
 	"
 # the sdists are unpacked by build(), the wheels installed as they are
 noextract=($_pywheels $_pysdists)
-source=("$pkgname-$_commit.tar.gz::https://github.com/hjanetzek/zynthian-ui/archive/$_commit.tar.gz"
+# (the tarball's directory: zynthian-ui-<commit>, also in zynthian-ui-testing)
+_src=zynthian-ui-$_commit
+source=("$_src.tar.gz::https://github.com/hjanetzek/zynthian-ui/archive/$_commit.tar.gz"
         "https://files.pythonhosted.org/packages/54/dd/ba4f56992e958a2b6a4a0603a7bf69f5de275538eee4041e77e1f9882719/jack_client-0.5.7-py3-none-any.whl"
         "https://files.pythonhosted.org/packages/b1/d1/5e338af9ca6ed0786cd5bb03f6d60de1c325728c1189014f3b59aae7403c/soundfile-0.14.0-py2.py3-none-any.whl"
         "https://files.pythonhosted.org/packages/1b/4b/762472e90fc105a0897964f719d40728e6830c91a0f80e1fe90463b05c45/alsa_midi-1.0.4-py3-none-any.whl"
@@ -96,7 +101,7 @@ sha512sums=('9a6d8f985759a8f4f01a8794c404d56772c0a3f5420f48c6bbd3ea3e3574b702d64
             '89a5586f2eac5155877954c05febbb6ef7304dc8dd0b38b813cceac0dbd82a0779b1e6c869381dce95db63ca5945acd222508de1c8ee0fef2ba2babe83eab5cb')
 
 prepare() {
-	cd "$srcdir/$pkgname-$_commit"
+	cd "$srcdir/$_src"
 	# The zynlibs build with -Werror, and Arch's -D_FORTIFY_SOURCE=3 turns unchecked fread()
 	# results into warnings (warn_unused_result, zynsmf, zynseq); Alpine's flags didn't
 	sed -i -e '/^add_definitions(-Werror)$/d' -e 's/PRIVATE -Werror)/PRIVATE)/' \
@@ -104,7 +109,7 @@ prepare() {
 }
 
 build() {
-	cd "$srcdir/$pkgname-$_commit"
+	cd "$srcdir/$_src"
 	# Native libraries, without RPATH: they go to /usr/lib/zynthian and only use system libraries
 	local lib
 	for lib in zynsmf zynseq zynaudioplayer zynmixer zynclippy zynaudio2midi; do
@@ -130,8 +135,16 @@ build() {
 }
 
 package() {
-	cd "$srcdir/$pkgname-$_commit"
+	cd "$srcdir/$_src"
 	PREFIX=/usr ./desktop/install.sh ui "$pkgdir"
+	# /usr/bin/zynthian starts the Tk UI unless ZYNTHIAN_UI=qt (zynthian_desktop.sh's start_ui), so
+	# "zynthian" in a terminal or KRunner's "Run zynthian" got the Tk UI while the menu entry
+	# (zynthian-desktop) gets the Qt UI. This tree is the Qt port: Qt by default, as nura-builds'
+	# kiosk session; ZYNTHIAN_UI=tk (the environment or zynthian's config) still chooses Tk
+	if [ -f "$pkgdir"/usr/share/zynthian/zynthian-ui/zynthian_qt_main.py ]; then
+		sed -i '2i export ZYNTHIAN_UI="${ZYNTHIAN_UI:-qt}"' "$pkgdir"/usr/bin/zynthian
+		grep -q '^export ZYNTHIAN_UI=' "$pkgdir"/usr/bin/zynthian
+	fi
 
 	local f pydir="$pkgdir"/usr/share/zynthian/python wheels=()
 	for f in $_pywheels; do
