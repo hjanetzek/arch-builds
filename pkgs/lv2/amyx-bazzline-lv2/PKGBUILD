@@ -15,7 +15,7 @@ _commit=f357abb4cc66dce461bb162fae7d9dfdf98cde75
 # the amyx submodule's commit at _commit
 _amyx=b644b466759f73d4fe0c76443b1015e164e12f9f
 pkgver=0.3_git20261203
-pkgrel=1
+pkgrel=2
 pkgdesc="AMYX Bazz Voice: an LXRXXL-BAZZLINE bass voice (amyx plugin) as an LV2 instrument"
 arch=('x86_64' 'aarch64' 'armv7h')
 url="https://github.com/hjanetzek/amyx-bazzline"
@@ -58,4 +58,8 @@ package() {
 	cd "$srcdir/amyx-bazzline-$_commit"
 	DESTDIR="$pkgdir" cmake --install build
 	install -Dm644 LICENSE "$pkgdir"/usr/share/licenses/$pkgname/LICENSE
+	# the LXR02 Open-Source licence (LicenseRef-LXR02-Open) and LXRXXL-BAZZLINE's licence
+	install -Dm644 third_party/bazzline/third_party/lxr02open/LICENSE \
+		"$pkgdir"/usr/share/licenses/$pkgname/LicenseRef-LXR02-Open
+	install -Dm644 third_party/bazzline/LICENSE "$pkgdir"/usr/share/licenses/$pkgname/LICENSE-bazzline
 }

@@ -16,7 +16,7 @@ _modules_clap_juce_extensions=cf93cac7ca6a1c0c548c2bda85d49e9bfdb979e1
 _modules_clap_juce_extensions_clap_libs_clap=af1e05ce6487151c6b36003fdb47566dbb50194e
 _modules_clap_juce_extensions_clap_libs_clap_helpers=f0b6802305ef628c18a597878e304f9f72aaac99
 pkgver=1.2.0
-pkgrel=1
+pkgrel=2
 pkgdesc="ChowKick kick drum synthesizer (LV2)"
 arch=('aarch64' 'x86_64')
 url="https://github.com/Chowdhury-DSP/ChowKick"
@@ -103,4 +103,5 @@ package() {
 	for d in $(find build -type d -path '*/LV2/*.lv2' -prune); do
 		cp -r "$d" "$pkgdir"/usr/lib/lv2/
 	done
+	install -Dm644 LICENSE -t "$pkgdir"/usr/share/licenses/$pkgname/
 }

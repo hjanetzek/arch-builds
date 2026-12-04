@@ -12,7 +12,7 @@ _modules_rtneural=e0a9256a67a466255ffb51a1e041e11fb1098a05
 _modules_rtneural_modules_xsimd=aaba949c4b57d234fa2356fcf13368a74cac99ec
 _modules_juce=f00a420bc348d79c4688b33b2b905b8ca0f25a3a
 pkgver=1.4.0
-pkgrel=1
+pkgrel=2
 pkgdesc="ChowCentaur Klon Centaur overdrive emulation (LV2)"
 arch=('aarch64' 'x86_64')
 url="https://github.com/jatinchowdhury18/KlonCentaur"
@@ -97,4 +97,5 @@ package() {
 	for d in $(find build -type d -path '*/LV2/*.lv2' -prune); do
 		cp -r "$d" "$pkgdir"/usr/lib/lv2/
 	done
+	install -Dm644 LICENSE -t "$pkgdir"/usr/share/licenses/$pkgname/
 }
