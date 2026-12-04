@@ -5,7 +5,7 @@
 # factory snapshot in the running zynthian, play notes on each chain and measure zynthian's main
 # output. Reports per snapshot: OK, or missing engines/plugins, missing presets, silent chains.
 #
-#   tools/test-snapshots.sh [ARCH] [--local] [--content] [--only TEXT]
+#   tools/test-snapshots.sh [ARCH] [--local] [--content] [--only TEXT] [--ui PACKAGE]
 #
 #   ARCH       x86_64 (default) or aarch64 (Arch Linux ARM: natively on arm64, else under qemu)
 #   --local    also out/<arch>/ as a repository before the published one (packages not published yet)
@@ -14,6 +14,9 @@
 #              cache/content/ for the next run
 #   --only     only snapshots whose name contains TEXT (e.g. 003)
 #   --packages what to install instead of zynthian-desktop (e.g. while it isn't published yet)
+#   --ui       the zynthian-ui package: zynthian-ui (default, the branch main) or
+#              zynthian-ui-testing (the branch testing; provides zynthian-ui), installed with
+#              the packages
 #   --xvfb     zynthian in an X11 window (Xvfb, Qt's xcb platform) instead of offscreen; a
 #              screenshot after each snapshot (screenshots/*.png)
 #   --pipewire PipeWire with pipewire-jack and WirePlumber (a null sink as the output, in a D-Bus
@@ -29,13 +32,14 @@
 set -euo pipefail
 . "$(dirname "$0")/lib.sh"
 
-arch=x86_64 local= content= only= packages=zynthian-desktop pipewire= xvfb=
+arch=x86_64 local= content= only= packages=zynthian-desktop pipewire= xvfb= ui=zynthian-ui
 while (($#)); do
 	case $1 in
 	--local) local=1 ;;
 	--content) content=1 ;;
 	--only) only=$2; shift ;;
 	--packages) packages=$2; shift ;;
+	--ui) ui=$2; shift ;;
 	--pipewire) pipewire=1 ;;
 	--xvfb) xvfb=1 ;;
 	-h|--help) sed -n '2,/^set /{/^set /d;s/^# \{0,1\}//;p}' "$0"; exit 0 ;;
@@ -46,7 +50,12 @@ while (($#)); do
 done
 
 ensure_image "$arch"
-out=$ROOT/cache/logs/snapshot-test-$arch${pipewire:+-pipewire}
+case $ui in
+zynthian-ui) uisuffix= ;;
+zynthian-ui-*) uisuffix=-${ui#zynthian-ui-}; packages="$ui $packages" ;;
+*) die "--ui: zynthian-ui or zynthian-ui-<variant>" ;;
+esac
+out=$ROOT/cache/logs/snapshot-test-$arch${pipewire:+-pipewire}$uisuffix
 rm -rf "$out"
 mkdir -p "$out" "$ROOT/out/$arch" "$ROOT/cache/pkg/$arch" "$ROOT/cache/content"
 mounts=(-v "$ROOT/keys:/keys:ro" -v "$ROOT/tools/snapshot-test:/snapshot-test:ro" -v "$out:/out"
@@ -175,6 +184,6 @@ status=$?
 set -e
 echo ">> $(( (SECONDS - start) / 60 )) min; results in $out" >&2
 if [[ -n ${GITHUB_STEP_SUMMARY:-} && -f $out/summary.md ]]; then
-	{ echo "### factory snapshots, $arch${content:+ (with content packs)}${pipewire:+ (PipeWire)}"; echo; cat "$out/summary.md"; echo; } >>"$GITHUB_STEP_SUMMARY"
+	{ echo "### factory snapshots, $arch, $ui${content:+ (with content packs)}${pipewire:+ (PipeWire)}"; echo; cat "$out/summary.md"; echo; } >>"$GITHUB_STEP_SUMMARY"
 fi
 exit $status
