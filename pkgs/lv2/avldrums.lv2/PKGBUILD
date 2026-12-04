@@ -3,13 +3,16 @@
 # avldrums.lv2 (nura-builds splits the SoundFonts into -data), for Arch Linux ARM, which lacks it;
 # on x86_64 Arch's package (with the OpenGL GUI) is used. x42 AVL Drumkits (zynthian enables its
 # five kits), without the GUI and the x86 flags.
+# Licence: the plugin GPL-2.0-or-later (COPYING), the drum samples (sf2/) CC-BY-SA-3.0 with an
+# exception for produced music (sf2/README; Debian's copyright file: CC-BY-SA-3.0). Up to r1 this
+# said CC-BY-SA-4.0. The README is installed: its attribution clause asks to keep it.
 pkgname=avldrums.lv2
 pkgver=0.7.6
-pkgrel=1
+pkgrel=2
 pkgdesc="x42 AVL Drumkits LV2 plugin (no GUI)"
 arch=('aarch64' 'armv7h')
 url="https://x42-plugins.com/x42/x42-avldrums"
-license=('GPL-2.0-or-later AND CC-BY-SA-4.0')
+license=('GPL-2.0-or-later' 'CC-BY-SA-3.0')
 depends=('glibc')
 makedepends=('lv2' 'glib2')
 source=("$pkgname-$pkgver.tar.gz::https://github.com/x42/avldrums.lv2/archive/v$pkgver.tar.gz")
@@ -28,4 +31,5 @@ build() {
 package() {
 	cd "$srcdir/avldrums.lv2-$pkgver"
 	_make install DESTDIR="$pkgdir"
+	install -Dm644 sf2/README "$pkgdir"/usr/share/licenses/$pkgname/README-AVL-Drumkits
 }
