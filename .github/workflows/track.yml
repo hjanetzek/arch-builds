@@ -1,0 +1,63 @@
+# Follow the branches of hjanetzek's forks that zynthian's packages are built from (zynthian-ui
+# main and testing, zyncoder, zynthian-webconf, zynthian-packages nura, jalv nura, drivenbymoss-rust
+# main): tools/track-branches.sh compares each branch's tip (git ls-remote) with the recipe's
+# _commit and, where it moved, updates _commit, pkgver (the commit's date) and the checksum, one
+# commit per recipe. The commits are pushed to main with the GITHUB_TOKEN, which starts no
+# workflow: the build (plan, publish, then the snapshot test) is started here.
+# Every three hours, and by hand: gh workflow run track.yml [-f dry_run=true]
+name: track
+on:
+  schedule:
+    - cron: "23 */3 * * *"
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "only show what moved (no commit, no build)"
+        type: boolean
+        default: false
+permissions: { contents: read }
+concurrency: { group: track, cancel-in-progress: false }
+jobs:
+  track:
+    runs-on: ubuntu-24.04
+    permissions: { contents: write, actions: write }
+    steps:
+      - uses: actions/checkout@v7
+        with: { ref: main }
+      - id: track
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DRY_RUN: ${{ inputs.dry_run }}
+        run: |
+          git config user.name "arch-builds track"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          before=$(git rev-parse HEAD)
+          if [ "$DRY_RUN" = true ]; then
+            tools/track-branches.sh | tee moved.txt
+          else
+            tools/track-branches.sh --commit | tee moved.txt
+          fi
+          {
+            echo "### branches"
+            if [ -s moved.txt ]; then
+              echo "| recipe | from | to | version |"; echo "|---|---|---|---|"
+              while read -r dir old new ver; do
+                echo "| ${dir##*/} | ${old:0:12} | ${new:0:12} | $ver |"
+              done < moved.txt
+            else
+              echo "nothing moved"
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+          n=$(git rev-list --count "$before..HEAD")
+          echo "commits=$n" >> "$GITHUB_OUTPUT"
+          echo "reason=$(awk '{ printf "%s%s", (NR > 1 ? ", " : ""), $1 }' moved.txt | sed 's|pkgs/zynthian/||g')" >> "$GITHUB_OUTPUT"
+      - name: Push and build
+        if: ${{ steps.track.outputs.commits != '0' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REASON: ${{ steps.track.outputs.reason }}
+        run: |
+          git pull --rebase origin main
+          git push origin HEAD:main
+          gh workflow run build.yml --ref main -f packages=plan -f publish=true -f test=true \
+            -f reason="track: $REASON"
