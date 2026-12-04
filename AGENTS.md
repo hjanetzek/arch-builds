@@ -23,12 +23,33 @@ Read [docs/PLAN.md](docs/PLAN.md) (why, what, decisions) and [docs/iterations.md
   `pacman -S`/`-U` on the host (makedepends must already be installed, or use a container).
   Packages built on the host (CachyOS: x86-64-v3 flags and libraries) are never published or
   copied into `out/` or the releases: published packages come from container/CI builds only.
-- **A VM is OK too** (user, 2026-12-04), e.g. an Arch Linux VM (QEMU, Arch's cloud/basic image)
-  for the desktop milestone: a real desktop session with PipeWire, zynthian in a window, the
-  factory snapshots. Give it its own directory (under `cache/` or `/mnt/ssd860/qemu/arch-builds-*`)
-  and its own host ports. Don't touch other VMs: port 2222 is the user's, 2240
-  (`/mnt/ssd860/qemu/nura-builds-builder`) is nura-builds' builder VM used by other sessions, 2242
-  (nura-builds-compare-qt) belongs to another session. Power your VM off when done.
+- **A VM is OK too** (user, 2026-12-04), e.g. an Arch Linux VM for the desktop milestone (a real
+  desktop session with PipeWire, zynthian in a window, the factory snapshots). Conventions agreed
+  with zynthian-ui's qt6-port session, whose base-VM scripts are the model
+  (`~/bastel/github/zynthian-ui/tools/vm_base.sh`, `vm_new.sh`, `vm_common.sh`, `run_qemu.sh`,
+  docs/qemu-testing.md "The base VM"; read-only for us; copy the pattern into a small arch-builds
+  script, `vm_common.sh` may be sourced):
+  - base images in `/mnt/ssd860/qemu/arch-base/arch-base-YYYYMMDD[-N].qcow2` with an
+    `arch-base-current` symlink and our own lock there (`/mnt/ssd860/qemu/base/` and its `.lock`
+    are qt6-port's: never write there, never run their gc/refresh). Base = Arch cloud image +
+    cloud-init (user, SSH key, a PipeWire desktop); refresh = `pacman -Syu`; one create/refresh at
+    a time.
+  - one directory per VM directly under `/mnt/ssd860/qemu/` (e.g. `arch-builds-desktop/`) with
+    `disk.qcow2` (`qemu-img create -f qcow2 -b <the concrete base file, not the symlink> -F qcow2`)
+    and `vm.env` in qt6-port's format (`BASE=`, `SSH_PORT=`, `WEB_PORT=`, `WS_PORT=`), so their
+    port allocator sees ours.
+  - ports: SSH 2600+, others 8800+/9000+ (qt6-port uses 2400-2599, 8200-8399, 8600-8799; fixed
+    VMs below 2400 and 8370-8499). Never touch the fixed VMs: 2222 (the user's), 2240
+    (nura-builds-builder), 2242 (nura-builds-compare-qt), nura-builds-test, the compare pairs,
+    zynthianos-x86. Power your VM off when done (a guest poweroff can hang: wait ~90 s, then kill).
+  - lessons from qt6-port: flatten a fresh base by booting it once as an overlay, then
+    `qemu-img convert` (trims don't shrink a standalone qcow2), `discard=unmap`; OpenGL needs a
+    render node (`/dev/dri/renderD128`, egl-headless when headless): fail clearly, no silent
+    software fallback; user-mode hostfwd reaches the guest's 10.0.2.15, so guest services listen on
+    0.0.0.0 (zynthian's websocket: `ZYNTHIAN_UI_WS_BIND=0.0.0.0`), forwards bind to host 127.0.0.1;
+    firewall off in test VMs; ALSA sequencer queues on the 1 ms system timer for MIDI timing
+    (zynthian-ui `tools/qemu_setup.sh`); remove stale `/dev/shm/jack_db-<uid>` before starting
+    jackd; KVM is essential; check that `qemu-img` exists on the host (no sudo to install it).
 
 ## Rules
 
