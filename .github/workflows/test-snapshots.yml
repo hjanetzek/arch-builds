@@ -26,7 +26,8 @@ on:
         options: [zynthian-ui, zynthian-ui-testing, both]
         default: zynthian-ui
 permissions: { contents: read }
-concurrency: { group: test-snapshots, cancel-in-progress: true }
+# a new run replaces a running one for the same zynthian-ui (a newer build was published)
+concurrency: { group: "test-snapshots-${{ inputs.ui }}", cancel-in-progress: true }
 jobs:
   test:
     strategy:
