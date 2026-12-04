@@ -46,7 +46,13 @@ Reverb, EQ10Q, ArtyFX, synthv1; the others from arch-builds: OB-Xd and the TAL p
 (distrho-ports-lv2), Helm, Dexed, the MOD plugins, SHIRO, SWH, ...). About 1.5 GB installed.
 
 Optional: `zynthian-webconf` (zynthian's web configuration on http://localhost:8080, as a program
-you start: `zynthian-webconf`), `drivenbymoss` (controller drivers for Push, Launchpads, Maschine).
+you start: `zynthian-webconf`), `drivenbymoss` (controller drivers for Push, Launchpads, Maschine),
+`zynthian-lv2-plugins` (all LV2 plugins zynthian enables by default, as ZynthianOS has them: about
+70 packages, the factory snapshots' ones and among others Surge XT, Vaporizer2, the CHOW plugins,
+Monique, JV-880, Odin 2, amSynth; `fluidplug-lv2` and `avldrums.lv2` as its optional SoundFont
+and drum-kit instruments). Packaged separately, in neither: `gearmulator-lv2` (Osirus and
+OsTIrus, with your own Virus ROMs) and `plugdata` (Pure Data with a GUI, standalone and LV2).
+zynthian-desktop rescans zynthian's engine list at its next start after plugins were installed.
 
 ## 4. Real-time scheduling and the content directory
 
