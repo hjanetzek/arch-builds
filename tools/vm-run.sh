@@ -12,7 +12,8 @@ Usage: vm-run.sh -d DIR -p SSH -w WEB -S WS [options]
   -c CPUS    virtual CPUs (default 4)
   -R WxH     the screen (default 1280x800)
   -A AUDIO   none (default: a sound card, its output dropped) or wav (its output into DIR/audio.wav,
-             48 kHz stereo 16 bit: to check what the guest plays; grows by 11 MB a minute)
+             48 kHz stereo 16 bit: to check what the guest plays; grows by 11 MB a minute,
+             rewritten at each start)
   -s ISO     a cloud-init seed (cloud-localds) as a CD-ROM (first boot of a base)
 
 No software rendering fallback: without a render node or egl-headless it stops with an error.'

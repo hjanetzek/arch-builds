@@ -2,8 +2,9 @@
 
 From a fresh Arch Linux desktop (x86_64; Arch Linux ARM aarch64 works the same way) to zynthian
 playing its factory snapshots (the default performances), as a normal user, in a window. What the
-package `zynthian-desktop` sets up, and what it doesn't, is below; tested in containers (see "How
-this was tested"), not yet on a real desktop.
+package `zynthian-desktop` sets up, and what it doesn't, is below; tested in containers and in a
+KDE Plasma session in a virtual machine (see "How this was tested", "Tested in a VM"), not yet on
+a desktop computer with real audio hardware.
 
 Short version: add the repository before `[core]`, `pacman -Syu pipewire-jack zynthian-desktop`,
 `usermod -aG realtime,audio $USER`, log in again, `zynthian-factory-content`, start "zynthian".
@@ -37,6 +38,11 @@ Server = https://github.com/hjanetzek/arch-builds/releases/download/$arch
 ```sh
 sudo pacman -Syu pipewire-jack zynthian-desktop
 ```
+
+On a desktop installed with KDE Plasma (and others that pull in FFmpeg or PortAudio) `jack2` is
+already there: pacman offers it as the first provider of `jack`. pacman then asks
+`pipewire-jack and jack2 are in conflict (jack). Remove jack2? [y/N]`: answer **y** (PipeWire's
+JACK library replaces jack2's; FFmpeg and PortAudio work with either).
 
 `zynthian-desktop` pulls in zynthian (`zynthian-ui`, its data, zynthian's jalv), the engines the
 factory snapshots use (ZynAddSubFX, LinuxSampler, sfizz, FluidSynth with the FluidR3 GM SoundFont)
@@ -72,7 +78,7 @@ allow redistribution). As your user, with
 network:
 
 ```sh
-zynthian-factory-content          # about 3 GB download; -l lists, -n is a dry run
+zynthian-factory-content          # about 2.1 GB download; -l lists, -n is a dry run
 ```
 
 It installs what ZynthianOS' image comes with into `/var/lib/zynthian/zynthian-data` (the packs
@@ -88,10 +94,14 @@ From the application menu ("zynthian"), or in a terminal (to see its log):
 zynthian-desktop
 ```
 
-The first start scans the LV2 plugins (some seconds). zynthian opens a 1024x600 window (the Qt
-UI); `ZYNTHIAN_FULLSCREEN=1 zynthian-desktop` uses the whole screen. It runs until you power it
-off from its menu or close the launcher (Ctrl-C in the terminal: zynthian saves its state and
-stops its engines).
+The first start scans the LV2 plugins (some seconds). zynthian opens a 960x600 window (the Qt
+UI; it can be resized and maximised, the UI scales); `ZYNTHIAN_QT_WINDOW_SIZE=1280x800
+zynthian-desktop` starts it at another size, `ZYNTHIAN_FULLSCREEN=1 zynthian-desktop` uses the
+whole screen. Started from the menu, zynthian's log goes to the journal:
+`journalctl --user -t zynthian-desktop`. It runs until you power it off from its menu, close its
+window, or stop the launcher (Ctrl-C in the terminal); its engines stop with it. Started again
+while it runs, it only says "zynthian is already running". Desktops that restore the last session
+(KDE Plasma by default) start zynthian again at the next login if it was running at logout.
 
 To play a factory snapshot: zynthian's main menu → Snapshots → "000" → e.g. "003-FluidR3 GM"
 (General MIDI piano and more on channels 1-16) or "012-Introducing V5". Play it with a MIDI
@@ -111,8 +121,10 @@ isn't), or zynthian's on-screen keyboard.
 `zynthian-desktop` is a small script around zynthian-ui's own desktop launcher
 (`/usr/bin/zynthian` → `/usr/share/zynthian/zynthian-ui/desktop/zynthian_desktop.sh`): it chooses
 the Qt UI (`ZYNTHIAN_UI=tk` for the Tk UI), checks that a JACK server answers, asks PipeWire for a
-256-frame period for zynthian (`PIPEWIRE_LATENCY=256/48000`, ZynthianOS' jackd setting; override it
-in the environment), and rescans zynthian's engine list when LV2 plugins were installed or removed
+256-frame period for zynthian (`PIPEWIRE_LATENCY=256/48000`, ZynthianOS' jackd setting), or for
+the period PipeWire will actually run: its forced quantum if one is set
+(`clock.force-quantum`), else at least its minimum (`clock.min-quantum`: 1024 in a virtual
+machine), and rescans zynthian's engine list when LV2 plugins were installed or removed
 (zynthian enables new plugins only through that rescan).
 
 ## Troubleshooting
@@ -120,11 +132,23 @@ in the environment), and rescans zynthian's engine list when LV2 plugins were in
 - **"no JACK server"**: `pipewire-jack` isn't installed, or PipeWire isn't running in your
   session (`systemctl --user status pipewire`). With jack2: start jackd first.
 - **Crackles, xruns**: check `ulimit -r` (98 with the realtime group, after logging in again).
-  A larger period: `PIPEWIRE_LATENCY=512/48000 zynthian-desktop`. PipeWire's graph follows the
-  smallest client period; for the whole graph: `pw-metadata -n settings 0 clock.force-quantum 256`.
+  A larger period for the whole graph: `pw-metadata -n settings 0 clock.force-quantum 512`, then
+  start zynthian (the launcher asks for the forced period; `... clock.force-quantum 0` undoes it).
+  `pw-top` shows the period (QUANT) and the errors (ERR).
+- **ZynAddSubFX chains silent**, and the log says "Can't start engine ZynAddSubFX" / "jack must
+  have the same buffer size": ZynAddSubFX only starts when the period its JACK client asks for is
+  the graph's. The launcher takes care of that; it breaks when `PIPEWIRE_LATENCY` is set by hand
+  to another period than the one PipeWire runs (`pw-top`'s QUANT), or when another program forces
+  a smaller one after zynthian started: use `clock.force-quantum` as above instead.
 - **A snapshot's chain is silent**: run `zynthian-desktop` in a terminal and look for "not
   installed" / "not found" (a missing plugin or engine) or missing files (content packs, step 5).
 - **More log**: `ZYNTHIAN_LOG_LEVEL=10 zynthian-desktop` (debug).
+- **Noise in the log** (harmless): `Exception ignored while calling deallocator <function
+  UIs.__del__ ...> AttributeError: 'UIs' object has no attribute 'world'`, hundreds of times while
+  zynthian scans the LV2 plugins (a bug in Arch's python-lilv 0.28 bindings); "Can't load ctrldev
+  driver module 'zynthian_ctrldev_dbm_...' => No module named 'drivenbymoss'" (the controller
+  drivers are the optional `drivenbymoss` package); "Can't access temperature sensor" (a
+  Raspberry Pi's).
 - **Start over**: remove `~/.config/zynthian` (the configuration; my-data stays).
 
 ## How this was tested
@@ -140,16 +164,60 @@ WirePlumber in the user's D-Bus session and zynthian's Qt UI in an X11 window (X
 (2026-12-04): all 15 factory snapshots load completely and every chain that takes MIDI is audible,
 on x86_64 and aarch64, with both audio setups (docs/iterations.md, 8).
 
-What only a real desktop shows (please check):
-1. The menu entry and icon appear; zynthian's window opens on Wayland (GNOME, Plasma) and X11, at
-   a usable size, and responds to mouse, touch and keyboard.
-2. With PipeWire: zynthian's outputs show up in the desktop's audio settings / `pw-top` and play
-   through the default output; `qpwgraph` (or Helvum) shows zynthian's chains connected to it.
-3. `ulimit -r` is 98 after logging in again, and zynthian's log has no "Cannot use real-time
-   scheduling".
-4. A USB MIDI keyboard plays the active chain; a factory snapshot (003, 012) sounds right, without
-   xruns at the 256-frame period (`pw-top` shows the quantum and errors).
-5. Closing the window / Ctrl-C stops zynthian and its engines (no `zynaddsubfx`, `linuxsampler`,
-   `jalv` processes left: `pgrep -a 'jalv|zynaddsubfx|linuxsampler|sfizz|fluidsynth'`).
-6. `zynthian-factory-content` downloads the packs into /var/lib/zynthian/zynthian-data, and the
-   SFZ snapshots (001, 002, 006, 009-014) play after a restart of zynthian.
+What only a real desktop shows (please check; the VM test below covered the menu entry and icon,
+a Plasma Wayland window, real-time limits, the content packs, the snapshots through an ALSA sink,
+closing and shutting down):
+1. Real audio hardware at the 256-frame period (the VM ran at PipeWire's VM minimum of 1024):
+   `pw-top` shows QUANT 256 for zynthian's nodes and no growing ERR while 003 and 012 play; they
+   sound right (no crackles).
+2. A USB MIDI keyboard plays the active chain (it shows up as a zynthian MIDI input).
+3. Other desktops: GNOME (Wayland), an X11 session; touch input; HiDPI scaling of the window.
+4. zynthian's outputs in the desktop's audio settings and in `qpwgraph` (Helvum), connected to
+   the default output.
+5. zynthian's own menu: "Power off" quits zynthian, "Reboot" restarts its UI (zynthian-ui's
+   desktop launcher; the computer isn't touched): not tried from the menu yet.
+6. Arch Linux ARM (aarch64) on a desktop (the VM was x86_64).
+
+## Tested in a VM
+
+2026-12-04: the steps above, as a user, in an Arch Linux VM with **KDE Plasma 6.8.3 on Wayland**
+(SDDM logging in by itself) and PipeWire 1.6.12 with WirePlumber 0.5.19: QEMU/KVM, OpenGL through
+virgl on the host's GPU, an emulated Intel HDA sound card whose output QEMU wrote to a file. How
+to make such a VM: `tools/vm-base.sh create` (the Arch cloud image, the desktop, the repository),
+`tools/vm-new.sh NAME` (an overlay of it), `tools/vm-snapshot-test.sh NAME` (the factory snapshot
+test against the zynthian running in the session).
+
+| Step | Result |
+|---|---|
+| 2. Repository | as written (key, `[arch-builds]` before `[core]`) |
+| 3. Install | Plasma had pulled in `jack2` (FFmpeg and PortAudio need a `jack`, pacman's default provider is jack2): pacman asks "Remove jack2? [y/N]", **y** (now in step 3). 199 packages, 734 MiB download, 1.9 GB installed, 1 minute; the install message names the next steps |
+| 4. Groups | after `usermod` and logging in again: `ulimit -r` 98, locked memory unlimited, in the graphical session too (plasmashell's limits); zynthian's and the engines' JACK threads run SCHED_FIFO 83 (PipeWire's data loop); no real-time warnings (only KDE's "Failed to load RealtimeKit property": rtkit isn't installed, not needed) |
+| 5. Content | `zynthian-factory-content`: 10 packs, 2.1 GB download in 1.5 minutes, 2.2 GB in /var/lib/zynthian/zynthian-data |
+| 6. Start | the menu (Meta, "zynth"): "zynthian, Synthesizer"; Enter: the window (960x600, KWin's decorations, a taskbar entry) after about 30 s at the first start (the LV2 scan: 10 s); maximised, the UI scales |
+| Audio | zynthian's main output connected itself to the sound card's sink (zynthian's autoconnect: the ALSA sink's ports are physical; no `ZYNTHIAN_AUDIO_MAIN_OUTPUT` as in the container test); at QEMU's sound card: peaks of -0.8 dBFS while the snapshots played, sound in every 20 s window |
+| Snapshots | first run: 8 of 15, every silent chain a ZynAddSubFX one, loads of 20-50 s: ZynAddSubFX didn't start (below); with zynthian-desktop r3: **15 of 15, every chain audible**, loads 0.5-3.6 s |
+| Closing | Alt+F4 (the window's close button): zynthian ends at once ("zynthian exit status: 0"), zynthian-ui's launcher stops the engines it left (21 processes), none left |
+| Shutdown | Plasma's Shut Down with zynthian running (21 engine processes): zynthian ended during the logout (exit status 0, no stop timeouts), the VM was off 9 s after the click. At the next login Plasma's session restore started zynthian again (Plasma's default for running applications) |
+| Twice | the menu entry again while zynthian runs: zynthian-ui's launcher waited 40 s, then the second zynthian failed on its ports; with zynthian-desktop r4 a notification "zynthian is already running" |
+
+What differed from the steps, and what changed:
+- **ZynAddSubFX silent in a VM** (fixed, zynthian-desktop r3): the launcher asked PipeWire for a
+  256-frame period, but PipeWire's minimum is 1024 in a VM (its rule for `cpu.vm.name`), so the
+  graph ran at 1024. zynthian starts ZynAddSubFX with `-b <the graph's period>`, and ZynAddSubFX
+  quits ("jack must have the same buffer size") unless its own JACK client asked for the same.
+  The launcher now asks for PipeWire's forced or minimum quantum when that is larger than 256.
+  Not seen in the containers (not a VM: PipeWire's minimum is 32 there, as on a desktop).
+- **The menu icon** was zynthian's logo, white on transparent: next to invisible in Plasma's
+  light theme. r3 has the logo on a dark tile (it shows after logging in again: Plasma caches
+  icons).
+- **A second start** (the menu again, or session restore plus the menu) waited 40 s and failed
+  (fixed, zynthian-desktop r4: "zynthian is already running").
+- **jack2** already installed on Plasma: step 3 now says to answer y.
+- The docs said a 1024x600 window and a 3 GB download: 960x600 (`ZYNTHIAN_QT_WINDOW_SIZE`),
+  2.1 GB.
+- Harmless noise in zynthian's log (now in Troubleshooting): python-lilv's
+  `UIs.__del__ ... has no attribute 'world'` (360 times per LV2 scan; Arch's python-lilv 0.28),
+  the missing `drivenbymoss` drivers, the temperature sensor.
+
+Screenshots and logs of the run (on the test machine): `cache/logs/vm-desktop/`,
+`cache/logs/vm-snapshot-test-arch-builds-desktop/`.

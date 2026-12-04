@@ -418,10 +418,45 @@ Iteration 4's notes: the arm64 runners run AArch32 natively, ALARM's armv7h make
 
 **Status:** to do (after phase 2 and 3, PLAN.md).
 
-## Next: a real desktop in a VM
+## 12. A real desktop in a VM
 
 The user allowed (2026-12-04) host makepkg for quick tests and a VM: an Arch Linux VM with a
-PipeWire desktop session would test what the containers can't (docs/desktop.md's checklist: the
-menu entry, a Wayland/X11 window, an ALSA sink found by zynthian's autoconnect, real-time limits).
-AGENTS.md has the conventions agreed with zynthian-ui's qt6-port session (base image in
+PipeWire desktop session tests what the containers can't (docs/desktop.md's checklist: the menu
+entry, a Wayland window, an ALSA sink found by zynthian's autoconnect, real-time limits). AGENTS.md
+has the conventions agreed with zynthian-ui's qt6-port session (base image in
 /mnt/ssd860/qemu/arch-base/, overlays, vm.env, ports 2600+).
+
+**Status:** done (2026-12-04).
+- Tools: `tools/vm-base.sh` (create/refresh/list: the Arch cloud image, SHA256 and the arch-boxes
+  signature checked, cloud-init seed from `cloud-localds`, then `tools/vm-desktop-setup.sh`: KDE
+  Plasma 6 on Wayland with SDDM autologin, PipeWire, the arch-builds repository, no screen
+  locking, the 1 ms ALSA sequencer timer, no firewall), `tools/vm-new.sh` (overlays: new, start,
+  stop, ssh, screenshot, list, rm), `tools/vm-run.sh` (KVM, OVMF, virgl through egl-headless, Intel
+  HDA with its output optionally in a wav file, QMP), `tools/vm-snapshot-test.sh` (the factory
+  snapshot test injected into the zynthian running in the session; a screenshot per snapshot),
+  `tools/wav-level.py` (the level of the captured sound card output). The host needed
+  `cloud-image-utils` (the user installed it; AGENTS.md: missing tools are asked for).
+- Base `/mnt/ssd860/qemu/arch-base/arch-base-20261204.qcow2` (2.3 GB, from
+  Arch-Linux-x86_64-cloudimg-20261201.633489; Plasma 6.8.3, PipeWire 1.6.12, linux 7.3.6), test VM
+  `/mnt/ssd860/qemu/arch-builds-desktop/` (SSH 2600, forwards 8800 and 9000 on 127.0.0.1).
+- docs/desktop.md followed as a user (results in its "Tested in a VM"): repository, `pacman -Syu
+  pipewire-jack zynthian-desktop` (jack2 had to go: Plasma pulls it in through FFmpeg and
+  PortAudio), the groups (`ulimit -r` 98 in the session, engines SCHED_FIFO 83),
+  `zynthian-factory-content` (2.1 GB), zynthian from Plasma's menu: its window, its output on the
+  sound card's ALSA sink by zynthian's autoconnect, sound at QEMU's sound card (peaks -0.8 dBFS).
+- Factory snapshots in the session: 8 of 15 at first, every silent chain a ZynAddSubFX one:
+  zynthian starts ZynAddSubFX with `-b <the graph's period>` (1024: PipeWire's minimum in a VM),
+  and ZynAddSubFX quits unless its own client asked for the same (the launcher asked for 256).
+  zynthian-desktop r3 asks for PipeWire's forced or minimum quantum when larger; then **15 of 15,
+  every chain audible** (twice, the second with r3 from the releases). The containers didn't see
+  it: PipeWire's minimum is 32 outside a VM, as on a desktop.
+- Also fixed: the menu icon (white logo, invisible in Plasma's light theme: r3 puts it on a dark
+  tile), a second start while zynthian runs (40 s wait, then a failure on zynthian's ports; r4:
+  "zynthian is already running"), the docs (jack2's conflict prompt, the 960x600 window, 2.1 GB of
+  content, the period advice, harmless log noise from python-lilv 0.28).
+- Closing the window and Plasma's Shut Down: zynthian exits 0, no engine left, the VM off 9 s after
+  the click; Plasma's session restore starts zynthian again at the next login.
+- CI: build runs 47410238317 (r3) and 47412704794 (r4), published on both architectures; the snapshot
+  test after r3 (47410796972) stays at 15 of 15 on all four jobs.
+- Not covered (docs/desktop.md's list): real audio hardware at 256 frames, a USB MIDI keyboard,
+  GNOME/X11/touch/HiDPI, aarch64 on a desktop.
