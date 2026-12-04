@@ -399,10 +399,16 @@ externals and `zynthian-puredata`, `zynthian-lv2-plugins` (meta package), in set
 - namcap review of batches 1 and 2: missing runtime depends added (chow-matrix, dusk-audio,
   vaporizer2: libGL, X11, D-Bus, FFTW), licence files for the CHOW plugins, Monique and
   amyx-bazzline (the LXR02 licence); built and published in run 47322362824.
-- Open: licence files namcap still asks for (BSD/ISC/MIT/LicenseRef without a file in the
-  package): foo-yc20, granulator (licence unknown upstream), miniopl3, regrader, zynmi (+ -ui),
-  dusk-audio (ISC part), fluidplug (+ -data: SoundFont licences unstated), pd-cyclone, pd-plaits,
-  pd-tb-peakcomp, lv2-examples.
+- Licence files (2026-12-04, docs/licences.md has the evidence per package): every package
+  namcap asked about now installs its licence texts, and the fields were checked against the
+  sources: miniopl3 is GPL-3.0-or-later as a whole (libADLMIDI), fluidplug's code
+  LGPL-2.0-or-later and its SoundFonts MIT (Fluid R3), CC-BY-SA-3.0 (AVL Drumkits) and
+  GPL-2.0-or-later (AirFont 320), pd-cyclone has a GPL-2.0-or-later object, avldrums.lv2's samples
+  are CC-BY-SA-3.0 (not 4.0), dpf-plugins-lv2 as Arch's dpf-plugins. Built and published in run
+  47345508268 (namcap: no licence errors left on either architecture).
+- Open: granulator-lv2 and pd-plaits' wrapper have no licence upstream (`LicenseRef-unknown`, a
+  file with the evidence): ask the authors (e7mac; jnonis, a zynthian developer), or keep them out
+  of the published repository (docs/licences.md).
 
 ## 11. armv7h (at the end)
 

@@ -68,7 +68,9 @@ Read [docs/PLAN.md](docs/PLAN.md) (why, what, decisions) and [docs/iterations.md
 - **Downloads** (source tarballs, ALARM root filesystems) go to `cache/` (gitignored); verify
   checksums/signatures where the upstream publishes them.
 - **Licences:** carry the recipe's licence over (SPDX); non-free ones (e.g. LXR02 Open-Source in
-  amyx-bazzline) as `LicenseRef-...` with the licence file installed.
+  amyx-bazzline) as `LicenseRef-...` with the licence file installed. Install the texts of every
+  licence not in Arch's common list (MIT, BSD, ISC, OFL, ...; namcap counts one file per such
+  identifier); what was found per package: docs/licences.md.
 - **Report honestly:** say what you built and tested and what you didn't; a converted PKGBUILD that
   hasn't built in a container isn't done.
 
