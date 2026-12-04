@@ -15,7 +15,7 @@
 # built both, else zynthian-ui). Pushes made with the GITHUB_TOKEN start no workflow, so
 # track.yml, which commits new branch commits, starts this one by workflow_dispatch.
 name: build
-run-name: "${{ github.event_name == 'workflow_dispatch' && format('build: {0}{1}', inputs.packages, inputs.reason && format(' ({0})', inputs.reason) || '') || github.event.head_commit.message }}"
+run-name: "${{ github.event_name == 'workflow_dispatch' && format('build: {0}{1}', inputs.packages, inputs.reason && format(' ({0})', inputs.reason) || '') || '' }}"
 on:
   workflow_dispatch:
     inputs:
