@@ -19,7 +19,7 @@ _clap_juce_extensions=54d83e121545490fdbb2d3dec3ba0c1da6005dde
 _clap_juce_extensions_clap_libs_clap=41964fa3f44fdbf6feb20df528a9cdf2cc3b05ba
 _clap_juce_extensions_clap_libs_clap_helpers=41e1086488f5cd27da871d07edb8eccea99e556d
 pkgver=3.5.0_git20240914
-pkgrel=1
+pkgrel=2
 pkgdesc="VAST Dynamics Vaporizer2 hybrid wavetable synthesizer (LV2)"
 arch=('aarch64' 'x86_64')
 url="https://github.com/VASTDynamics/Vaporizer2"
@@ -128,6 +128,6 @@ package_vaporizer2-lv2-data-extra() {
 
 package_vaporizer2-lv2() {
 	_stage
-	depends=('vaporizer2-lv2-data' 'glibc' 'libgcc' 'libstdc++' 'alsa-lib' 'fontconfig' 'freetype2' 'curl')
+	depends=('vaporizer2-lv2-data' 'glibc' 'libgcc' 'libstdc++' 'alsa-lib' 'fontconfig' 'freetype2' 'curl' 'libglvnd' 'fftw')
 	cp -a "$srcdir/staging"/. "$pkgdir"/
 }

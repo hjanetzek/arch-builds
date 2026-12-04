@@ -10,12 +10,12 @@ _modules_foleys_gui_magic=3f0188fff160881e3ba30c3405d72a6fd419d98c
 _modules_chowdsp_utils=c34df5539c97412988d2ad2ca59c357032c99cd4
 _modules_juce=f7eb3b4681c1fb4735bcd388d7a5ed10ccd24aba
 pkgver=1.3.0
-pkgrel=1
+pkgrel=2
 pkgdesc="ChowMatrix delay tree effect (LV2)"
 arch=('aarch64' 'x86_64')
 url="https://github.com/Chowdhury-DSP/ChowMatrix"
 license=('BSD-3-Clause')
-depends=('glibc' 'libgcc' 'libstdc++' 'alsa-lib' 'freetype2' 'fontconfig')
+depends=('glibc' 'libgcc' 'libstdc++' 'alsa-lib' 'freetype2' 'fontconfig' 'libglvnd')
 # mesa-dev: juce_opengl (GL/glx.h)
 makedepends=('alsa-lib'
              'cmake'
@@ -81,4 +81,5 @@ package() {
 	for d in $(find build -type d -path '*/LV2/*.lv2' -prune); do
 		cp -r "$d" "$pkgdir"/usr/lib/lv2/
 	done
+	install -Dm644 LICENSE -t "$pkgdir"/usr/share/licenses/$pkgname/
 }

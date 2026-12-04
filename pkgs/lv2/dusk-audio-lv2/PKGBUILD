@@ -14,12 +14,12 @@ _plugins='TapeMachine:tapemachine-2 4k-eq:4k-eq-2 tape-echo:tape-echo-2 multi-q:
 	multi-comp:multi-comp-2 DuskVerb:duskverb-2 ring-out:ring-out
 	chord-analyzer:chord-analyzer-2,chord-analyzer-midi-2 sunset-circuits:sunset-circuits'
 pkgver=0_git20261108
-pkgrel=1
+pkgrel=2
 pkgdesc="Dusk Audio LV2 plugins: tape, EQ, dynamics, reverb, chord analyzer"
 arch=('aarch64' 'x86_64')
 url="https://github.com/dusk-audio/dusk-audio-plugins"
 license=('GPL-3.0-or-later AND ISC')
-depends=('glibc' 'libgcc' 'libstdc++')
+depends=('glibc' 'libgcc' 'libstdc++' 'dbus' 'libglvnd' 'libx11' 'libxext' 'libxcursor' 'libxrandr')
 # libxtst-dev, lilv-dev: the plugins' CMake requires XTest and lilv for their UI and LV2 state
 # tests (configured, not built)
 makedepends=('cmake'
