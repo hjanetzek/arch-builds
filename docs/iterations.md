@@ -361,22 +361,48 @@ taking effect).
 The other "convert" rows of `docs/arch-differences.md` (zynthian's 313 enabled plugins), the Pd
 externals and `zynthian-puredata`, `zynthian-lv2-plugins` (meta package), in sets.
 
-**Status:** in progress (2026-12-04).
+**Status:** done (2026-12-04), apart from the open points at the end.
 - Batch 1 (CI run 47230423930): 14 LV2 recipes without JUCE (abgate, invada, mod-pitchshifter,
   regrader, triceratops, mimid, miniopl3, foo-yc20, granulator, gula-plugins, ams, zynmi,
   amyx-bazzline, lv2-examples) and the Pure Data set (13 externals, zynthian-puredata; Pure Data is
   Arch's pd): 25 of 28 built on x86_64, 24 of 28 on aarch64; lv2-examples (arch-meson's
   auto-features), pd-tb-peakcomp (a GNU grep pattern) and therefore zynthian-puredata failed, fixed
-  in 3928a11; mod-pitchshifter-lv2 is x86_64 only (ALARM lacks armadillo).
-- Batch 2 (CI run 47230866621, still building when this was written): 17 JUCE and data-heavy
-  recipes (byod, six CHOW plugins, cloudreverb, ripplerx, monique, roboverb, vaporizer2 + data,
-  surge-xt + data, dusk-audio, dusk-audio-juce, fluidplug + data, jv880); musl compatibility
-  removed by a script, vaporizer2 without libbsd.
-- For Arch Linux ARM: rt-tests (Arch's PKGBUILD), avldrums.lv2, geonkick-lv2 (51ed5a2), which
-  ALARM lacks (docs/arch-differences.md); zynthian-desktop r2 depends on zynthian-puredata.
-- Left: gearmulator, plugdata (not in zynthian's config), the zynthian-lv2-plugins meta package
-  (needs the ALARM gaps first: armadillo), the namcap review of batch 2's runtime depends, and the
-  results of the queued build run (47234433216, the fixes and the aarch64 packages).
+  in 3928a11 and built in run 47234433216.
+- Batch 2 (CI run 47230866621): 17 JUCE and data-heavy recipes (byod, six CHOW plugins,
+  cloudreverb, ripplerx, monique, roboverb, vaporizer2 + data, surge-xt + data, dusk-audio,
+  dusk-audio-juce, fluidplug + data, jv880); musl compatibility removed by a script, vaporizer2
+  without libbsd. chow-multitool-lv2 failed on x86_64: GCC 16's LTO streamer crashes on it
+  ("internal compiler error: in write_symbol", even without JUCE's LTO flags; the
+  -Wsfinae-incomplete messages are warnings): r2 with `!lto` (as Arch Linux ARM builds anyway).
+- For Arch Linux ARM, which lacks them (docs/arch-differences.md): rt-tests (Arch's PKGBUILD),
+  avldrums.lv2, geonkick-lv2; armadillo (Arch's PKGBUILD without the MKL split, new set `libs`)
+  for mod-pitchshifter-lv2, which now builds for aarch64 too (r2); amsynth (Arch's split PKGBUILD
+  without the man page: ALARM's amsynth 1.8.0 depends on the gtk2 it no longer has).
+- gearmulator-lv2 (Osirus, OsTIrus) and plugdata (standalone and LV2): converted, built and
+  published on both architectures (r2: libGL, libX11, libatomic from namcap); not in zynthian's
+  default config, so not in the meta package.
+- `zynthian-lv2-plugins` (arch any): nura-builds' 70 entries under Arch's names where arch-builds
+  uses Arch's packages (calf, guitarix, gxplugins.lv2, infamousplugins, mda.lv2,
+  odin2-synthesizer-lv2, x42-plugins-lv2, amsynth-lv2, aida-x-lv2, jc303-lv2, padthv1/samplv1/
+  synthv1-lv2, qmidiarp-lv2, artyfx, eq10q, dpf-plugins-lv2, dragonfly-reverb-lv2,
+  zam-plugins-lv2, geonkick-lv2), arch-builds' packages for the rest, plus lv2-example-plugins
+  (Arch splits the eg-* examples out of lv2; eg-sampler is lv2-examples); fluidplug-lv2 and
+  avldrums.lv2 optional, as in nura-builds. No gaps: every entry is installable on both
+  architectures (its CI build installs all of them: about 1.5 GB with their dependencies). Built
+  in runs 47315221071 (x86_64) and 47321220824 (aarch64; run 47317043120 had a download timeout
+  from GitHub).
+- zynthian-desktop r2 (with zynthian-puredata) and zynthian-puredata are published on both
+  architectures; the snapshot test after it stays at 15 of 15 on all four jobs (runs 47247113993,
+  47321823917, 47325627715, 47331211349). One aarch64/jackd run (47316702673) had 005's Fabla
+  chain silent (14 of 15) with 122 xruns in jackd's log; the following runs were green again: a
+  timing flake on the shared runner (native arm64), not a package problem.
+- namcap review of batches 1 and 2: missing runtime depends added (chow-matrix, dusk-audio,
+  vaporizer2: libGL, X11, D-Bus, FFTW), licence files for the CHOW plugins, Monique and
+  amyx-bazzline (the LXR02 licence); built and published in run 47322362824.
+- Open: licence files namcap still asks for (BSD/ISC/MIT/LicenseRef without a file in the
+  package): foo-yc20, granulator (licence unknown upstream), miniopl3, regrader, zynmi (+ -ui),
+  dusk-audio (ISC part), fluidplug (+ -data: SoundFont licences unstated), pd-cyclone, pd-plaits,
+  pd-tb-peakcomp, lv2-examples.
 
 ## 11. armv7h (at the end)
 
