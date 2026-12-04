@@ -10,7 +10,7 @@
 # the package (x86_64), the same names for arch-builds' Arch Linux ARM builds.
 pkgname=zynthian-desktop
 pkgver=1
-pkgrel=1
+pkgrel=2
 pkgdesc="zynthian synthesizer platform on a desktop: launcher, menu entry, the factory snapshots' engines and plugins"
 arch=('any')
 url="https://github.com/hjanetzek/arch-builds"
@@ -21,9 +21,10 @@ depends=('bash' 'python' 'zynthian-ui' 'zynthian-packages' 'zynthian-soundfont-f
          # real-time limits for the group realtime
          'realtime-privileges'
          # engines: the factory snapshots' (ZynAddSubFX, LinuxSampler, sfizz, FluidSynth) and
-         # zynthian's other default ones (setBfree, Aeolus, Pure Data)
+         # zynthian's other default ones (setBfree, Aeolus, Pure Data with the externals of
+         # zynthian's patches: zynthian-puredata)
          'zynaddsubfx' 'linuxsampler' 'sfizz-standalone' 'fluidsynth' 'setbfree-standalone'
-         'aeolus' 'pd'
+         'aeolus' 'zynthian-puredata'
          # LV2 plugins of the factory snapshots
          'aether-lv2' 'artyfx' 'bolliedelay-lv2' 'calf' 'dexed-lv2' 'distrho-ports-lv2'
          'dpf-plugins-lv2' 'dragonfly-reverb-lv2' 'eq10q' 'fabla-lv2' 'guitarix' 'helm-lv2'

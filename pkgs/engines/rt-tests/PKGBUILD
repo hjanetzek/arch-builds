@@ -1,0 +1,36 @@
+# Maintainer: arch-builds <https://github.com/hjanetzek/arch-builds>
+# From Arch's rt-tests PKGBUILD (2.11-1, maintainer David Runge), unchanged but for arch=(): for
+# Arch Linux ARM, which lacks it (cyclictest etc.: latency measurements of an audio setup).
+# nura-builds' recipe carries musl fixes only. On x86_64 Arch's package.
+# Contributor: Joakim Hernberg <jhernberg at alchemy dot lu>
+
+pkgname=rt-tests
+pkgver=2.11
+pkgrel=1
+pkgdesc="A collection of latency testing tools for the linux(-rt) kernel"
+arch=('aarch64' 'armv7h')
+url="https://git.kernel.org/pub/scm/utils/rt-tests/rt-tests.git/"
+license=(GPL-2.0-or-later)
+groups=(realtime)
+depends=(glibc)
+makedepends=(
+  numactl
+  python-setuptools
+)
+optdepends=(
+  'bash: for determine_maximum_mpps.sh'
+  'numactl: for cyclictest, oslat and signaltest'
+  'python: for get_cyclictest_snapshot and hwlatdetect'
+)
+source=($url/snapshot/$pkgname-$pkgver.tar.gz)
+sha512sums=('3daa699ee75493fe5debaf964a3f458ef042e0f4e1e69d3e94e3c319a28ad4dacef7d22f86e898d1d1141edce553ca5de1402bca2f10dfc0bc39dff29595de88')
+
+build() {
+  export PYLIB=$(python -c 'import distutils.sysconfig;  print(distutils.sysconfig.get_python_lib())')
+  make -C $pkgname-$pkgver
+}
+
+package() {
+  make prefix=/usr DESTDIR="$pkgdir" install -C $pkgname-$pkgver
+  install -vDm 644 $pkgname-$pkgver/{MAINTAINERS,README.markdown} -t "$pkgdir/usr/share/doc/$pkgname/"
+}

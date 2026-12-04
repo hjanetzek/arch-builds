@@ -1,0 +1,29 @@
+# Maintainer: arch-builds <https://github.com/hjanetzek/arch-builds>
+# Converted from nura-builds aports/lv2/geonkick-lv2 (3.9.1-r0) by tools/apk2pkg.py.
+# Geonkick: percussion synthesizer, LV2 (Geonkick and Geonkick Single, which zynthian's shared
+# snapshots use) with its GUI (Redkite, bundled: X11 and cairo). Not in zynthian's engine config:
+# the rescan adds it disabled. No standalone (it would need JACK), no VST.
+# For Arch Linux ARM, which lacks Arch's geonkick-lv2: on x86_64 Arch's package is used.
+pkgname=geonkick-lv2
+pkgver=3.9.1
+pkgrel=1
+pkgdesc="Geonkick percussion synthesizer (LV2, with GUI)"
+arch=('aarch64' 'armv7h')
+url="https://github.com/Geonkick-Synthesizer/geonkick"
+license=('GPL-3.0-or-later')
+depends=('glibc' 'libgcc' 'libstdc++' 'cairo' 'libsndfile' 'libx11')
+makedepends=('cairo' 'cmake' 'libsndfile' 'libx11' 'lv2' 'rapidjson' 'ninja')
+source=("geonkick-$pkgver.tar.gz::https://github.com/Geonkick-Synthesizer/geonkick/archive/v3.9.1.tar.gz")
+sha512sums=('f9ee436df89df6da44664d907c98322d51443451ece794ac1412f5f6563a2e03763f758c7376d4532742e904c588a917509a5a2511d4cb31cc3693670fd4cdf3')
+
+build() {
+	cd "$srcdir/geonkick-$pkgver"
+	cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr -DCMAKE_INSTALL_LIBDIR=lib \
+		-DGKICK_STANDALONE=OFF -DGKICK_PLUGIN_VST=OFF -DGKICK_DOCUMENTATION=OFF
+	cmake --build build
+}
+
+package() {
+	cd "$srcdir/geonkick-$pkgver"
+	DESTDIR="$pkgdir" cmake --install build
+}
