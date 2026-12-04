@@ -5,11 +5,14 @@
 # (gen/), written for Faust 0.9.73's architecture headers: those come from Faust's 0.9.73-mr2
 # branch as a second source (only the headers are used). DSP only: the LV2 UI is a separate GTK 2
 # library (not built; its entry in the TTL is skipped by hosts). zynthian's NULL -> 0 edits.
+# Licence: BSD-3-Clause (LICENSE, the file headers; upstream changed from GPL to New BSD in 1.4.0,
+# Debian's 1.3.0 package says GPL-3+). Faust's architecture headers (UI.h, dsp.h, meta.h) are GPL-3+
+# with the Faust exception (a larger work may be distributed under terms of its choice).
 pkgname=foo-yc20-lv2
 _commit=6d2d4a248976a5254c19aba3e141226fd49c5f5d
 _faust=40a919756d09c6b2de19b3299b7eef55997551dc
 pkgver=0_git20181025
-pkgrel=1
+pkgrel=2
 pkgdesc="Foo YC20 combo organ (LV2)"
 arch=('x86_64' 'aarch64' 'armv7h')
 url="https://github.com/zynthian/foo-yc20"
@@ -39,4 +42,5 @@ package() {
 	mkdir -p "$pkgdir"/usr/lib/lv2
 	cp -r src/foo-yc20.lv2 "$pkgdir"/usr/lib/lv2/
 	rm -f "$pkgdir"/usr/lib/lv2/foo-yc20.lv2/*.o
+	install -Dm644 LICENSE -t "$pkgdir"/usr/share/licenses/$pkgname/
 }

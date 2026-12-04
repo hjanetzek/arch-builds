@@ -3,15 +3,16 @@
 # Regrader, a degrading delay (URI https://github.com/linuxmao-org/regrader; ZynthianOS has
 # Debian's regrader). linuxmao-org's DPF port (the repository is regrader-port now). DPF (a git
 # submodule, the old one MiniOPL3 also uses) is a second source; DSP only (lv2_dsp, UI off).
+# Licence: MIT (LICENSE: Igor Zinken, Jean Pierre Cimalando), DPF ISC (dpf/LICENSE).
 pkgname=regrader-lv2
 _commit=9154881ad6553537cc7f2a743541f6b47de2a207
 _dpf=4e180a77ec6e93abb021b28495bd84b43498bf31
 pkgver=0_git20200616
-pkgrel=1
+pkgrel=2
 pkgdesc="Regrader degrading delay (LV2)"
 arch=('x86_64' 'aarch64' 'armv7h')
 url="https://github.com/linuxmao-org/regrader-port"
-license=('MIT')
+license=('MIT' 'ISC')
 depends=('glibc' 'libgcc' 'libstdc++')
 makedepends=('lv2')
 source=("$pkgname-$_commit.tar.gz::https://github.com/linuxmao-org/regrader-port/archive/$_commit.tar.gz"
@@ -43,4 +44,6 @@ package() {
 	cd "$srcdir/regrader-port-$_commit"
 	mkdir -p "$pkgdir"/usr/lib/lv2
 	cp -r bin/*.lv2 "$pkgdir"/usr/lib/lv2/
+	install -Dm644 LICENSE "$pkgdir"/usr/share/licenses/$pkgname/LICENSE
+	install -Dm644 dpf/LICENSE "$pkgdir"/usr/share/licenses/$pkgname/LICENSE-DPF
 }

@@ -3,16 +3,20 @@
 # MiniOPL3 (URI http://jpcima.sdf1.org/lv2/miniopl3), an OPL3 FM synth, enabled by default in
 # zynthian (zynthian-sys recipe install_miniopl3.sh). DPF and libADLMIDI are git submodules: extra
 # sources at their commits. DSP only (no GUI); the LV2 presets are generated from the bundled banks.
+# Licences (docs/licences.md): MiniOPL3's LICENSE is ISC, its plugin sources say BSL-1.0 (SPDX
+# headers, getLicense()); DPF ISC; the libADLMIDI files compiled in: adlmidi*.cpp GPL-3.0-or-later,
+# DOSBox's dbopl GPL-2.0-or-later, the chip interface LGPL-2.1-or-later, the WOPL reader MIT. The
+# binary as a whole is therefore under the GPL-3.0-or-later.
 pkgname=miniopl3-lv2
 _commit=205ae767f7e2e9d839df2718746ea1d3e3f492b8
 _dpf=4e180a77ec6e93abb021b28495bd84b43498bf31
 _adlmidi=75f2f1b7677e1bc44fa1ff9cb11ff0b0616f5afa
 pkgver=0_git20200111
-pkgrel=1
+pkgrel=2
 pkgdesc="MiniOPL3 FM synthesizer LV2 plugin"
 arch=('x86_64' 'aarch64' 'armv7h')
 url="https://github.com/jpcima/miniopl3"
-license=('ISC AND LGPL-2.1-or-later')
+license=('GPL-3.0-or-later' 'GPL-2.0-or-later' 'LGPL-2.1-or-later' 'ISC' 'BSL-1.0' 'MIT')
 depends=('glibc' 'libgcc' 'libstdc++')
 makedepends=('lv2')
 source=("$pkgname-$_commit.tar.gz::https://github.com/jpcima/miniopl3/archive/$_commit.tar.gz"
@@ -42,4 +46,10 @@ package() {
 	cd "$srcdir/miniopl3-$_commit"
 	mkdir -p "$pkgdir"/usr/lib/lv2
 	cp -r bin/*.lv2 plugins/MiniOPL3/presets/miniopl3-presets.lv2 "$pkgdir"/usr/lib/lv2/
+	local l="$pkgdir"/usr/share/licenses/$pkgname
+	install -Dm644 LICENSE "$l"/LICENSE
+	install -Dm644 dpf/LICENSE "$l"/LICENSE-DPF
+	# the WOPL reader's MIT notice (its file header; libADLMIDI has no separate MIT file)
+	sed -n '1,/\*\//p' thirdparty/libADLMIDI/src/wopl/wopl_file.c > "$l"/LICENSE-libADLMIDI-WOPL
+	grep -q 'Permission is hereby granted' "$l"/LICENSE-libADLMIDI-WOPL
 }

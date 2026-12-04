@@ -2,16 +2,19 @@
 # Converted from nura-builds aports/pd/pd-cyclone (0.9.5-r0) by tools/apk2pkg.py.
 # cyclone, Max/MSP compatible objects, for Pure Data, installed to /usr/lib/pd/extra/cyclone: the path zynthian's puredata
 # patches declare (Organelle patches, zynthian-data/presets/puredata). pd-lib-builder build.
+# Licence: BSD-3-Clause (LICENSE.txt), except [listfunnel] (from maxlib, Olaf Matthes:
+# GPL-2.0-or-later); the UTF-8 routines (Jeff Bezanson) and pd-lib-builder are public domain.
+# Debian's copyright file says the same.
 pkgname=pd-cyclone
 # Old C: GCC 14 made implicit declarations, implicit int and incompatible pointer types errors
 # (-fpermissive turns them back into warnings), GCC 15 defaults to C23
 _oldc='-std=gnu17 -fpermissive'
 pkgver=0.9.5
-pkgrel=1
+pkgrel=2
 pkgdesc="cyclone, Max/MSP compatible objects, (Pure Data externals)"
 arch=('x86_64' 'aarch64' 'armv7h')
 url="https://github.com/porres/pd-cyclone"
-license=('BSD-3-Clause')
+license=('BSD-3-Clause' 'GPL-2.0-or-later')
 depends=('pd' 'glibc')
 makedepends=('pd')
 source=("$pkgname-0.9-5.tar.gz::https://github.com/porres/$pkgname/archive/0.9-5.tar.gz")
@@ -25,4 +28,6 @@ build() {
 package() {
 	cd "$srcdir/$pkgname-0.9-5"
 	make install PDINCLUDEDIR=/usr/include/pd CFLAGS="$CFLAGS $_oldc" DESTDIR="$pkgdir" pkglibdir=/usr/lib/pd/extra
+	# pd-lib-builder installs LICENSE.txt into the library directory too
+	install -Dm644 LICENSE.txt -t "$pkgdir"/usr/share/licenses/$pkgname/
 }

@@ -8,7 +8,7 @@ _commit=afbc9eeaa920411d33f09230fc3928afd226bcae
 # (-fpermissive turns them back into warnings), GCC 15 defaults to C23
 _oldc='-std=gnu17 -fpermissive'
 pkgver=1.0_git20131022
-pkgrel=1
+pkgrel=2
 pkgdesc="tb_peakcomp~ stereo peak compressor for Pure Data"
 arch=('x86_64' 'aarch64' 'armv7h')
 url="https://github.com/twobigears/tb_peakcomp"
@@ -34,4 +34,5 @@ build() {
 package() {
 	cd "$srcdir/tb_peakcomp-$_commit"
 	install -Dm644 -t "$pkgdir/usr/lib/pd/extra/tb_peakcomp~" "tb_peakcomp~.pd_linux" "src/tb_peakcomp~-help.pd"
+	install -Dm644 LICENSE -t "$pkgdir"/usr/share/licenses/$pkgname/
 }
