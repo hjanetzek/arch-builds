@@ -1,0 +1,210 @@
+# Maintainer: arch-builds <https://github.com/hjanetzek/arch-builds>
+# From Arch's amsynth PKGBUILD (2.0.1-1, maintainer David Runge), for Arch Linux ARM: its amsynth is
+# 1.8.0, unsplit, and depends on gtk2, which Arch Linux ARM no longer has (not installable).
+# zynthian-lv2-plugins needs amsynth-lv2. Changed: arch=(), no man page (ALARM has no pandoc:
+# --with-pandoc and the makedepend dropped). On x86_64 Arch's packages.
+# Arch: David Runge <dvzrv@archlinux.org>
+# Contributor: speps <speps at aur dot archlinux dot org>
+# Contributor: Alessio Biancalana <dottorblaster@gmail.com>
+
+pkgbase=amsynth
+pkgname=(amsynth amsynth-{common,dssi,lv2,standalone,vst})
+pkgver=2.0.1
+pkgrel=1
+pkgdesc="Analogue Modeling SYNTHesizer"
+arch=(aarch64 armv7h)
+url="https://amsynth.github.io/"
+license=(GPL-2.0-or-later)
+groups=(
+  dssi-plugins
+  lv2-plugins
+  pro-audio
+  vst-plugins
+)
+makedepends=(
+  autoconf-archive
+  dssi
+  fontconfig
+  freetype2
+  git
+  glibc
+  harfbuzz
+  intltool
+  jack
+  ladspa
+  libgcc
+  liblo
+  libpng
+  libgcc
+  libstdc++
+  libxcursor
+  libxinerama
+  libxrandr
+  lv2
+  zlib
+)
+checkdepends=(lv2lint)
+source=(
+  git+https://github.com/amsynth/amsynth.git#tag=release-$pkgver
+  amsynth-juce::git+https://github.com/amsynth/JUCE.git
+  git+https://github.com/ODDSound/MTS-ESP.git
+)
+sha512sums=('d1cc9e3566426ebde12479ba4a5f2b7f3bf97d2c2d6dcfdf80b9046a0b855594e957550cf634cbc0b5c5fcf96f26cd48f2816fdce102f717335e7974bccc2baf'
+            'SKIP'
+            'SKIP')
+b2sums=('3a0036807fa34157babba912bf1a73f35ca8f6351dbfe50214e1fcf806f5126b390f5085fa98d4872c7af77b4dfb878084cc7995158044b7a1569b364676652c'
+        'SKIP'
+        'SKIP')
+
+prepare() {
+  cd $pkgname
+
+  git submodule init
+  git submodule set-url external/JUCE ../amsynth-juce
+  git submodule set-url external/MTS-ESP ../MTS-ESP
+  git -c protocol.file.allow=always submodule update
+
+# Fix metainfo install dir
+  sed -e 's|/appdata|/metainfo|' -i Makefile.am
+  autoreconf -fiv
+  intltoolize -f
+}
+
+build() {
+  local configure_options=(
+    --prefix=/usr
+    --with-alsa
+    --with-jack
+    --with-dssi
+    --with-lv2
+    --with-vst
+  )
+
+  cd $pkgname
+  ./configure "${configure_options[@]}"
+  # prevent excessive overlinking due to libtool
+  sed -i -e 's/ -shared / -Wl,-O1,--as-needed\0/g' libtool
+  make
+}
+
+check() {
+  cd $pkgname
+  cp .libs/${pkgname}_lv2*.so data/$pkgname.lv2/
+  lv2lint -Mpack -I data/$pkgname.lv2 "http://code.google.com/p/amsynth/amsynth" || : # fails: UI Symbols
+}
+
+_pick() {
+  local p="$1" f d; shift
+  for f; do
+    d="$srcdir/$p/${f#$pkgdir/}"
+    mkdir -p "$(dirname "$d")"
+    mv "$f" "$d"
+    rmdir -p --ignore-fail-on-non-empty "$(dirname "$f")"
+  done
+}
+
+package_amsynth() {
+  depends=(
+    amsynth-{common,dssi,lv2,standalone,vst}
+  )
+
+  make DESTDIR="$pkgdir/" install -C $pkgname
+  (
+    cd "$pkgdir"
+    _pick $pkgname-common usr/share/$pkgname
+    _pick $pkgname-dssi usr/lib/dssi
+    _pick $pkgname-dssi usr/share/metainfo/dssi-$pkgname-plugin.metainfo.xml
+    _pick $pkgname-lv2 usr/lib/lv2
+    _pick $pkgname-dssi usr/share/metainfo/lv2-$pkgname-plugin.metainfo.xml
+    _pick $pkgname-standalone usr/bin
+    _pick $pkgname-standalone usr/share/metainfo/$pkgname.appdata.xml
+    _pick $pkgname-standalone usr/share/applications
+    _pick $pkgname-standalone usr/share/icons
+    _pick $pkgname-standalone usr/share/locale
+    if [[ -d usr/share/man ]]; then _pick $pkgname-standalone usr/share/man; fi  # without pandoc: maybe none
+    _pick $pkgname-vst usr/lib/vst
+    _pick $pkgname-dssi usr/share/metainfo/vst-$pkgname-plugin.metainfo.xml
+  )
+}
+
+package_amsynth-common() {
+  pkgdesc+=" - common data"
+
+  mv -v $pkgname/* "$pkgdir/"
+  install -vDm 644 $pkgbase/{AUTHORS,CHANGELOG.md,README.md} -t "$pkgdir/usr/share/doc/$pkgname/"
+}
+
+package_amsynth-dssi() {
+  pkgdesc+=" - DSSI plugin"
+  depends=(
+    amsynth-common
+    dssi-host
+    freetype2 libfreetype.so
+    glibc
+    libgcc
+    liblo liblo.so
+    libpng libpng16.so
+    libstdc++
+    libx11
+    zlib libz.so
+  )
+
+  mv -v $pkgname/* "$pkgdir/"
+}
+
+package_amsynth-lv2() {
+  pkgdesc+=" - LV2 plugin"
+  depends=(
+    amsynth-common
+    freetype2 libfreetype.so
+    glibc
+    libgcc
+    libpng libpng16.so
+    libstdc++
+    libx11
+    lv2-host
+    zlib libz.so
+  )
+
+  mv -v $pkgname/* "$pkgdir/"
+}
+
+package_amsynth-standalone() {
+  pkgdesc+=" - standalone application"
+  depends=(
+    amsynth-common
+    alsa-lib libasound.so
+    freetype2 libfreetype.so
+    glibc
+    hicolor-icon-theme
+    jack libjack.so
+    libgcc
+    liblo liblo.so
+    libpng libpng16.so
+    libstdc++
+    libx11
+    zlib libz.so
+  )
+  optdepends=(
+    'new-session-manager: for session management with the standalone application'
+  )
+
+  mv -v $pkgname/* "$pkgdir/"
+}
+
+package_amsynth-vst() {
+  pkgdesc+=" - VST plugin"
+  depends=(
+    amsynth-common
+    freetype2 libfreetype.so
+    glibc
+    libgcc
+    libpng libpng16.so
+    libstdc++
+    libx11
+    vst-host
+    zlib libz.so
+  )
+
+  mv -v $pkgname/* "$pkgdir/"
+}
