@@ -10,7 +10,7 @@
 # the package (x86_64), the same names for arch-builds' Arch Linux ARM builds.
 pkgname=zynthian-desktop
 pkgver=1
-pkgrel=2
+pkgrel=3
 pkgdesc="zynthian synthesizer platform on a desktop: launcher, menu entry, the factory snapshots' engines and plugins"
 arch=('any')
 url="https://github.com/hjanetzek/arch-builds"
@@ -38,14 +38,18 @@ optdepends=('pipewire-jack: JACK through PipeWire (else jack2 with a running jac
             'libnotify: messages when started from the menu')
 install=zynthian-desktop.install
 source=("zynthian-desktop"
-        "zynthian.desktop")
-sha512sums=('30f7229e47db5fd30de2afdd06c7a44b32e5ecbd2ff18c8f984153e8481d070b0f56b3bd3e13d3b6e71b92e7bf794e0032d25d9a79802b16c4e79257448100ad'
-            '386e2835644b013827790d1508a319bd55f2de9108bb20b1f58a116ccf339ed752924fcd41b2fe686f4bb6afc320b00f3a9c7322a535e75d4c430341c36108eb')
+        "zynthian.desktop"
+        "zynthian.png")
+sha512sums=('577ec87082e7ce71ac03f2cb35b43eb8caebe326a9f115cb9cb5eb23555ca89a63834f8a2763ad293d565fa03b336c5fdf3e3776e3d3945bbcb3756d75c752de'
+            '386e2835644b013827790d1508a319bd55f2de9108bb20b1f58a116ccf339ed752924fcd41b2fe686f4bb6afc320b00f3a9c7322a535e75d4c430341c36108eb'
+            '0cac31bc4f581b79a57d5594682718ac87c2b283e93d6923893feae02df0b1946e38afc9449198d47874e5903c88569301edb13d46abacec90dbdd99ddf85d8c')
 
 package() {
 	install -Dm755 zynthian-desktop -t "$pkgdir"/usr/bin/
 	install -Dm644 zynthian.desktop -t "$pkgdir"/usr/share/applications/
-	# zynthian-ui's logo as the menu icon
-	install -d "$pkgdir"/usr/share/pixmaps
-	ln -s /usr/share/zynthian/zynthian-ui/icons/zynthian_logo.png "$pkgdir"/usr/share/pixmaps/zynthian.png
+	# The menu icon: zynthian-ui's logo (white on transparent, invisible on light themes; the
+	# black variants vanish on dark ones) on a tile in zynthian's UI colours. Made once with
+	# Pillow from /usr/share/zynthian/zynthian-ui/icons/zynthian_logo.png (docs/desktop.md,
+	# "Tested in a VM")
+	install -Dm644 zynthian.png -t "$pkgdir"/usr/share/icons/hicolor/256x256/apps/
 }
