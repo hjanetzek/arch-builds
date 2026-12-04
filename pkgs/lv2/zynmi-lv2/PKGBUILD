@@ -15,6 +15,11 @@
 # - from the tag BraidsPlaitsMarbles (f42c531, 2025-10-27): separate Braids, Plaits and Marbles
 #   plugins (URIs http://mutable-instruments.net/plugins/{braids,plaits,marbles}), older stand-ins.
 # The repository's prebuilt binaries (aarch64-build, x86_64-build) are removed before building.
+# Licences (docs/licences.md): zynMI's wrappers are MIT (f09300b's LICENSE, "Copyright 2025 Mutated
+# Instruments", and the file headers from ecab611 on; the tag's copies have no headers yet), Mutated
+# Sequences GPL-3.0-or-later (its header), Mutable Instruments' eurorack code and stmlib MIT (Emilie
+# Gillet); the UI adds Dear ImGui (MIT; zynMI's copy lacks ImGui's LICENSE.txt: LICENSE-dear-imgui).
+# AudibleInstruments' own GPL-3 sources (VCV Rack modules) are in the tag's tree but not compiled.
 # split package: the main package goes last, after the others have moved their files out of the staging directory
 pkgbase=zynmi-lv2
 pkgname=('zynmi-lv2-ui' 'zynmi-lv2')
@@ -22,20 +27,22 @@ _commit=f42c53193cbbd48271551c79f40fb235f881ec07
 _commit_mutated=f09300b5789184c96dbb4db20ca3574701f87a96
 _commit_chaos=ecab611c36468d4ba0e669c735b085106dfeec32
 pkgver=0_git20251122
-pkgrel=1
+pkgrel=2
 pkgdesc="zynMI LV2 plugins: Mutated Instruments, Mutated Sequences, Chaos Engine, Braids, Plaits, Marbles"
 arch=('x86_64' 'aarch64' 'armv7h')
 url="https://github.com/PatttF/zynMI"
-license=('GPL-3.0-or-later AND MIT')
+license=('MIT' 'GPL-3.0-or-later')
 depends=('glibc' 'libgcc' 'libstdc++')
 # mesa-dev, glu-dev, libx11-dev: the UI (-lGL -lGLU -lGLX -lX11, <GL/...>)
 makedepends=('glu' 'libx11' 'lv2' 'mesa')
 source=("$pkgbase-$_commit.tar.gz::https://github.com/PatttF/zynMI/archive/$_commit.tar.gz"
         "$pkgname-$_commit_mutated.tar.gz::https://github.com/PatttF/zynMI/archive/$_commit_mutated.tar.gz"
-        "$pkgname-$_commit_chaos.tar.gz::https://github.com/PatttF/zynMI/archive/$_commit_chaos.tar.gz")
+        "$pkgname-$_commit_chaos.tar.gz::https://github.com/PatttF/zynMI/archive/$_commit_chaos.tar.gz"
+        LICENSE-dear-imgui)
 sha512sums=('251d1909b2212dee2058ecd1a9d09e12f967170fb8726f342c5747d51cc1c60b3cb9a40b6847a0780e6568770c1581e85adc192ea86c4d88b49af9dbf3a5cce7'
             '6ff24ad9a29d3ed98c9d2dc9e7cf0a25ba408f5ad2edf7695cf903b11984dea9240497695665deaed88c7bd03ad6640de846f5bef5b9c1a6572f401915124310'
-            '0b033027a7b9de357925e1abfe807e3d18f2c513959d9c5f45bcc6648bdcbcd9938a1d19b51647e70756c601652d97d03f7184e086bc6dd0293f5f57c65ef2e7')
+            '0b033027a7b9de357925e1abfe807e3d18f2c513959d9c5f45bcc6648bdcbcd9938a1d19b51647e70756c601652d97d03f7184e086bc6dd0293f5f57c65ef2e7'
+            '3ae9eba7b12e7aa67512ed67e53825c211a1f4e48d6d2a12fad2b2d39f5cb03b71fe0a1473a9b40d7413daf1597aa4075d7af49d2857b3cd41b06090a0d320d5')
 
 # Alpine's split model: package() installs everything once (here into $srcdir/staging, in the first
 # package function makepkg runs, inside fakeroot), subpackages move their parts out (amove).
@@ -107,6 +114,14 @@ _stage() {
 	)
 }
 
+# zynMI's MIT licence (with its note on Mutable Instruments' code), eurorack's and stmlib's MIT notices
+_licenses() {
+	local l="$pkgdir"/usr/share/licenses/$pkgname
+	install -Dm644 "$srcdir/zynMI-$_commit_mutated"/LICENSE "$l"/LICENSE
+	install -Dm644 "$srcdir/zynMI-$_commit"/AudibleInstruments/LICENSE-dist.txt "$l"/LICENSE-eurorack
+	install -Dm644 "$srcdir/zynMI-$_commit_chaos"/src/eurorack/stmlib/LICENSE "$l"/LICENSE-stmlib
+}
+
 package_zynmi-lv2-ui() {
 	_stage
 	pkgdesc="$pkgdesc (Mutated Instruments' UI)"
@@ -115,6 +130,9 @@ package_zynmi-lv2-ui() {
 	mkdir -p "$d"
 	install -m755 "$srcdir/zynMI-$_commit_mutated"/out/mi_mutated.lv2/mutated_ui.so "$d"/
 	install -m644 "$srcdir/zynMI-$_commit_mutated"/out/mi_mutated.lv2/mutated_ui.ttl "$d"/
+	license=('MIT')
+	_licenses
+	install -Dm644 "$srcdir"/LICENSE-dear-imgui -t "$pkgdir"/usr/share/licenses/$pkgname/
 	cat > "$d"/manifest.ttl <<-'EOT'
 	@prefix lv2:  <http://lv2plug.in/ns/lv2core#> .
 	@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
@@ -133,6 +151,7 @@ package_zynmi-lv2-ui() {
 package_zynmi-lv2() {
 	_stage
 	cp -a "$srcdir/staging"/. "$pkgdir"/
+	_licenses
 }
 
 _make() {

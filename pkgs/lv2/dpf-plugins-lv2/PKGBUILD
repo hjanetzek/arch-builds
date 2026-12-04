@@ -6,15 +6,18 @@
 # pugl submodule aren't needed; ProM and glBars (OpenGL only) left out. NOOPT: no x86 flags.
 # For Arch Linux ARM, which lacks Arch's dpf-plugins-lv2: on x86_64 Arch's package (with GUIs) is used;
 # same package name, so one dependency list fits both.
+# Licences as in Arch's dpf-plugins (LICENSE lists them per plugin): DPF and Kars ISC (as are the
+# Max-Gen plugins' own LICENSE files), the ndc Plugs MIT, the Mini-Series and Max-Gen LGPL-3.0,
+# MVerb GPL-3.0, Nekobi GPL-2.0; installed: LICENSE, DPF's and each built plugin's LICENSE.
 pkgname=dpf-plugins-lv2
 _plugins='3BandEQ 3BandSplitter AmplitudeImposer CycleShifter Kars MVerb Nekobi PingPongPan
 	SoulForce bitcrush freeverb gigaverb pitchshift'
 pkgver=1.7
-pkgrel=1
+pkgrel=2
 pkgdesc="DISTRHO DPF-Plugins (LV2, no GUIs)"
 arch=('aarch64' 'armv7h')
 url="https://github.com/DISTRHO/DPF-Plugins"
-license=('ISC AND GPL-2.0-or-later AND LGPL-3.0-or-later')
+license=('GPL-2.0-or-later' 'GPL-3.0-or-later' 'ISC' 'LGPL-3.0-only' 'MIT')
 depends=('glibc' 'libgcc' 'libstdc++')
 makedepends=('lv2')
 source=("$pkgname-$pkgver.tar.gz::https://github.com/DISTRHO/DPF-Plugins/archive/v1.7.tar.gz")
@@ -34,4 +37,10 @@ package() {
 	cd "$srcdir/DPF-Plugins-$pkgver"
 	mkdir -p "$pkgdir"/usr/lib/lv2
 	cp -r bin/*.lv2 "$pkgdir"/usr/lib/lv2/
+	local l="$pkgdir"/usr/share/licenses/$pkgname p
+	install -Dm644 LICENSE "$l"/LICENSE
+	install -Dm644 dpf/LICENSE "$l"/LICENSE-DPF
+	for p in $_plugins; do
+		install -Dm644 plugins/$p/LICENSE "$l"/LICENSE-$p
+	done
 }

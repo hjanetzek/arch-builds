@@ -6,6 +6,9 @@
 # Chord Analyzer 2 (and its MIDI variant), Sunset Circuits, built as their CI does (each
 # plugins/<name>/daf-plugin against DAF, Dusk's DPF fork, at the pinned commit; LV2 targets only),
 # and the GUI-less Chord Analyzer Headless. The DAF plugins are monolithic with an OpenGL UI.
+# Licences (plugins/shared-daf/THIRD_PARTY_LICENSES.md): Dusk Audio's code GPL-3.0-or-later; DAF
+# (Dusk's DPF fork) and pugl ISC; Dear ImGui MIT; the Barlow Condensed font embedded in five
+# editors OFL-1.1. The headless Chord Analyzer: GPL-3.0-or-later and the LV2 headers (ISC).
 pkgname=dusk-audio-lv2
 _commit=c3546a58aabd688f76804d786883b01ac5dfee57
 _daf=0abd02e3d23372052c1025e841955d8f398a36bb
@@ -14,11 +17,11 @@ _plugins='TapeMachine:tapemachine-2 4k-eq:4k-eq-2 tape-echo:tape-echo-2 multi-q:
 	multi-comp:multi-comp-2 DuskVerb:duskverb-2 ring-out:ring-out
 	chord-analyzer:chord-analyzer-2,chord-analyzer-midi-2 sunset-circuits:sunset-circuits'
 pkgver=0_git20261108
-pkgrel=2
+pkgrel=3
 pkgdesc="Dusk Audio LV2 plugins: tape, EQ, dynamics, reverb, chord analyzer"
 arch=('aarch64' 'x86_64')
 url="https://github.com/dusk-audio/dusk-audio-plugins"
-license=('GPL-3.0-or-later AND ISC')
+license=('GPL-3.0-or-later' 'ISC' 'MIT' 'OFL-1.1')
 depends=('glibc' 'libgcc' 'libstdc++' 'dbus' 'libglvnd' 'libx11' 'libxext' 'libxcursor' 'libxrandr')
 # libxtst-dev, lilv-dev: the plugins' CMake requires XTest and lilv for their UI and LV2 state
 # tests (configured, not built)
@@ -62,4 +65,10 @@ package() {
 	mkdir -p "$pkgdir"/usr/lib/lv2
 	# bundle names can contain spaces ("Chord Analyzer Headless.lv2")
 	find build-* -type d -path '*/bin/*.lv2' -prune -exec cp -r {} "$pkgdir"/usr/lib/lv2/ \;
+	local l="$pkgdir"/usr/share/licenses/$pkgname
+	install -Dm644 plugins/shared-daf/THIRD_PARTY_LICENSES.md "$l"/THIRD_PARTY_LICENSES.md
+	install -Dm644 plugins/chord-analyzer/lv2/THIRD_PARTY_LICENSES.md "$l"/THIRD_PARTY_LICENSES-chord-analyzer-headless.md
+	install -Dm644 "$srcdir"/DAF-$_daf/LICENSE "$l"/LICENSE-DAF
+	install -Dm644 "$srcdir"/DAF-$_daf/widgets/imgui/DearImGui/LICENSE.txt "$l"/LICENSE-DearImGui
+	install -Dm644 plugins/shared-daf/fonts/BarlowCondensed/OFL.txt "$l"/OFL-BarlowCondensed.txt
 }
