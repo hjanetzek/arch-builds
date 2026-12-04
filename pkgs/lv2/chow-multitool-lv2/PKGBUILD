@@ -16,11 +16,17 @@ _modules_chowdsp_wdf=36b5775555af21f0f417d2bc866ba7b4b2788614
 _modules_melatonin_inspector=785d1670add6364d9b7b75f8191a2d8875d8c823
 _eigen=3147391d946bb4b6c68edd901f2add6ac1f31f8c
 pkgver=1.1.0
-pkgrel=1
+pkgrel=2
 pkgdesc="ChowMultiTool EQ, band splitter, signal generator and more (LV2)"
 arch=('aarch64' 'x86_64')
 url="https://github.com/Chowdhury-DSP/ChowMultiTool"
 license=('GPL-3.0-or-later')
+# !lto: GCC 16's LTO streamer crashes on ChowMultiTool.cpp and MultiToolProcessor.cpp ("internal
+# compiler error: in write_symbol, at lto-streamer-out.cc:3096", during IPA pass modref; CI run
+# 47234433216) even without JUCE's own LTO flags (removed in prepare()). Arch's makepkg.conf has
+# -flto=auto; Alpine's abuild and Arch Linux ARM's makepkg.conf don't, and those builds work. The
+# -Wsfinae-incomplete messages in the same log are warnings, not the failure.
+options=('!lto')
 depends=('glibc' 'libgcc' 'libstdc++' 'alsa-lib' 'freetype2' 'fontconfig')
 makedepends=('alsa-lib'
              'cmake'
