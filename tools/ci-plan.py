@@ -152,8 +152,13 @@ def arch_ok(info, arch):
 def order(dirs, info):
     """depth-first, keeping the given order where nothing forces another"""
     owner = {}
+    # a package's own name wins over another recipe's provides (zynthian-ui-testing provides
+    # zynthian-ui: what depends on zynthian-ui is built after zynthian-ui)
     for d in dirs:
-        for n in info[d]["pkgname"] + info[d]["provides"]:
+        for n in info[d]["provides"]:
+            owner.setdefault(n, d)
+    for d in dirs:
+        for n in info[d]["pkgname"]:
             owner[n] = d
     result, state = [], {}
 
