@@ -1,0 +1,43 @@
+# Maintainer: arch-builds <https://github.com/hjanetzek/arch-builds>
+# The LV2 plugins zynthian enables by default, as far as they are packaged: nura-builds'
+# aports/lv2/zynthian-lv2-plugins (1-r27) with Arch's package names where arch-builds uses Arch's
+# packages (calf, guitarix, gxplugins.lv2, infamousplugins, mda.lv2, odin2-synthesizer-lv2,
+# x42-plugins-lv2, artyfx, eq10q, ...; docs/arch-differences.md), arch-builds' builds for the rest
+# and for what Arch Linux ARM lacks. Plus lv2-example-plugins: Arch's lv2 package has only the
+# specification bundles, Alpine's (nura-builds' reference) also the examples (eg-amp, eg-fifths,
+# ...), which shared zynthian snapshots use; eg-sampler is lv2-examples.
+# Not in it, as in nura-builds: the SoundFont instruments (fluidplug-lv2, avldrums.lv2: about
+# 450 MB of data) are optdepends; gearmulator-lv2 and plugdata aren't in zynthian's default
+# config.
+# Per architecture, not 'any': amSynth's LV2 plugin is Arch's split package amsynth-lv2 (2.0.1),
+# Arch Linux ARM has only the unsplit amsynth (1.8.0, with the LV2 plugin).
+pkgname=zynthian-lv2-plugins
+pkgver=1
+pkgrel=1
+pkgdesc="LV2 plugins enabled by default in zynthian"
+arch=('x86_64' 'aarch64')
+url="https://github.com/zynthian/zynthian-ui"
+license=('GPL-3.0-or-later')
+depends=('abgate-lv2' 'aether-lv2' 'aida-x-lv2' 'ams-lv2' 'artyfx' 'bolliedelay-lv2'
+         'byod-lv2' 'calf' 'chow-centaur-lv2' 'chow-kick-lv2' 'chow-matrix-lv2'
+         'chow-multitool-lv2' 'chow-phaser-lv2' 'chow-tape-model-lv2' 'cloudreverb-lv2'
+         'dexed-lv2' 'distrho-ports-lv2' 'dpf-plugins-lv2' 'dragonfly-reverb-lv2'
+         'dusk-audio-juce-lv2' 'dusk-audio-lv2' 'eq10q' 'fabla-lv2' 'foo-yc20-lv2'
+         'geonkick-lv2' 'granulator-lv2' 'guitarix' 'gula-plugins-lv2' 'gxplugins.lv2'
+         'helm-lv2' 'infamousplugins' 'invada-lv2' 'jc303-lv2' 'jv880-lv2' 'kr106-lv2'
+         'lv2-example-plugins' 'lv2-examples' 'mda.lv2' 'mimid-lv2' 'miniopl3-lv2'
+         'mod-arpeggiator-lv2' 'mod-caps-lv2' 'mod-distortion-lv2' 'mod-mda-lv2'
+         'mod-pitchshifter-lv2' 'mod-tap-lv2' 'mod-utilities-lv2' 'monique-lv2'
+         'neural-amp-modeler-lv2' 'odin2-synthesizer-lv2' 'padthv1-lv2' 'punk-console-lv2'
+         'qmidiarp-lv2' 'ratatouille-lv2' 'regrader-lv2' 'ripplerx-lv2' 'roboverb-lv2'
+         'samplv1-lv2' 'shiro-lv2' 'string-machine-lv2' 'surge-xt-lv2' 'swh-lv2'
+         'synthv1-lv2' 'talentedhack-lv2' 'triceratops-lv2' 'vaporizer2-lv2'
+         'x42-plugins-lv2' 'ykchorus-lv2' 'zam-plugins-lv2' 'zynmi-lv2')
+depends_x86_64=('amsynth-lv2')
+depends_aarch64=('amsynth')
+optdepends=('fluidplug-lv2: FluidPlug SoundFont instruments (with fluidplug-lv2-data, about 450 MB installed)'
+            'avldrums.lv2: AVL Drumkits')
+
+package() {
+	mkdir -p "$pkgdir"
+}
