@@ -65,6 +65,9 @@ work there).
   Per-set extra CFLAGS as in nura-builds (the armv7 plugins set: `-funsafe-math-optimizations
   -O3`). LTO as the distribution does it: Arch's x86_64 builds with LTO, ALARM's (aarch64, armv7h)
   without (`!lto` in its makepkg.conf, kept).
+  CachyOS' flags and measurements of -O3, fast-math and x86-64-v2/v3 on our plugins:
+  [compile-flags.md](compile-flags.md) (2026-12-05: keep this baseline; x86-64-v2 for the DSP sets
+  is the cheap option if the user wants it).
 - **Remote:** `github.com/hjanetzek/arch-builds` (created by the user, 2026-12-03).
 
 ## Recipe conversion (APKBUILD to PKGBUILD)
