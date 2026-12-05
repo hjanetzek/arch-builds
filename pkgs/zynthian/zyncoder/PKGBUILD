@@ -6,8 +6,8 @@
 # nura-builds builds it from a checkout of hjanetzek/zyncoder (branch nura, targets/zynthian.sh);
 # here the branch's commit as a tarball (_commit: update with pkgver's date).
 pkgname=zyncoder
-_commit=91e23898c9f51bc1db31560cf66f60cd2ff86713
-pkgver=2610_git20261116
+_commit=f83995040e7230a9caa169212b4adf02f98f1918
+pkgver=2610_git20261205
 pkgrel=1
 pkgdesc="zynthian zyncore library: MIDI router and controller handling"
 arch=('x86_64' 'aarch64' 'armv7h')
@@ -16,7 +16,7 @@ license=('GPL-3.0-or-later')
 depends=('glibc' 'python' 'jack')
 makedepends=('cmake' 'boost' 'jack' 'liblo')
 source=("$pkgname-$_commit.tar.gz::https://github.com/hjanetzek/zyncoder/archive/$_commit.tar.gz")
-sha512sums=('db33dc8941038924c36b7212123ad7ea10935f5f3ae89249a4715a4c6ea67100c8c54636ca2188f9392ebe15118169db83a10473dbe955db299d361057ad26a3')
+sha512sums=('fa07798f5378fbf51bd61cc71fe775dc565bcc72dafce6ad816486cba29b147bffaaf32f263b18a4e1c4f273cf2b7322e2a67f2896051d3ddd3350a5aecd01ce')
 
 build() {
 	cd "$srcdir/$pkgname-$_commit"
