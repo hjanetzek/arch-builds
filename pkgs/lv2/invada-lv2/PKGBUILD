@@ -7,7 +7,9 @@ pkgname=invada-lv2
 _debver=1.2.0+repack0
 _debrel=10
 pkgver=1.2.0
-pkgrel=1
+pkgrel=2
+# the same files under another name (Arch/AUR): pacman asks to remove it instead of failing on file conflicts
+conflicts=('invada-studio-plugins-lv2')
 pkgdesc="Invada Studio LV2 plugins"
 arch=('x86_64' 'aarch64' 'armv7h')
 url="https://launchpad.net/invada-studio"

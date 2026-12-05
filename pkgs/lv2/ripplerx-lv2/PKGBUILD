@@ -9,7 +9,9 @@ _commit=7da35e4cc97b90eeed64856fb3d7202142c54881
 _libs_juce=5179690ff7384503f5f1bf90a5e84278aa8472ea
 _libs_mts_esp=2d7c013ebf4a076c35811e62293e8f819d053a91
 pkgver=1.5.19
-pkgrel=1
+pkgrel=2
+# the same files under another name (Arch/AUR): pacman asks to remove it instead of failing on file conflicts
+conflicts=('ripplerx')
 pkgdesc="RipplerX physically modelled percussion synthesizer (LV2)"
 arch=('aarch64' 'x86_64')
 url="https://github.com/tiagolr/ripplerx"

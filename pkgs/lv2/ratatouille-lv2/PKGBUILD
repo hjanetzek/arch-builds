@@ -6,7 +6,9 @@
 # without its X11 GUI, with MOD's TTLs; the modgui images left out.
 pkgname=ratatouille-lv2
 pkgver=0.9.12
-pkgrel=1
+pkgrel=2
+# the same files under another name (Arch/AUR): pacman asks to remove it instead of failing on file conflicts
+conflicts=('ratatouille')
 pkgdesc="Ratatouille neural amp modeler and IR loader (LV2)"
 arch=('aarch64' 'x86_64')
 url="https://github.com/brummer10/Ratatouille.lv2"

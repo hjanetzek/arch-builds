@@ -6,7 +6,9 @@
 # the UI, which hosts skip when its binary is missing. Without the DSP target's -Werror.
 pkgname=aether-lv2
 pkgver=1.2.1
-pkgrel=1
+pkgrel=2
+# the same files under another name (Arch/AUR): pacman asks to remove it instead of failing on file conflicts
+conflicts=('aether.lv2')
 pkgdesc="Aether algorithmic reverb (LV2, no GUI)"
 arch=('x86_64' 'aarch64' 'armv7h')
 url="https://github.com/Dougal-s/Aether"

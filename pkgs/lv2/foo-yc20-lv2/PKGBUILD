@@ -12,7 +12,9 @@ pkgname=foo-yc20-lv2
 _commit=6d2d4a248976a5254c19aba3e141226fd49c5f5d
 _faust=40a919756d09c6b2de19b3299b7eef55997551dc
 pkgver=0_git20181025
-pkgrel=2
+pkgrel=3
+# the same files under another name (Arch/AUR): pacman asks to remove it instead of failing on file conflicts
+conflicts=('foo-yc20')
 pkgdesc="Foo YC20 combo organ (LV2)"
 arch=('x86_64' 'aarch64' 'armv7h')
 url="https://github.com/zynthian/foo-yc20"

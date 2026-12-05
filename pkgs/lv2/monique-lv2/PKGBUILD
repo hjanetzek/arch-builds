@@ -15,7 +15,9 @@ _libs_clap_juce_extensions=0a3e7a6494788ea525e95e12a8b6a51640dcdc3e
 _libs_clap_juce_extensions_clap_libs_clap=df8f16c69ba1c1a15fb105f0c5a2e5b9ac6be742
 _libs_clap_juce_extensions_clap_libs_clap_helpers=7b53a685e11465154b4ccba3065224dbcbf8a893
 pkgver=0_git20240730
-pkgrel=2
+pkgrel=3
+# the same files under another name (Arch/AUR): pacman asks to remove it instead of failing on file conflicts
+conflicts=('monique')
 pkgdesc="Monique monosynth (LV2)"
 arch=('aarch64' 'x86_64')
 url="https://github.com/surge-synthesizer/monique-monosynth"

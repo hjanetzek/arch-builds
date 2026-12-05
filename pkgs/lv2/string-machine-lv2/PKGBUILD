@@ -9,7 +9,9 @@ _commit=7050cb1516fbaf5aaaa2c6cc9999fe5ac100d746
 _dpf=f24e5317cd7b57c8ab36b0987ec29a5579cd5dd2
 _plugins='string-machine string-machine-chorus string-machine-chorus-stereo'
 pkgver=0_git20220219
-pkgrel=1
+pkgrel=2
+# the same files under another name (Arch/AUR): pacman asks to remove it instead of failing on file conflicts
+conflicts=('string-machine')
 pkgdesc="String machine synthesizer and chorus LV2 plugins"
 arch=('x86_64' 'aarch64' 'armv7h')
 url="https://github.com/jpcima/string-machine"

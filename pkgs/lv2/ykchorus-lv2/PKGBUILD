@@ -6,7 +6,9 @@ pkgname=ykchorus-lv2
 _commit=ee0e362f8ef30b55a440715e4da3bfb3dad6a30f
 _dpf=077fcf5758ed6038bfe6e7aee1e407aa02e807b2
 pkgver=0_git20240527
-pkgrel=1
+pkgrel=2
+# the same files under another name (Arch/AUR): pacman asks to remove it instead of failing on file conflicts
+conflicts=('ykchorus')
 pkgdesc="YK Chorus LV2 plugin"
 arch=('x86_64' 'aarch64' 'armv7h')
 url="https://github.com/SpotlightKid/ykchorus"

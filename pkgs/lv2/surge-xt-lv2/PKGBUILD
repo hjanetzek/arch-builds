@@ -11,7 +11,7 @@
 pkgbase=surge-xt-lv2
 pkgname=('surge-xt-lv2-data' 'surge-xt-lv2-data-3rdparty' 'surge-xt-lv2')
 pkgver=1.3.4
-pkgrel=1
+pkgrel=2
 pkgdesc="Surge XT hybrid synthesizer (LV2)"
 arch=('aarch64' 'x86_64')
 url="https://surge-synthesizer.github.io"
@@ -84,6 +84,9 @@ _stage() {
 }
 
 package_surge-xt-lv2-data() {
+	# Arch's data package for its surge-xt (CLAP/VST3): the same files; ours stands in for it
+	provides=("surge-xt-common=${pkgver%%_*}")
+	conflicts=('surge-xt-common')
 	_stage
 	pkgdesc="$pkgdesc (factory patches, wavetables, skins)"
 	_amove usr/share/surge-xt

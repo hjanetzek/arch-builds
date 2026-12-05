@@ -8,7 +8,9 @@ pkgname=cloudreverb-lv2
 _commit=92804eda8439d058a018dad606ebd1c403c37b90
 _juce=d6181bde38d858c283c3b7bf699ce6340c050b5d
 pkgver=0.5
-pkgrel=1
+pkgrel=2
+# the same files under another name (Arch/AUR): pacman asks to remove it instead of failing on file conflicts
+conflicts=('cloudreverb')
 pkgdesc="CloudReverb algorithmic reverb (LV2, with GUI)"
 arch=('aarch64' 'x86_64')
 url="https://github.com/xunil-cloud/CloudReverb"

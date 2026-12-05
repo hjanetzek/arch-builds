@@ -5,7 +5,9 @@
 pkgname=abgate-lv2
 _commit=bcb61514760ead02511620979749fb55a8b447bd
 pkgver=1.2.0_git20210810
-pkgrel=1
+pkgrel=2
+# the same files under another name (Arch/AUR): pacman asks to remove it instead of failing on file conflicts
+conflicts=('abgate.lv2')
 pkgdesc="abGate noise gate LV2 plugin"
 arch=('x86_64' 'aarch64' 'armv7h')
 url="https://github.com/antanasbruzas/abGate"

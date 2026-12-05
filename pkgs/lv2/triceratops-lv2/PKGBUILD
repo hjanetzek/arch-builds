@@ -8,7 +8,9 @@ pkgname=triceratops-lv2
 _commit=ee7fc7aef578a4d936a0cb032627e3042dcfe994
 _dpf=4238e1c7f0351bbe488d79f0899c540543ac7583
 pkgver=0_git20261025
-pkgrel=1
+pkgrel=2
+# the same files under another name (Arch/AUR): pacman asks to remove it instead of failing on file conflicts
+conflicts=('triceratops')
 pkgdesc="Triceratops polyphonic synthesizer (LV2)"
 arch=('x86_64' 'aarch64' 'armv7h')
 url="https://github.com/thunderox/triceratops"
