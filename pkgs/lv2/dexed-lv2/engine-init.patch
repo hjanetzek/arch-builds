@@ -1,0 +1,25 @@
+--- a/dexed.cpp
++++ b/dexed.cpp
+@@ -113,6 +113,12 @@
+ 
+   memset(&voiceStatus, 0, sizeof(VoiceStatus));
+ 
++  // engineType and controllers.core are not initialised otherwise: when the heap memory
++  // happened to hold engineType 0 and a non-NULL core, setEngineType() returned early,
++  // core stayed a junk pointer and the first note crashed in Dx7Note::compute()
++  engineType = 0xff;
++  controllers.core = NULL;
++  refreshVoice = false;
+   setEngineType(DEXED_ENGINE_MODERN);
+ 
+   //add_voices(new DexedVoice(rate));
+--- a/msfa/controllers.h
++++ b/msfa/controllers.h
+@@ -103,6 +103,7 @@
+         amp_mod = 0;
+         pitch_mod = 0;
+         eg_mod = 0;
++        core = NULL;
+     }
+ 
+     void refresh() {
