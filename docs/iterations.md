@@ -549,3 +549,21 @@ that start the Qt UI whatever the configuration says, as a desktop window.
   installed (as nura-builds' kiosk and now arch-builds' package do), and a way to force the UI
   over the config (an option, or the environment winning over the config files for ZYNTHIAN_UI)
   would make the BASH_ENV hook unnecessary.
+
+## 15. Builds dispatched by the sources' CI (zynthian-ui, anton-ctrl)
+
+User, 2026-12-06: pushes to the source repositories build arch-builds packages, as nura-builds
+does via repository_dispatch from the sources' CI (zynthian-ui: main and testing; anton-ctrl:
+main and testing, the testing builds in a repository of their own).
+
+**Status:** done (2026-12-06), see [ci.md](ci.md) for the sender's side (event types, payload,
+run-names, token, what makes a run red).
+- `zynthian-release.yml`, `zynthian-testing.yml`, `anton-ctrl-release.yml`,
+  `anton-ctrl-testing.yml`; helpers `tools/ci-push.sh` (commit and push with redo on a moved
+  main), `tools/ci-run-workflow.sh` (start a workflow, find its run by its title, wait),
+  `tools/ci-check-release.sh` (the release has the version), `tools/anton-ctrl-recipe.sh`
+  (anton-ctrl's recipe from its own packaging/arch/PKGBUILD at the commit),
+  `tools/track-branches.sh --ref` and time versions for zynthian-ui(-testing)
+  (`2610_git<YYYYMMDDhhmmss>`), `tools/ci-publish.sh --repo` (anton-ctrl-testing),
+  test-snapshots' input `reason`. track.yml stays as the fallback (grace of three hours for the
+  dispatched recipes).

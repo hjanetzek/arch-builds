@@ -1,0 +1,123 @@
+# CI: what builds when
+
+| Workflow | Started by | Does |
+|---|---|---|
+| `build.yml` | pushes to main touching `pkgs/`, `sets/`; `track.yml`; the dispatch workflows; by hand | plan (or a given list), build on x86_64 and aarch64, publish to the releases `x86_64`/`aarch64`, then (pushes, `test: true`) the snapshot test |
+| `test-snapshots.yml` | `build.yml`, the zynthian dispatch workflows, by hand | the factory snapshot test against the published repository |
+| `track.yml` | every 3 hours, by hand | moves the recipes of the forks' branches to their tips (`tools/track-branches.sh`), starts `build.yml` |
+| `zynthian-release.yml` | zynthian-ui's CI (repository_dispatch), by hand | zynthian-ui from an exact commit of main |
+| `zynthian-testing.yml` | zynthian-ui's CI, by hand | zynthian-ui-testing from an exact commit of testing |
+| `anton-ctrl-release.yml` | anton-ctrl's CI, by hand | anton-ctrl from an exact commit of main |
+| `anton-ctrl-testing.yml` | anton-ctrl's CI, by hand | anton-ctrl from an exact commit (testing) into the repository anton-ctrl-testing |
+
+## Builds dispatched by the sources' CI
+
+As nura-builds does (its workflows of the same names): the source repository's CI, after its own
+tests pass on a push, sends the commit it tested, and watches the run here; its job turns red when
+the run does.
+
+### What a sender sends
+
+```
+POST https://api.github.com/repos/hjanetzek/arch-builds/dispatches
+{"event_type": "<type>", "client_payload": {"ref": "<full 40-hex commit SHA>", "arches": "all"}}
+```
+
+Answer: 204. `arches` is accepted and ignored (always x86_64 and aarch64). `ref` must be a full
+SHA (a branch name is refused: the run would build whatever the branch is when it starts).
+
+| event_type | workflow file | run-name | package, repository |
+|---|---|---|---|
+| `zynthian-ui-release` | `zynthian-release.yml` | `zynthian-ui-release <SHA>` | zynthian-ui → releases `x86_64`, `aarch64` |
+| `zynthian-ui-testing` | `zynthian-testing.yml` | `zynthian-ui-testing <SHA>` | zynthian-ui-testing → releases `x86_64`, `aarch64` |
+| `anton-ctrl-release` | `anton-ctrl-release.yml` | `anton-ctrl-release <SHA>` | anton-ctrl → releases `x86_64`, `aarch64` |
+| `anton-ctrl-testing` | `anton-ctrl-testing.yml` | `anton-ctrl-testing <SHA>` | anton-ctrl → releases `anton-ctrl-testing-x86_64`, `-aarch64` |
+
+The run-names are the same as nura-builds'. A sender finds its run by it:
+
+```
+gh run list -R hjanetzek/arch-builds --workflow <file> --event repository_dispatch \
+  --created ">=<time of the dispatch>" --json databaseId,displayTitle   # displayTitle contains the SHA
+gh run watch -R hjanetzek/arch-builds <id> --exit-status
+```
+
+By hand: `gh workflow run <file> -f ref=<SHA>` (event workflow_dispatch, same run-name).
+
+**The token** (secret `ZYNTHIAN_ARCH_DISPATCH_TOKEN` in zynthian-ui and anton-ctrl): a
+fine-grained personal access token with access to `hjanetzek/arch-builds` only, permissions
+**Contents: read and write** (the dispatches endpoint needs it) and **Actions: read** (finding and
+watching the run). It doesn't need more: the workflows here push and publish with their own
+`GITHUB_TOKEN`.
+
+### What a run does
+
+1. **The recipe at the commit.** Release workflows commit it to main (bot commit
+   "zynthian-ui 2610_git20261205215128-1: hjanetzek/zynthian-ui commit cf2572b64c26",
+   "anton-ctrl 0.1.0.r20261206133754-1: ..."): `tools/track-branches.sh --only <recipe> --ref
+   <SHA> --commit` (zynthian-ui, zynthian-ui-testing; zynthian-ui-testing's recipe is the one
+   `tools/zynthian-ui-testing.sh` generates from zynthian-ui's), `tools/anton-ctrl-recipe.sh
+   --if-newer --commit` (anton-ctrl, from anton-ctrl's own `packaging/arch/PKGBUILD` at the
+   commit). Pushed with `tools/ci-push.sh` (fetch, reset to origin/main, update, commit, push;
+   again from the fresh main when the push fails). anton-ctrl-testing doesn't commit its recipe
+   (main's recipe is the release's): it is written in the jobs' checkouts.
+2. **Versions** carry the commit's (committer) time, so that each commit has its own, ordered
+   version: zynthian-ui(-testing) `2610_git<YYYYMMDDhhmmss>-1`, anton-ctrl
+   `<its pkgver>.r<YYYYMMDDhhmmss>-1`. **A commit whose version isn't newer than the recipe's
+   (vercmp) is not built, and the run is green** ("the recipe is past it"): repeated and
+   out-of-order dispatches are no-ops. A commit the recipe is already at (e.g. track.yml was
+   first) isn't built again when both releases have it; the test still runs.
+3. **The build.** Release workflows start `build.yml` for the one package (`gh workflow run`: a
+   push with the `GITHUB_TOKEN` starts no workflow) with publish, find its run by its title
+   (`build: <dir> (<event-type> <SHA>)`, `tools/ci-run-workflow.sh`) and wait for it; started again
+   if it was cancelled while pending (GitHub keeps one pending run per concurrency group). Testing
+   workflows build in their own jobs, so that a newer dispatch can cancel them.
+4. **Published?** `tools/ci-check-release.sh`: each release must have the package at the run's
+   version (or a newer one). A green build isn't enough: a build of several packages is green
+   with failed ones.
+5. **The snapshot test** (zynthian only): `test-snapshots.yml` with ui zynthian-ui or
+   zynthian-ui-testing, title `test-snapshots: <ui> (<event-type> <SHA>)`, waited for. Such runs
+   have their own concurrency group: other test runs don't cancel them.
+
+**Red** when the build fails (either architecture), a release lacks the version afterwards, or
+the snapshot test fails. **Cancelled**: a testing run replaced by a newer dispatch (zynthian-ui's
+CI doesn't count that as a failure).
+
+### Concurrency
+
+- Release workflows: one group per workflow (`zynthian-release`, `anton-ctrl-release`), never
+  cancelled; dispatches queue. GitHub keeps one pending run per group: a third dispatch while one
+  runs and one waits replaces the waiting one (cancelled); the newer commit contains it.
+- Testing workflows: no workflow-level group (it would cancel a publish too). Their build jobs
+  (`zynthian-testing-build-<arch>`, `anton-ctrl-testing-build-<arch>`) and zynthian-testing's test
+  job are cancelled by a newer run's; the publish jobs share `publish-<arch>` with build.yml
+  (`publish-anton-ctrl-testing-<arch>`) and are never cancelled. A publish whose version is older
+  than what the release has by then (a newer dispatch was faster) is skipped.
+- `build.yml`: one run at a time (`build`); its publish per architecture (`publish-<arch>`).
+
+### track.yml, the fallback
+
+track.yml still polls every branch (zynthian-ui main and testing too). For zynthian-ui and
+zynthian-ui-testing (marked `dispatch` in `tools/track-branches.sh`) it leaves a tip younger than
+three hours (`TRACK_GRACE`) to the dispatch, and skips a tip whose version isn't newer than the
+recipe's, so it doesn't build what a dispatch built. When zynthian-ui's CI doesn't dispatch (its
+tests failed, the token expired), the poll builds the branch after three to six hours, as before.
+
+## The repository anton-ctrl-testing
+
+Testing builds of anton-ctrl, in a pacman repository of their own (the main repository's
+anton-ctrl stays the release's): releases `anton-ctrl-testing-x86_64` and
+`anton-ctrl-testing-aarch64` (prereleases, created on the first publish), database
+`anton-ctrl-testing.db`, only the testing packages, signed with the same key as arch-builds
+(`keys/arch-builds.asc`). Its dependencies come from arch-builds and Arch. On a device that
+already has `[arch-builds]`, add above it:
+
+```
+[anton-ctrl-testing]
+Server = https://github.com/hjanetzek/arch-builds/releases/download/anton-ctrl-testing-$arch
+```
+
+then `pacman -Sy anton-ctrl`. pacman takes a package from the first repository that has it
+(not the newest version), so with the testing repository first, anton-ctrl comes from there;
+remove the section and `pacman -Syuu` to go back to the release's.
+
+Testing and release builds of the same commit have the same version.
