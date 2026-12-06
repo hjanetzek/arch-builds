@@ -3,7 +3,12 @@
 # (.sig) and the database (repo-add --sign) with the CI key, upload them, and remove the assets of
 # the versions they replace.
 #
-#   ARCH_BUILDS_GPG_KEY=... GH_TOKEN=... tools/ci-publish.sh ARCH DIR
+#   ARCH_BUILDS_GPG_KEY=... GH_TOKEN=... tools/ci-publish.sh [--repo NAME] ARCH DIR
+#
+# --repo NAME: another repository than arch-builds, in the release NAME-ARCH with the database
+# NAME.db (e.g. anton-ctrl-testing: anton-ctrl-testing.db in anton-ctrl-testing-x86_64; created
+# as a prerelease; no manifest.json: nothing plans against it). Its index holds what was published
+# to that release only; devices list it besides arch-builds (docs/ci.md).
 #
 # DIR holds the new *.pkg.tar.zst. The release (tag ARCH) is created if it doesn't exist. The
 # release's manifest.json (recipe hashes per pkgbase, tools/ci-plan.py --plan) gets the new
@@ -15,10 +20,15 @@
 set -euo pipefail
 . "$(dirname "$0")/lib.sh"
 
-(($# == 2)) || die "usage: $0 ARCH DIR"
+name='arch-builds'
+[[ ${1:-} == --repo ]] && { name=$2; shift 2; }
+[[ $name =~ ^[a-z0-9][a-z0-9-]*$ ]] || die "repository name $name"
+(($# == 2)) || die "usage: $0 [--repo NAME] ARCH DIR"
 arch=$1
 new=$(cd "$2" && pwd)
 repo=${GITHUB_REPOSITORY:-hjanetzek/arch-builds}
+tag=$arch prerelease=
+[[ $name == arch-builds ]] || tag=$name-$arch prerelease=--prerelease
 [[ -n ${ARCH_BUILDS_GPG_KEY:-} ]] || die "ARCH_BUILDS_GPG_KEY not set"
 
 shopt -s nullglob
@@ -31,14 +41,17 @@ done
 
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
-if gh release view "$arch" -R "$repo" >/dev/null 2>&1; then
-	gh release download "$arch" -R "$repo" -D "$work" \
-		-p arch-builds.db.tar.gz -p arch-builds.files.tar.gz
-	gh release download "$arch" -R "$repo" -D "$work" -p manifest.json 2>/dev/null || true
+if gh release view "$tag" -R "$repo" >/dev/null 2>&1; then
+	gh release download "$tag" -R "$repo" -D "$work" \
+		-p "$name.db.tar.gz" -p "$name.files.tar.gz"
+	[[ -n $prerelease ]] || gh release download "$tag" -R "$repo" -D "$work" -p manifest.json 2>/dev/null || true
 else
-	echo ">> creating release $arch" >&2
-	gh release create "$arch" -R "$repo" --latest=false --title "arch-builds $arch" --notes "$(cat <<NOTES
-The arch-builds pacman repository for $arch (packages, database, signatures), updated by CI.
+	echo ">> creating release $tag" >&2
+	# shellcheck disable=SC2086 # prerelease: an option or nothing
+	gh release create "$tag" -R "$repo" --latest=false $prerelease --title "$name $arch" --notes "$(cat <<NOTES
+The $name pacman repository for $arch (packages, database, signatures), updated by CI.
+${prerelease:+Testing builds, besides the repository arch-builds (its dependencies); list it above
+[arch-builds] to prefer its packages.}
 
 \`\`\`
 curl -fsSLO https://raw.githubusercontent.com/$repo/main/keys/arch-builds.asc
@@ -50,15 +63,15 @@ pacman-key --lsign-key $PUBLISHED_KEY
 /etc/pacman.conf:
 
 \`\`\`
-[arch-builds]
-Server = https://github.com/$repo/releases/download/\$arch
+[$name]
+Server = https://github.com/$repo/releases/download/${prerelease:+$name-}\$arch
 \`\`\`
 NOTES
 )"
 fi
 cp "${pkgs[@]}" "$work/"
 
-docker run --rm -v "$work:/work" -e ARCH_BUILDS_GPG_KEY -e KEY="$PUBLISHED_KEY" \
+docker run --rm -v "$work:/work" -e ARCH_BUILDS_GPG_KEY -e KEY="$PUBLISHED_KEY" -e NAME="$name" \
 	-e HOST_UID="$(id -u)" -e HOST_GID="$(id -g)" docker.io/archlinux/archlinux:latest bash -euc '
 	GNUPGHOME=$(mktemp -d); export GNUPGHOME
 	gpg --batch --quiet --import <<<"$ARCH_BUILDS_GPG_KEY"
@@ -67,9 +80,9 @@ docker run --rm -v "$work:/work" -e ARCH_BUILDS_GPG_KEY -e KEY="$PUBLISHED_KEY" 
 	for f in *.pkg.tar.zst; do
 		gpg --batch --yes --detach-sign --no-armor -u "$KEY" "$f"
 	done
-	repo-add --sign --key "$KEY" arch-builds.db.tar.gz *.pkg.tar.zst
-	gpg --batch --quiet --verify arch-builds.db.tar.gz.sig arch-builds.db.tar.gz
-	for f in arch-builds.db arch-builds.files arch-builds.db.sig arch-builds.files.sig; do
+	repo-add --sign --key "$KEY" "$NAME.db.tar.gz" *.pkg.tar.zst
+	gpg --batch --quiet --verify "$NAME.db.tar.gz.sig" "$NAME.db.tar.gz"
+	for f in "$NAME.db" "$NAME.files" "$NAME.db.sig" "$NAME.files.sig"; do
 		cp --remove-destination "$(readlink -f "$f")" "$f"
 	done
 	chown -R "$HOST_UID:$HOST_GID" /work
@@ -87,26 +100,31 @@ obsolete=()
 while read -r a; do
 	[[ $a == *.pkg.tar.zst || $a == *.pkg.tar.zst.sig ]] || continue
 	[[ -n ${newname[$(pkgname_of "$a")]:-} && -z ${newfile[$a]:-} ]] && obsolete+=("$a")
-done < <(gh release view "$arch" -R "$repo" --json assets --jq '.assets[].name')
+done < <(gh release view "$tag" -R "$repo" --json assets --jq '.assets[].name')
 
 # the manifest: the built pkgbases' recipe hashes (and adopted entries), against the new database
-bases=()
-for f in "${pkgs[@]}"; do
-	bases+=("$(tar --zstd -xOf "$f" .PKGINFO | sed -n 's/^pkgbase = //p')")
-done
-"$ROOT/tools/ci-plan.py" --update-manifest "$work/manifest.json.new" --arch "$arch" \
-	--db "$work/arch-builds.db" --manifest "$work/manifest.json" $(printf '%s\n' "${bases[@]}" | sort -u)
-mv "$work/manifest.json.new" "$work/manifest.json"
+manifest=
+if [[ -z $prerelease ]]; then
+	bases=()
+	for f in "${pkgs[@]}"; do
+		bases+=("$(tar --zstd -xOf "$f" .PKGINFO | sed -n 's/^pkgbase = //p')")
+	done
+	"$ROOT/tools/ci-plan.py" --update-manifest "$work/manifest.json.new" --arch "$arch" \
+		--db "$work/arch-builds.db" --manifest "$work/manifest.json" $(printf '%s\n' "${bases[@]}" | sort -u)
+	mv "$work/manifest.json.new" "$work/manifest.json"
+	manifest=manifest.json
+fi
 
 cd "$work"
 # packages first, then the database that lists them, then the old versions' files
-gh release upload "$arch" -R "$repo" --clobber ./*.pkg.tar.zst ./*.pkg.tar.zst.sig
-gh release upload "$arch" -R "$repo" --clobber arch-builds.db arch-builds.db.sig \
-	arch-builds.files arch-builds.files.sig arch-builds.db.tar.gz arch-builds.db.tar.gz.sig \
-	arch-builds.files.tar.gz arch-builds.files.tar.gz.sig manifest.json
+gh release upload "$tag" -R "$repo" --clobber ./*.pkg.tar.zst ./*.pkg.tar.zst.sig
+# shellcheck disable=SC2086 # manifest: a file or nothing
+gh release upload "$tag" -R "$repo" --clobber "$name.db" "$name.db.sig" \
+	"$name.files" "$name.files.sig" "$name.db.tar.gz" "$name.db.tar.gz.sig" \
+	"$name.files.tar.gz" "$name.files.tar.gz.sig" $manifest
 for a in "${obsolete[@]}"; do
 	echo ">> removing the replaced $a" >&2
-	gh release delete-asset "$arch" "$a" -R "$repo" -y
+	gh release delete-asset "$tag" "$a" -R "$repo" -y
 done
-echo ">> published to release $arch:" >&2
+echo ">> published to release $tag:" >&2
 printf '  %s\n' "${!newfile[@]}" | sort >&2
