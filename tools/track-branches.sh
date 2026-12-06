@@ -26,21 +26,23 @@ cd "$ROOT"
 # (nura: zynthian's asyncli plus the topic branches) and DrivenByMoss' Rust port (main; nura-builds
 # pins a commit by hand there). zynthian-data and zynthian-sys-config follow upstream zynthian's
 # repositories (fixed commits): not here.
+# The fourth column: flags (time, dispatch; "-": none).
 BRANCHES="
-pkgs/zynthian/zynthian-ui          hjanetzek/zynthian-ui        main
-pkgs/zynthian/zynthian-ui-testing  hjanetzek/zynthian-ui        testing
-pkgs/zynthian/zyncoder             hjanetzek/zyncoder           nura
-pkgs/zynthian/zynthian-webconf     hjanetzek/zynthian-webconf   nura
-pkgs/zynthian/zynthian-packages    hjanetzek/zynthian-packages  nura
-pkgs/zynthian/zynthian-jalv        hjanetzek/jalv               nura
-pkgs/zynthian/drivenbymoss         hjanetzek/drivenbymoss-rust  main
+pkgs/zynthian/zynthian-ui          hjanetzek/zynthian-ui        main     time,dispatch
+pkgs/zynthian/zynthian-ui-testing  hjanetzek/zynthian-ui        testing  time,dispatch
+pkgs/zynthian/zyncoder             hjanetzek/zyncoder           nura     -
+pkgs/zynthian/zynthian-webconf     hjanetzek/zynthian-webconf   nura     -
+pkgs/zynthian/zynthian-packages    hjanetzek/zynthian-packages  nura     -
+pkgs/zynthian/zynthian-jalv        hjanetzek/jalv               nura     -
+pkgs/zynthian/drivenbymoss         hjanetzek/drivenbymoss-rust  main     -
 "
 
-commit= only=
+commit= only= ref=
 while (($#)); do
 	case $1 in
 	--commit) commit=1 ;;
 	--only) only=$2; shift ;;
+	--ref) ref=$2; shift ;;
 	*) sed -n '2,/^set /{/^set /d;s/^# \{0,1\}//;p}' "$0"; exit 2 ;;
 	esac
 	shift
@@ -48,6 +50,18 @@ done
 
 die() { echo "track-branches: $*" >&2; exit 1; }
 note() { echo "track-branches: $*" >&2; }
+[[ -z $ref || ( -n $only && $ref =~ ^[0-9a-f]{40}$ ) ]] || die "--ref needs --only and a full commit SHA"
+grace=${TRACK_GRACE:-10800}
+via=${TRACK_VIA:-tools/track-branches.sh (track.yml)}
+
+# pacman's vercmp: <0, 0, >0
+vcmp() {
+	if command -v vercmp >/dev/null; then
+		vercmp "$1" "$2"
+	else
+		docker run --rm docker.io/archlinux/archlinux:latest vercmp "$1" "$2"
+	fi
+}
 
 # a PKGBUILD's variable (sourced in bash as makepkg does; index for arrays)
 pkgvar() { # FILE EXPRESSION
@@ -57,37 +71,61 @@ pkgvar() { # FILE EXPRESSION
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 moved=0
-while read -r dir repo branch; do
+found=
+while read -r dir repo branch flags; do
 	[[ -n $dir ]] || continue
 	[[ -z $only || ${dir##*/} == "$only" ]] || continue
+	found=1
 	f=$dir/PKGBUILD
 	[[ -f $f ]] || die "$f is missing"
-	tip=$(git ls-remote "https://github.com/$repo" "refs/heads/$branch" | cut -f1)
+	if [[ -n $ref ]]; then
+		tip=$ref what="commit ${ref:0:12}"
+	else
+		tip=$(git ls-remote "https://github.com/$repo" "refs/heads/$branch" | cut -f1)
+		what="$branch at ${tip:0:12}"
+	fi
 	[[ $tip =~ ^[0-9a-f]{40}$ ]] || die "$repo: no branch $branch"
 	old=$(pkgvar "$f" '$_commit')
 	[[ $old =~ ^[0-9a-f]{40}$ ]] || die "$f: no _commit"
-	if [[ $tip == "$old" ]]; then
-		note "${dir##*/}: $repo $branch at ${tip:0:12}, as the recipe"
+	pkgver=$(pkgvar "$f" '$pkgver') pkgrel=$(pkgvar "$f" '$pkgrel')
+	time=
+	[[ ,$flags, == *,time,* ]] && time=1
+	if [[ $tip == "$old" ]] && ! [[ -n $time && $pkgver =~ _git[0-9]{8}$ ]]; then
+		note "${dir##*/}: $repo $what, as the recipe"
 		continue
 	fi
 
-	pkgver=$(pkgvar "$f" '$pkgver') pkgrel=$(pkgvar "$f" '$pkgrel')
 	date=$(gh api "repos/$repo/commits/$tip" --jq .commit.committer.date) # 2026-12-03T13:47:04Z
 	[[ $date =~ ^([0-9]{4})-([0-9]{2})-([0-9]{2})T([0-9]{2}):([0-9]{2}):([0-9]{2})Z$ ]] ||
 		die "$repo $tip: commit date '$date'"
 	d=("${BASH_REMATCH[@]}")
-	if [[ $pkgver =~ ^(.*_git)([0-9]{8})$ ]]; then
+	if [[ -z $ref && ,$flags, == *,dispatch,* && $tip != "$old" ]] &&
+		(($(date +%s) - $(date -d "$date" +%s) < grace)); then
+		note "${dir##*/}: $repo $what, committed $date: left to the dispatch for now"
+		continue
+	fi
+	if [[ -n $time ]]; then
+		[[ $pkgver =~ ^(.*_git)([0-9]{8}|[0-9]{14})$ ]] ||
+			die "$f: pkgver $pkgver doesn't end in _git<date> or _git<date-time>"
+		newver=${BASH_REMATCH[1]}${d[1]}${d[2]}${d[3]}${d[4]}${d[5]}${d[6]} newrel=1
+		if (($(vcmp "$newver-$newrel" "$pkgver-$pkgrel") <= 0)); then
+			note "${dir##*/}: $repo $what ($newver) isn't newer than the recipe ($pkgver-$pkgrel at ${old:0:12}): skipped"
+			continue
+		fi
+	elif [[ $pkgver =~ ^(.*_git)([0-9]{8})$ ]]; then
 		stamp=${d[1]}${d[2]}${d[3]}
 	elif [[ $pkgver =~ ^(.*_p)([0-9]{14})$ ]]; then
 		stamp=${d[1]}${d[2]}${d[3]}${d[4]}${d[5]}${d[6]}
 	else
 		die "$f: pkgver $pkgver ends in neither _git<date> nor _p<date-time>"
 	fi
-	base=${BASH_REMATCH[1]} oldstamp=${BASH_REMATCH[2]}
-	if ((10#$stamp > 10#$oldstamp)); then
-		newver=$base$stamp newrel=1
-	else
-		newver=$pkgver newrel=$((pkgrel + 1))
+	if [[ -z $time ]]; then
+		base=${BASH_REMATCH[1]} oldstamp=${BASH_REMATCH[2]}
+		if ((10#$stamp > 10#$oldstamp)); then
+			newver=$base$stamp newrel=1
+		else
+			newver=$pkgver newrel=$((pkgrel + 1))
+		fi
 	fi
 
 	# the tarball and its checksum, in place of the old commit's (the first source)
@@ -104,19 +142,22 @@ while read -r dir repo branch; do
 		-e "s/^pkgrel=$pkgrel\$/pkgrel=$newrel/" -e "s/$sum0/$sum/" "$f"
 	[[ $(pkgvar "$f" '$_commit $pkgver-$pkgrel ${sha512sums[0]}') == "$tip $newver-$newrel $sum" ]] ||
 		die "$f: the update didn't apply"
+	change=
+	[[ $tip != "$old" ]] || change=", the same commit, pkgver now with its time"
 	echo "$dir $old $tip $newver-$newrel"
 	moved=$((moved + 1))
 	if [[ -n $commit ]]; then
 		subject=$(gh api "repos/$repo/commits/$tip" --jq '.commit.message | split("\n")[0]')
 		git add "$f"
 		git commit -q -F - <<-EOF
-		${dir##*/} $newver-$newrel: $repo $branch at ${tip:0:12}
+		${dir##*/} $newver-$newrel: $repo $what
 
-		$repo's branch $branch moved from ${old:0:12} to ${tip:0:12} ("$subject",
-		committed $date); updated by tools/track-branches.sh (track.yml).
+		$repo's branch $branch: ${old:0:12} to ${tip:0:12} ("$subject",
+		committed $date)${change:-}; updated by $via.
 		EOF
 	fi
 done <<<"$BRANCHES"
+[[ -n $found ]] || die "no recipe ${only:-}"
 
 # zynthian-ui-testing is generated from zynthian-ui's PKGBUILD: still in sync after the updates
 tools/zynthian-ui-testing.sh --check

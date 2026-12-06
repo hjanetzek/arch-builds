@@ -4,6 +4,10 @@
 # _commit and, where it moved, updates _commit, pkgver (the commit's date) and the checksum, one
 # commit per recipe. The commits are pushed to main with the GITHUB_TOKEN, which starts no
 # workflow: the build (plan, publish, then the snapshot test) is started here.
+# zynthian-ui and zynthian-ui-testing are normally updated by zynthian-ui's CI (repository_dispatch:
+# zynthian-release.yml, zynthian-testing.yml, docs/ci.md); here they are the fallback: a tip
+# younger than three hours is left to the dispatch, a recipe at or past the tip is left alone, and
+# the push (tools/ci-push.sh) redoes the update on a fresh main when another workflow pushed.
 # Every three hours, and by hand: gh workflow run track.yml [-f dry_run=true]
 name: track
 on:
@@ -31,11 +35,11 @@ jobs:
         run: |
           git config user.name "arch-builds track"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          before=$(git rev-parse HEAD)
           if [ "$DRY_RUN" = true ]; then
             tools/track-branches.sh | tee moved.txt
           else
-            tools/track-branches.sh --commit | tee moved.txt
+            # commits and pushes (one commit per line of moved.txt)
+            tools/ci-push.sh moved.txt tools/track-branches.sh --commit
           fi
           {
             echo "### branches"
@@ -48,16 +52,15 @@ jobs:
               echo "nothing moved"
             fi
           } >> "$GITHUB_STEP_SUMMARY"
-          n=$(git rev-list --count "$before..HEAD")
+          n=$(wc -l < moved.txt)
+          [ "$DRY_RUN" != true ] || n=0
           echo "commits=$n" >> "$GITHUB_OUTPUT"
           echo "reason=$(awk '{ printf "%s%s", (NR > 1 ? ", " : ""), $1 }' moved.txt | sed 's|pkgs/zynthian/||g')" >> "$GITHUB_OUTPUT"
-      - name: Push and build
+      - name: Build
         if: ${{ steps.track.outputs.commits != '0' }}
         env:
           GH_TOKEN: ${{ github.token }}
           REASON: ${{ steps.track.outputs.reason }}
         run: |
-          git pull --rebase origin main
-          git push origin HEAD:main
           gh workflow run build.yml --ref main -f packages=plan -f publish=true -f test=true \
             -f reason="track: $REASON"
