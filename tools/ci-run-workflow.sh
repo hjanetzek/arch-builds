@@ -25,6 +25,15 @@ wf=$1 match=$2; shift 2
 repo=${GITHUB_REPOSITORY:-hjanetzek/arch-builds}
 server=${GITHUB_SERVER_URL:-https://github.com}
 summary=${GITHUB_STEP_SUMMARY:-/dev/null}
+# gh with retries (GitHub's API answers 502 now and then)
+ghr() {
+	local i
+	for i in 1 2 3 4 5; do
+		"$@" && return 0
+		sleep $((i * 10))
+	done
+	return 1
+}
 last=0
 for ((attempt = 0; attempt <= retries; attempt++)); do
 	start=$(date -u -d '-2 min' +%Y-%m-%dT%H:%M:%SZ)
@@ -34,7 +43,7 @@ for ((attempt = 0; attempt <= retries; attempt++)); do
 	for ((i = 0; i < 40; i++)); do
 		[[ -z $id ]] || break
 		sleep 10
-		id=$(gh run list -R "$repo" --workflow "$wf" --event workflow_dispatch --created ">=$start" \
+		id=$(ghr gh run list -R "$repo" --workflow "$wf" --event workflow_dispatch --created ">=$start" \
 			--limit 50 --json databaseId,displayTitle \
 			--jq "[.[] | select((.displayTitle | contains(\"$match\")) and .databaseId > $last) | .databaseId] | max // empty")
 	done
@@ -46,10 +55,10 @@ for ((attempt = 0; attempt <= retries; attempt++)); do
 	# (gh run watch can end early on an API error: watch until the run is completed)
 	for ((i = 0; i < 20; i++)); do
 		gh run watch "$id" -R "$repo" --interval 30 >/dev/null 2>&1 || true
-		[[ $(gh run view "$id" -R "$repo" --json status --jq .status) == completed ]] && break
+		[[ $(ghr gh run view "$id" -R "$repo" --json status --jq .status) == completed ]] && break
 		sleep 30
 	done
-	conclusion=$(gh run view "$id" -R "$repo" --json conclusion --jq .conclusion)
+	conclusion=$(ghr gh run view "$id" -R "$repo" --json conclusion --jq .conclusion)
 	echo "ci-run-workflow: $wf run $id: $conclusion" >&2
 	echo "  $conclusion" >>"$summary"
 	[[ $conclusion == success ]] && exit 0

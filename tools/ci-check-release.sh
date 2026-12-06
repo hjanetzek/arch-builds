@@ -21,8 +21,19 @@ vcmp() {
 ok=1
 for a in "$@"; do
 	re="^${pkg//./\\.}-([^-]+-[0-9.]+)-($a|any)\\.pkg\\.tar\\.zst\$"
-	have=$(gh release view "$prefix$a" -R "$repo" --json assets --jq '.assets[].name' 2>/dev/null |
-		grep -E "$re" | sed -E "s/$re/\\1/" | head -n 1 || true)
+	# (retries: GitHub's API answers 502 now and then; a missing release is an empty list)
+	assets=
+	for i in 1 2 3 4 5; do
+		if assets=$(gh release view "$prefix$a" -R "$repo" --json assets --jq '.assets[].name' 2>&1); then
+			break
+		elif [[ $assets == *"release not found"* ]]; then
+			assets=
+			break
+		fi
+		assets=
+		sleep $((i * 10))
+	done
+	have=$(grep -E "$re" <<<"$assets" | sed -E "s/$re/\\1/" | head -n 1 || true)
 	if [[ -n $have ]] && (($(vcmp "$have" "$ver") >= 0)); then
 		msg="$prefix$a: $pkg $have"
 		[[ $have == "$ver" ]] || msg+=" (newer than $ver)"
