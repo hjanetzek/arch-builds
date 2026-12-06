@@ -1,0 +1,81 @@
+# Anton (anton-ctrl: libanton and the AntonWidget QML module) from an exact commit of
+# hjanetzek/anton-ctrl main, built and published to the releases x86_64 and aarch64 (the arch-builds
+# repository), started by anton-ctrl's CI after its tests pass on a push to main
+# (repository_dispatch anton-ctrl-release; the token ZYNTHIAN_ARCH_DISPATCH_TOKEN lives in
+# anton-ctrl) or by hand. As nura-builds' anton-ctrl-release.yml; docs/ci.md.
+#
+#   POST /repos/hjanetzek/arch-builds/dispatches
+#   {"event_type": "anton-ctrl-release", "client_payload": {"ref": "<full SHA>"}}
+#   gh workflow run anton-ctrl-release.yml -f ref=<full SHA>
+#
+# 1. pkgs/zynthian/anton-ctrl/PKGBUILD written from anton-ctrl's packaging/arch/PKGBUILD at the
+#    commit (tools/anton-ctrl-recipe.sh: version <its pkgver>.r<commit time>), committed and
+#    pushed to main (tools/ci-push.sh); not newer than the recipe: green, nothing built
+# 2. build.yml for anton-ctrl on both architectures with publish, found by its title
+#    ("build: ... (anton-ctrl-release <SHA>)") and waited for
+# 3. both releases checked for the new anton-ctrl (a green build isn't a published package)
+# Red when 2 or 3 fails: anton-ctrl's CI watches this run (it finds it by the title).
+name: anton-ctrl-release
+run-name: anton-ctrl-release ${{ inputs.ref || github.event.client_payload.ref }}
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: "anton-ctrl commit (full 40-hex SHA)"
+        type: string
+        required: true
+  repository_dispatch:
+    types: [anton-ctrl-release]
+
+# one release at a time, never cancelled (GitHub keeps one pending run per group: a third
+# dispatch replaces the pending one, whose commit the newer one contains)
+concurrency: { group: anton-ctrl-release, cancel-in-progress: false }
+permissions: { contents: read }
+
+jobs:
+  release:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 300
+    permissions: { contents: write, actions: write }
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REF: ${{ inputs.ref || github.event.client_payload.ref }}
+      DIR: pkgs/zynthian/anton-ctrl
+      RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+    steps:
+      - uses: actions/checkout@v7
+        with: { ref: main }
+      - name: Recipe at the commit
+        id: recipe
+        run: |
+          [[ $REF =~ ^[0-9a-f]{40}$ ]] || { echo "ref '$REF' isn't a full commit SHA"; exit 1; }
+          git config user.name "arch-builds anton-ctrl-release"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          TRACK_VIA="anton-ctrl-release.yml ($RUN_URL)" \
+            tools/ci-push.sh moved.txt tools/anton-ctrl-recipe.sh --if-newer --commit "$REF"
+          read -r commit ver < <(bash -c '. "$1"; echo "$_commit $pkgver-$pkgrel"' - "$DIR/PKGBUILD")
+          if [ "$commit" != "$REF" ]; then
+            echo "### anton-ctrl ${REF:0:12}: the recipe is past it (${commit:0:12}, $ver): nothing to do" | tee -a "$GITHUB_STEP_SUMMARY"
+            echo "go=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          echo "### anton-ctrl $ver (${REF:0:12})" >> "$GITHUB_STEP_SUMMARY"
+          { echo "go=true"; echo "version=$ver"; } >> "$GITHUB_OUTPUT"
+          if tools/ci-check-release.sh anton-ctrl "$ver" x86_64 aarch64 2>/dev/null; then
+            echo "already published" | tee -a "$GITHUB_STEP_SUMMARY"
+            echo "build=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "build=true" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Build and publish (build.yml)
+        if: ${{ steps.recipe.outputs.build == 'true' }}
+        run: |
+          tools/ci-run-workflow.sh --retry-cancelled 3 build.yml "anton-ctrl-release $REF" \
+            -f packages="$DIR" -f arch=both -f publish=true -f test=false -f reason="anton-ctrl-release $REF"
+      - name: Published?
+        if: ${{ steps.recipe.outputs.go == 'true' && !cancelled() }}
+        env:
+          VERSION: ${{ steps.recipe.outputs.version }}
+        run: |
+          tools/ci-check-release.sh anton-ctrl "$VERSION" x86_64 aarch64
+          echo "anton-ctrl $REF released" | tee -a "$GITHUB_STEP_SUMMARY"
