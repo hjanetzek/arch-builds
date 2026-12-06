@@ -1,0 +1,170 @@
+# zynthian-ui-testing (zynthian-ui from the branch testing of hjanetzek/zynthian-ui, its own
+# package: tools/zynthian-ui-testing.sh) from an exact commit, built and published to the releases
+# x86_64 and aarch64 (the normal repository, as before), started by zynthian-ui's CI after its tests
+# pass on a push to testing (repository_dispatch zynthian-ui-testing; the token
+# ZYNTHIAN_ARCH_DISPATCH_TOKEN lives in zynthian-ui) or by hand. As nura-builds'
+# zynthian-testing.yml; docs/ci.md.
+#
+#   POST /repos/hjanetzek/arch-builds/dispatches
+#   {"event_type": "zynthian-ui-testing", "client_payload": {"ref": "<full SHA>", "arches": "all"}}
+#   gh workflow run zynthian-testing.yml -f ref=<full SHA>
+#
+# recipe: pkgs/zynthian/zynthian-ui-testing set to the commit (tools/track-branches.sh --ref),
+#   committed and pushed to main; not newer than the recipe's version: green, nothing built
+# build: here (not build.yml, so that a newer dispatch can cancel it), both architectures
+# publish: into the releases x86_64 / aarch64 (tools/ci-publish.sh; the group publish-<arch> that
+#   build.yml's publish uses: never cancelled, never two at once), then both checked
+# test: the factory snapshot test (test-snapshots.yml, ui zynthian-ui-testing), waited for
+# A newer dispatch cancels this run's build and test (job concurrency; the run ends cancelled,
+# which zynthian-ui's CI doesn't count as a failure), never its publish. Red when the build, the
+# publish or the test fails.
+name: zynthian-testing
+run-name: zynthian-ui-testing ${{ inputs.ref || github.event.client_payload.ref }}
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: "zynthian-ui testing commit (full 40-hex SHA)"
+        type: string
+        required: true
+  repository_dispatch:
+    types: [zynthian-ui-testing]
+
+# (no workflow-level concurrency: it would cancel a publish too; the jobs have their own groups)
+permissions: { contents: read }
+env:
+  REF: ${{ inputs.ref || github.event.client_payload.ref }}
+  DIR: pkgs/zynthian/zynthian-ui-testing
+  PKG: zynthian-ui-testing
+
+jobs:
+  recipe:
+    runs-on: ubuntu-24.04
+    permissions: { contents: write }
+    concurrency: { group: zynthian-testing-recipe, cancel-in-progress: false }
+    outputs:
+      go: ${{ steps.recipe.outputs.go }}
+      build: ${{ steps.recipe.outputs.build }}
+      version: ${{ steps.recipe.outputs.version }}
+      commit: ${{ steps.recipe.outputs.commit }}
+    steps:
+      - uses: actions/checkout@v7
+        with: { ref: main }
+      - id: recipe
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TRACK_VIA: "zynthian-testing.yml (${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }})"
+        run: |
+          [[ $REF =~ ^[0-9a-f]{40}$ ]] || { echo "ref '$REF' isn't a full commit SHA"; exit 1; }
+          git config user.name "arch-builds zynthian-testing"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          tools/ci-push.sh moved.txt tools/track-branches.sh --commit --only "$PKG" --ref "$REF"
+          read -r commit ver < <(bash -c '. "$1"; echo "$_commit $pkgver-$pkgrel"' - "$DIR/PKGBUILD")
+          if [ "$commit" != "$REF" ]; then
+            echo "### $PKG ${REF:0:12}: the recipe is past it (${commit:0:12}, $ver): nothing to do" | tee -a "$GITHUB_STEP_SUMMARY"
+            echo "go=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          echo "### $PKG $ver (${REF:0:12})" >> "$GITHUB_STEP_SUMMARY"
+          { echo "go=true"; echo "version=$ver"; echo "commit=$(git rev-parse HEAD)"; } >> "$GITHUB_OUTPUT"
+          if tools/ci-check-release.sh "$PKG" "$ver" x86_64 aarch64 2>/dev/null; then
+            echo "already published" | tee -a "$GITHUB_STEP_SUMMARY"
+            echo "build=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "build=true" >> "$GITHUB_OUTPUT"
+          fi
+
+  build:
+    needs: recipe
+    if: ${{ needs.recipe.outputs.build == 'true' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        arch: [x86_64, aarch64]
+    runs-on: ${{ matrix.arch == 'x86_64' && 'ubuntu-24.04' || 'ubuntu-24.04-arm' }}
+    timeout-minutes: 120
+    # a newer dispatch's build replaces this one
+    concurrency: { group: "zynthian-testing-build-${{ matrix.arch }}", cancel-in-progress: true }
+    env:
+      ARCH: ${{ matrix.arch }}
+    steps:
+      - uses: actions/checkout@v7
+        with: { ref: "${{ needs.recipe.outputs.commit }}", persist-credentials: false }
+      - name: Build image
+        run: bash -euc '. tools/lib.sh; ensure_image "$ARCH"'
+      - name: Build
+        run: tools/ci-build.sh "$ARCH" "$DIR"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: packages-${{ matrix.arch }}
+          path: out/${{ matrix.arch }}/*.pkg.tar.zst
+          retention-days: 7
+      - uses: actions/upload-artifact@v7
+        if: success() || failure()
+        with:
+          name: logs-${{ matrix.arch }}
+          path: cache/logs/
+          if-no-files-found: ignore
+          retention-days: 7
+
+  publish:
+    needs: [recipe, build]
+    # each architecture whose build succeeded (the other one's artifact is missing)
+    if: ${{ !cancelled() && needs.recipe.outputs.build == 'true' && needs.build.result != 'cancelled' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        arch: [x86_64, aarch64]
+    runs-on: ubuntu-24.04
+    permissions: { contents: write }
+    concurrency: { group: "publish-${{ matrix.arch }}", cancel-in-progress: false }
+    steps:
+      - uses: actions/checkout@v7
+        with: { ref: "${{ needs.recipe.outputs.commit }}", persist-credentials: false }
+      - uses: actions/download-artifact@v8
+        id: dl
+        continue-on-error: true
+        with: { name: "packages-${{ matrix.arch }}", path: new }
+      - name: Publish
+        if: ${{ steps.dl.outcome == 'success' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ARCH_BUILDS_GPG_KEY: ${{ secrets.ARCH_BUILDS_GPG_KEY }}
+          ARCH: ${{ matrix.arch }}
+          VERSION: ${{ needs.recipe.outputs.version }}
+        run: |
+          # a newer zynthian-ui-testing published meanwhile (by a newer dispatch): not replaced
+          # by this older one
+          if tools/ci-check-release.sh "$PKG" "$VERSION" "$ARCH" 2>/dev/null; then
+            echo "$ARCH: $PKG $VERSION or newer is published already: skipped" | tee -a "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          tools/ci-publish.sh "$ARCH" new
+
+  test:
+    needs: [recipe, build, publish]
+    if: >-
+      ${{ !cancelled() && needs.recipe.outputs.go == 'true'
+      && needs.build.result != 'failure' && needs.build.result != 'cancelled'
+      && needs.publish.result != 'failure' && needs.publish.result != 'cancelled' }}
+    runs-on: ubuntu-24.04
+    permissions: { actions: write }
+    # a newer dispatch's test replaces this one (and cancels the test-snapshots run, below)
+    concurrency: { group: zynthian-testing-test, cancel-in-progress: true }
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7
+        with: { persist-credentials: false }
+      - name: Published?
+        env:
+          VERSION: ${{ needs.recipe.outputs.version }}
+        run: tools/ci-check-release.sh "$PKG" "$VERSION" x86_64 aarch64
+      - name: Factory snapshot test (test-snapshots.yml)
+        run: |
+          tools/ci-run-workflow.sh --id-file test-run.id test-snapshots.yml "zynthian-ui-testing $REF" \
+            -f ui=zynthian-ui-testing -f reason="zynthian-ui-testing $REF"
+          echo "$PKG $REF published and tested" | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Cancel the test run (this run was replaced)
+        if: ${{ cancelled() && hashFiles('test-run.id') != '' }}
+        run: gh run cancel "$(cat test-run.id)" -R "${{ github.repository }}" || true

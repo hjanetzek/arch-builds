@@ -1,0 +1,89 @@
+# zynthian-ui from an exact commit of hjanetzek/zynthian-ui main, built and published to the
+# releases x86_64 and aarch64, started by zynthian-ui's CI after its tests pass on a push to main
+# (repository_dispatch zynthian-ui-release; the token ZYNTHIAN_ARCH_DISPATCH_TOKEN lives in
+# zynthian-ui) or by hand. As nura-builds' zynthian-release.yml; docs/ci.md.
+#
+#   POST /repos/hjanetzek/arch-builds/dispatches
+#   {"event_type": "zynthian-ui-release", "client_payload": {"ref": "<full SHA>", "arches": "all"}}
+#   gh workflow run zynthian-release.yml -f ref=<full SHA>
+#
+# 1. the recipe pkgs/zynthian/zynthian-ui set to the commit (tools/track-branches.sh --ref: _commit,
+#    pkgver with the commit's time, checksum), committed and pushed to main (tools/ci-push.sh);
+#    a commit whose version isn't newer than the recipe's: green, nothing built (a repeated or
+#    late dispatch; the recipe is past it)
+# 2. build.yml for zynthian-ui on both architectures with publish (a GITHUB_TOKEN push starts no
+#    workflow), found by its title ("build: ... (zynthian-ui-release <SHA>)") and waited for
+# 3. both releases checked for the new zynthian-ui (a green build isn't a published package)
+# 4. the factory snapshot test (test-snapshots.yml, ui zynthian-ui), waited for
+# Red when any of 2-4 fails: zynthian-ui's CI watches this run (it finds it by the title).
+name: zynthian-release
+run-name: zynthian-ui-release ${{ inputs.ref || github.event.client_payload.ref }}
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: "zynthian-ui commit (full 40-hex SHA)"
+        type: string
+        required: true
+  repository_dispatch:
+    types: [zynthian-ui-release]
+
+# one release at a time, never cancelled (every push to main lands; but GitHub keeps only one
+# pending run per group: a third dispatch replaces the pending one, whose commit the newer one
+# contains)
+concurrency: { group: zynthian-release, cancel-in-progress: false }
+permissions: { contents: read }
+
+jobs:
+  release:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 350
+    permissions: { contents: write, actions: write }
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REF: ${{ inputs.ref || github.event.client_payload.ref }}
+      DIR: pkgs/zynthian/zynthian-ui
+    steps:
+      - uses: actions/checkout@v7
+        with: { ref: main }
+      - name: Recipe at the commit
+        id: recipe
+        env:
+          TRACK_VIA: "zynthian-release.yml (${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }})"
+        run: |
+          [[ $REF =~ ^[0-9a-f]{40}$ ]] || { echo "ref '$REF' isn't a full commit SHA"; exit 1; }
+          git config user.name "arch-builds zynthian-release"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          tools/ci-push.sh moved.txt tools/track-branches.sh --commit --only "${DIR##*/}" --ref "$REF"
+          read -r commit ver < <(bash -c '. "$1"; echo "$_commit $pkgver-$pkgrel"' - "$DIR/PKGBUILD")
+          if [ "$commit" != "$REF" ]; then
+            echo "### zynthian-ui ${REF:0:12}: the recipe is past it (${commit:0:12}, $ver): nothing to do" | tee -a "$GITHUB_STEP_SUMMARY"
+            echo "go=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          echo "### zynthian-ui $ver (${REF:0:12})" >> "$GITHUB_STEP_SUMMARY"
+          echo "go=true" >> "$GITHUB_OUTPUT"
+          echo "version=$ver" >> "$GITHUB_OUTPUT"
+          # already published (track.yml's fallback was first, or a repeated dispatch): no build
+          if tools/ci-check-release.sh zynthian-ui "$ver" x86_64 aarch64 2>/dev/null; then
+            echo "already published" | tee -a "$GITHUB_STEP_SUMMARY"
+            echo "build=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "build=true" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Build and publish (build.yml)
+        if: ${{ steps.recipe.outputs.build == 'true' }}
+        run: |
+          tools/ci-run-workflow.sh --retry-cancelled 3 build.yml "zynthian-ui-release $REF" \
+            -f packages="$DIR" -f arch=both -f publish=true -f test=false -f reason="zynthian-ui-release $REF"
+      - name: Published?
+        if: ${{ steps.recipe.outputs.go == 'true' && !cancelled() }}
+        env:
+          VERSION: ${{ steps.recipe.outputs.version }}
+        run: tools/ci-check-release.sh zynthian-ui "$VERSION" x86_64 aarch64
+      - name: Factory snapshot test (test-snapshots.yml)
+        if: ${{ steps.recipe.outputs.go == 'true' }}
+        run: |
+          tools/ci-run-workflow.sh test-snapshots.yml "zynthian-ui-release $REF" \
+            -f ui=zynthian-ui -f reason="zynthian-ui-release $REF"
+          echo "zynthian-ui $REF released and tested" | tee -a "$GITHUB_STEP_SUMMARY"

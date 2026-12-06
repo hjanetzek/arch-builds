@@ -6,9 +6,12 @@
 # with screenshots). Started by the build workflow after it published (pushes to main, and the
 # runs track.yml starts: ui says which zynthian-ui it built), and by hand:
 #   gh workflow run test-snapshots.yml [-f ui=zynthian-ui-testing|both]
+# zynthian-release.yml and zynthian-testing.yml start it with a reason (the zynthian-ui commit, in
+# the title, by which they find the run and watch it); such runs have a concurrency group of their
+# own (nothing else cancels them; zynthian-testing.yml cancels its own when a newer one replaces it).
 # The content packs (the SFZ chains' instruments, ~1.2 GB from GitHub/os.zynthian.org) are cached.
 name: test-snapshots
-run-name: "test-snapshots: ${{ inputs.ui }}${{ inputs.only && format(' ({0})', inputs.only) || '' }}"
+run-name: "test-snapshots: ${{ inputs.ui }}${{ inputs.only && format(' ({0})', inputs.only) || '' }}${{ inputs.reason && format(' ({0})', inputs.reason) || '' }}"
 on:
   workflow_dispatch:
     inputs:
@@ -25,9 +28,16 @@ on:
         type: choice
         options: [zynthian-ui, zynthian-ui-testing, both]
         default: zynthian-ui
+      reason:
+        description: "shown in the run's title (zynthian-release/-testing: the commit); a run with a reason isn't cancelled by newer runs"
+        type: string
+        default: ""
 permissions: { contents: read }
-# a new run replaces a running one for the same zynthian-ui (a newer build was published)
-concurrency: { group: "test-snapshots-${{ inputs.ui }}", cancel-in-progress: true }
+# a new run replaces a running one for the same zynthian-ui (a newer build was published), except
+# runs with a reason (their own group)
+concurrency:
+  group: "test-snapshots-${{ inputs.ui }}${{ inputs.reason && format('-{0}', github.run_id) || '' }}"
+  cancel-in-progress: true
 jobs:
   test:
     strategy:
