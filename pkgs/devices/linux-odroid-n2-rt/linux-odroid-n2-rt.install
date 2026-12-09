@@ -1,0 +1,19 @@
+# ALARM's linux-aarch64.install, plus a hint for the boot configuration
+post_install() {
+  if [[ ! -e boot/extlinux/extlinux.conf && ! -e boot/boot.scr ]]; then
+    echo "No /boot/extlinux/extlinux.conf: U-Boot needs one to boot this kernel,"
+    echo "see /usr/share/linux-odroid-n2-rt/extlinux.conf."
+  fi
+  post_upgrade
+}
+
+post_upgrade() {
+  if findmnt --fstab -uno SOURCE /boot &>/dev/null && ! mountpoint -q /boot; then
+    echo "WARNING: /boot appears to be a separate partition but is not mounted."
+  fi
+}
+
+post_remove() {
+  rm -f boot/initramfs-linux.img
+  rm -f boot/initramfs-linux-fallback.img
+}

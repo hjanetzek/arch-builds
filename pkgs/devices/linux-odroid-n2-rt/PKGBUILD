@@ -1,0 +1,102 @@
+# Maintainer: arch-builds <https://github.com/hjanetzek/arch-builds>
+# Mainline kernel with PREEMPT_RT for the Hardkernel ODROID N2/N2+ (Amlogic S922X),
+# docs/devices/odroid-n2.md: kernel.org's v$pkgver plus the series of the kernel fork
+# (https://github.com/hjanetzek/linux, branch $_fork_branch at $_fork_commit): pmaports'
+# linux-postmarketos-amlogic patches, the N2's TDM-B header with a CS42448 and its ASoC fixes,
+# arch/arm64/configs/odroid_n2_rt_defconfig (pmaports' amlogic config with PREEMPT_RT, 1000 Hz, the
+# ALSA sequencer, the CS42448 codec) and an upstream 7.3 fix for resolve_btfids with current kernel
+# headers. The same tree nura-builds packages as linux-postmarketos-amlogic-rt.
+# Series mode (tools/kernel-fork-pkgbuild.py): source=() pins the fork CI's series tarball (the
+# release asset series/$_fork_branch, byte-reproducible, never replaced) by its sha512, prepare()
+# applies its patches/; a fork push updates it through kernel-fork.yml.
+# Boot: ALARM's linux-aarch64 layout, which uboot-odroid-n2 (mainline U-Boot, distro boot) and
+# ALARM's extlinux.conf for the N2 expect: /boot/Image, /boot/dtbs/amlogic/*.dtb (with symbols,
+# for overlays), /boot/initramfs-linux.img from mkinitcpio (the preset below, as linux-aarch64's).
+# An extlinux.conf to start from: /usr/share/linux-odroid-n2-rt/extlinux.conf (not installed to
+# /boot/extlinux: that file is the image's or the user's). The Arch kernel image is
+# /usr/lib/modules/<release>/vmlinuz as well (it triggers mkinitcpio's hook).
+# Built with clang (LLVM=1) as pmaports and the fork's CI build this tree; BTF needs pahole.
+pkgbase=linux-odroid-n2-rt
+pkgname=linux-odroid-n2-rt
+pkgver=7.2.14
+pkgrel=1
+_fork_branch=linux-hardkernel-odroid-n2-7.2.14
+_fork_commit=48a5c61bede6ce59e74ee9596d2aac31791b4f07
+_fork_series="https://github.com/hjanetzek/linux/releases/download/series/linux-hardkernel-odroid-n2-7.2.14/linux-hardkernel-odroid-n2-7.2.14-48a5c61bede6.tar.gz"
+pkgdesc="Mainline kernel for the ODROID N2/N2+ (Amlogic S922X), PREEMPT_RT"
+arch=('aarch64')
+url="https://github.com/hjanetzek/linux/tree/$_fork_branch"
+license=('GPL-2.0-only')
+depends=('coreutils' 'initramfs' 'kmod')
+optdepends=('uboot-odroid-n2: the boot loader (mainline U-Boot, reads /boot/extlinux/extlinux.conf)'
+	'linux-firmware: firmware images needed for some devices'
+	'wireless-regdb: to set the correct wireless channels of your country')
+provides=("linux=$pkgver" 'WIREGUARD-MODULE')
+conflicts=('linux' 'linux-aarch64' 'linux-odroid-n2')
+install=$pkgname.install
+makedepends=('bc' 'clang' 'cpio' 'gettext' 'libelf' 'lld' 'llvm' 'openssl' 'pahole' 'perl' 'python' 'tar' 'xz' 'zstd')
+options=('!strip' '!debug' '!lto')
+_defconfig=odroid_n2_rt_defconfig
+source=("https://cdn.kernel.org/pub/linux/kernel/v${pkgver%%.*}.x/linux-$pkgver.tar.xz"
+	"$_fork_series"
+	extlinux.conf
+	linux.preset)
+sha512sums=('8022410ec064a1640e934fba5f15f1db1c3882ecdd8fc6a816d304d2963050d2ba06d360e45334f58a62785001b1af16d237c54e56cfb97f064c5f5488f34216'
+	'517593df495ce0386b603d0d1c97583f14838d940832a6d6cb55e05aa7b040c6978ba9771494dd19e257f22c291401f7141cf972967cec1b249adcc3901c7b71'
+	'cec037496be2932e936ff53468aa4d3238fd1b96cbbc869e1c434fc9cd2e084739aed33536e9a484eb81afa2b54aa02c5f58a5a153dee5250090365a911ee53e'
+	'ef3f347d6c1fa697087bb809c71e2cdd835d69996287f5c58dafacb039308b65dd30b9752a4891ebe29e021b4975563f35c695abfd8774a058acf90d96313a27')
+_make() {
+	make ARCH=arm64 LLVM=1 KBUILD_BUILD_HOST=arch-builds KBUILD_BUILD_USER="$pkgbase" \
+		KBUILD_BUILD_TIMESTAMP="$(date -Ru${SOURCE_DATE_EPOCH:+d @$SOURCE_DATE_EPOCH})" "$@"
+}
+
+prepare() {
+	# the series tarball is the commit's (its series.env)
+	grep -qx "SHA=$_fork_commit" series.env || { echo "series.env isn't $_fork_commit"; return 1; }
+	cd linux-$pkgver
+	local p
+	for p in "$srcdir"/patches/[0-9][0-9][0-9][0-9]-*.patch; do
+		echo "applying ${p##*/}"
+		patch -Np1 -i "$p"
+	done
+	# the release Arch-style: <version>-<pkgrel>-odroid-n2-rt
+	echo "-$pkgrel" > localversion.10-pkgrel
+	echo "${pkgbase#linux}" > localversion.20-pkgname
+	unset LDFLAGS
+	_make "$_defconfig"
+	grep -qx "CONFIG_PREEMPT_RT=y" .config || { echo "config: PREEMPT_RT not set"; return 1; }
+	grep -qx "CONFIG_HZ=1000" .config || { echo "config: HZ not 1000"; return 1; }
+	_make -s kernelrelease > version
+	echo "kernel release: $(<version)"
+}
+
+build() {
+	cd linux-$pkgver
+	unset LDFLAGS
+	_make Image modules
+	# with symbols, for overlays applied by U-Boot (as linux-aarch64)
+	_make DTC_FLAGS="-@" dtbs
+}
+
+package() {
+	cd linux-$pkgver
+	unset LDFLAGS
+	local kr modulesdir
+	kr=$(<version)
+	modulesdir="$pkgdir/usr/lib/modules/$kr"
+
+	install -Dm644 arch/arm64/boot/Image "$pkgdir"/boot/Image
+	_make INSTALL_DTBS_PATH="$pkgdir/boot/dtbs" dtbs_install
+	install -Dm644 arch/arm64/boot/Image "$modulesdir"/vmlinuz
+	# mkinitcpio's hook names the kernel by it
+	echo "$pkgbase" | install -Dm644 /dev/stdin "$modulesdir"/pkgbase
+	# kmod's alpm hook runs depmod
+	_make INSTALL_MOD_PATH="$pkgdir/usr" INSTALL_MOD_STRIP=1 DEPMOD=/doesnt/exist modules_install
+	rm -f "$modulesdir"/build
+	install -Dm644 .config "$modulesdir"/config
+	install -Dm644 System.map "$modulesdir"/System.map
+
+	sed "s|%PKGBASE%|$pkgbase|g; s|%KERNVER%|$kr|g" "$srcdir"/linux.preset |
+		install -Dm644 /dev/stdin "$pkgdir/etc/mkinitcpio.d/$pkgbase.preset"
+	install -Dm644 "$srcdir"/extlinux.conf "$pkgdir/usr/share/$pkgbase/extlinux.conf"
+}
