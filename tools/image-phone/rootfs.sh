@@ -54,7 +54,7 @@ userdel -r alarm 2>/dev/null || true
 passwd -l root >/dev/null
 useradd -m -G wheel,audio,video,input -s /bin/bash "$user"
 printf '%s:%s\n' "$user" "$(cat /in/password)" | chpasswd
-echo '%wheel ALL=(ALL:ALL) ALL' > /etc/sudoers.d/10-wheel
+printf '%s\n' 'Defaults lecture=never' '%wheel ALL=(ALL:ALL) ALL' > /etc/sudoers.d/10-wheel
 chmod 0440 /etc/sudoers.d/10-wheel
 if [[ -s /in/authorized_keys ]]; then
 	install -d -m700 -o "$user" -g "$user" /home/"$user"/.ssh
