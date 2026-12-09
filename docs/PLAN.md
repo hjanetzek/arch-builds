@@ -16,6 +16,8 @@ Linux and Arch Linux ARM.
    need (deviceinfo, mkinitfs with USB networking and root in userdata, boot-deploy for Android
    boot images, firmware packages, charging/power key conventions); Arch has none of it. They stay
    on nura-builds; their kernel patch stacks could be shared later.
+   (2026-12-09: pmOS' mkinitfs and boot-deploy do run on Arch with small patches, tested in
+   QEMU: [mkinitfs-on-arch.md](mkinitfs-on-arch.md).)
 
 ## What nura-builds has (where to look)
 

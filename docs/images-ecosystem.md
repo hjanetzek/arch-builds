@@ -2,7 +2,8 @@
 
 Research of 2026-12-09 for the question "if zynthian development moves to Arch, what is
 postmarketOS still needed for?". It covers what exists for *building and running images* on our
-devices; whether pmOS' mkinitfs runs on Arch is tested separately. Nothing here was built or booted
+devices; whether pmOS' mkinitfs runs on Arch is tested separately ([mkinitfs-on-arch.md](mkinitfs-on-arch.md):
+it does, with small patches). Nothing here was built or booted
 yet: "should work" means "the pieces exist", not "tested".
 
 What nura-builds uses from pmOS today: pmbootstrap (build chroots, image installation with
