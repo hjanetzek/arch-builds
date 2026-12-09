@@ -56,6 +56,10 @@ printf '%s:%s\n' "$user" "$(cat /in/password)" | chpasswd
 passwd -l root >/dev/null
 printf '%s\n' 'Defaults lecture=never' '%wheel ALL=(ALL:ALL) ALL' > /etc/sudoers.d/10-wheel
 chmod 0440 /etc/sudoers.d/10-wheel
+# the bench: passwordless sudo for alarm (agents run sudo over ssh; a tinkering device on the LAN,
+# login only with the SSH keys or the console)
+printf '%s\n' "$user ALL=(ALL:ALL) NOPASSWD: ALL" > /etc/sudoers.d/20-$user-nopasswd
+chmod 0440 /etc/sudoers.d/20-$user-nopasswd
 if [[ -s /in/authorized_keys ]]; then
 	install -d -m700 -o "$user" -g "$user" /home/"$user"/.ssh
 	install -m600 -o "$user" -g "$user" /in/authorized_keys /home/"$user"/.ssh/authorized_keys

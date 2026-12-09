@@ -32,8 +32,8 @@ Built by `tools/image-rpi.sh raspberrypi-2` (settings: `tools/image-rpi/raspberr
   `/var/lib/arch-builds-image/root-grown`).
 - **User** `alarm` (ALARM's own) with a random password (`out/images/raspberrypi-2/user-password.txt`,
   made once, not in git) and the host user's public keys (`~/.ssh/id_ed25519.pub`, `id_rsa.pub`;
-  only `*.pub` files are read) in `~alarm/.ssh/authorized_keys`; groups `wheel` (sudo with the
-  password), `uucp` (`/dev/ttyAMA0`, `/dev/ttyACM*`), `plugdev`. **root is locked** (as the
+  only `*.pub` files are read) in `~alarm/.ssh/authorized_keys`; groups `wheel` (sudo; passwordless
+  for `alarm`: `/etc/sudoers.d/20-alarm-nopasswd`, a bench device), `uucp` (`/dev/ttyAMA0`, `/dev/ttyACM*`), `plugdev`. **root is locked** (as the
   hermes image; use `sudo`).
 - **Network**: ALARM's systemd-networkd DHCP on `eth0`/`en*`, systemd-resolved with
   **mDNS** (`MulticastDNS=yes` in `resolved.conf.d` and on the links): the Pi answers as
