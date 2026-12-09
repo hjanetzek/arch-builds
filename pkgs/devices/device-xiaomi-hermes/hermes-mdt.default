@@ -1,7 +1,13 @@
 # Xiaomi Redmi Note 2: MicroDexed-touch as the session (hermes-mdt@<user>.service), read by the
 # service (systemd EnvironmentFile: plain VAR=value lines) and its setup script
-# the CPU governor while the session runs (restored when the service stops)
-#MDT_GOVERNOR=performance
+# the CPU governor while the session runs (restored when the service stops): ondemand goes to
+# 1885 MHz as soon as a core's load passes MDT_UP_THRESHOLD % and steps down only after
+# MDT_DOWN_FACTOR sampling periods (8 ms each: 125 = 1 s) below it; schedutil clocks down to
+# 1482 MHz with MDT's light load and the audio threads' share doubles; performance keeps all 8
+# cores at 1885 MHz all the time
+#MDT_GOVERNOR=ondemand
+#MDT_UP_THRESHOLD=50
+#MDT_DOWN_FACTOR=125
 # the backlight while the session runs (0-255; mainline charges slowly: a bright panel and full load
 # drain the battery even on USB)
 #MDT_BRIGHTNESS=64

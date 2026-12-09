@@ -1,8 +1,11 @@
 #!/bin/sh
 # device-xiaomi-hermes: hermes-mdt@.service's root part (from nura-builds' OpenRC service).
-#   start: the CPU governor MDT_GOVERNOR (default performance: schedutil clocks down to 1482 MHz
-#          with MDT's light load and the audio threads' share doubles; all 8 cores share one
-#          policy), the backlight at MDT_BRIGHTNESS (default 64) unless MDT_ARGS has --headless
+#   start: the CPU governor MDT_GOVERNOR (default ondemand, all 8 cores share one policy: up to
+#          1885 MHz as soon as a core's load passes MDT_UP_THRESHOLD % (default 50), down only
+#          after MDT_DOWN_FACTOR sampling periods of 8 ms (default 125 = 1 s) below it; schedutil
+#          clocks down to 1482 MHz with MDT's light load and the audio threads' share doubles,
+#          performance keeps the cores at 1885 MHz all the time), the backlight at MDT_BRIGHTNESS
+#          (default 64) unless MDT_ARGS has --headless
 #   stop:  the governor as it was
 . /etc/default/hermes-mdt 2>/dev/null
 policy=/sys/devices/system/cpu/cpufreq/policy0
@@ -10,7 +13,11 @@ case $1 in
 start)
 	if [ -w "$policy/scaling_governor" ]; then
 		cat "$policy/scaling_governor" > /run/hermes-mdt.governor
-		echo "${MDT_GOVERNOR:-performance}" > "$policy/scaling_governor"
+		echo "${MDT_GOVERNOR:-ondemand}" > "$policy/scaling_governor"
+		if [ -d "$policy/ondemand" ]; then
+			echo "${MDT_UP_THRESHOLD:-50}" > "$policy/ondemand/up_threshold"
+			echo "${MDT_DOWN_FACTOR:-125}" > "$policy/ondemand/sampling_down_factor"
+		fi
 	fi
 	case " ${MDT_ARGS:-} " in
 	*" --headless "*) ;;
