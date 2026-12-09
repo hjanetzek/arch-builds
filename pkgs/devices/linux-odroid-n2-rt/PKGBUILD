@@ -19,10 +19,10 @@
 pkgbase=linux-odroid-n2-rt
 pkgname=linux-odroid-n2-rt
 pkgver=7.2.14
-pkgrel=1
+pkgrel=2
 _fork_branch=linux-hardkernel-odroid-n2-7.2.14
-_fork_commit=48a5c61bede6ce59e74ee9596d2aac31791b4f07
-_fork_series="https://github.com/hjanetzek/linux/releases/download/series/linux-hardkernel-odroid-n2-7.2.14/linux-hardkernel-odroid-n2-7.2.14-48a5c61bede6.tar.gz"
+_fork_commit=4b01ddc1b39a608120985e57bdc5fc48266229cc
+_fork_series="https://github.com/hjanetzek/linux/releases/download/series/linux-hardkernel-odroid-n2-7.2.14/linux-hardkernel-odroid-n2-7.2.14-4b01ddc1b39a.tar.gz"
 pkgdesc="Mainline kernel for the ODROID N2/N2+ (Amlogic S922X), PREEMPT_RT"
 arch=('aarch64')
 url="https://github.com/hjanetzek/linux/tree/$_fork_branch"
@@ -42,7 +42,7 @@ source=("https://cdn.kernel.org/pub/linux/kernel/v${pkgver%%.*}.x/linux-$pkgver.
 	extlinux.conf
 	linux.preset)
 sha512sums=('8022410ec064a1640e934fba5f15f1db1c3882ecdd8fc6a816d304d2963050d2ba06d360e45334f58a62785001b1af16d237c54e56cfb97f064c5f5488f34216'
-	'517593df495ce0386b603d0d1c97583f14838d940832a6d6cb55e05aa7b040c6978ba9771494dd19e257f22c291401f7141cf972967cec1b249adcc3901c7b71'
+	'b0349059015a8947c78a702127bee79698eb0d5ff1c61363538c6d0d958eff57ccc1ef9835580543ddb536f63436aac6990b4f091df811916cae043ffc56808a'
 	'cec037496be2932e936ff53468aa4d3238fd1b96cbbc869e1c434fc9cd2e084739aed33536e9a484eb81afa2b54aa02c5f58a5a153dee5250090365a911ee53e'
 	'ef3f347d6c1fa697087bb809c71e2cdd835d69996287f5c58dafacb039308b65dd30b9752a4891ebe29e021b4975563f35c695abfd8774a058acf90d96313a27')
 _make() {
