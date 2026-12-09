@@ -1,0 +1,28 @@
+# Maintainer: arch-builds <https://github.com/hjanetzek/arch-builds>
+# iskey from postmarketOS' buffybox: "is one of these keys pressed?", for postmarketos-initramfs
+# (docs/mkinitfs-on-arch.md): the debug shell / halt-on-key checks at boot (Volume Down / Left
+# Ctrl, Volume Up / Left Shift) and the "boot anyway" prompt after a failed fsck. Only the iskey
+# subproject of buffybox (its own meson project, libevdev only; the rest needs lvgl). Built from
+# the git tag (gitlab.postmarketos.org's archives need a login now).
+pkgname=iskey
+_buffybox=3.6.0
+pkgver=$_buffybox
+pkgrel=1
+pkgdesc="Tiny utility to check whether a key is pressed (postmarketOS buffybox' iskey)"
+arch=('x86_64' 'aarch64' 'armv7h')
+url="https://gitlab.postmarketos.org/postmarketOS/buffybox/-/tree/master/iskey"
+license=('GPL-3.0-or-later')
+depends=('glibc' 'libevdev')
+makedepends=('git' 'meson')
+source=("git+https://gitlab.postmarketos.org/postmarketOS/buffybox.git#tag=$_buffybox")
+sha512sums=('48868f79612df051b3b21930a966bf767dc270c59a65dcfa3feaea4af8a608a8c4885cd25327e960889d698170fd62e9e8e0a6830e57bb1006f70e02f82c9129')
+
+build() {
+	arch-meson buffybox/iskey build
+	meson compile -C build
+}
+
+package() {
+	install -Dm755 build/iskey -t "$pkgdir"/usr/bin/
+	install -Dm644 buffybox/iskey/README.md -t "$pkgdir"/usr/share/doc/$pkgname/
+}
