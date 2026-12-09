@@ -58,9 +58,10 @@ set_docker_arch_opts() {
 }
 
 # Download (if newer) and verify ALARM's root filesystem tarball into cache/alarm/; prints its path.
+# TARBALL: another of ALARM's tarballs than the generic one (ArchLinuxARM-rpi-armv7-latest.tar.gz).
 fetch_alarm() {
 	local arch=$1 f dir keyring
-	f=$(alarm_tarball "$arch")
+	f=${2:-$(alarm_tarball "$arch")}
 	dir=$ROOT/cache/alarm
 	mkdir -p "$dir"
 	echo ">> fetching $f" >&2

@@ -1,0 +1,29 @@
+// From the cynthian repository, branch expander, expander/bench/pi2/sdio-maxfreq-overlay.dts
+// at 8dade05dd4b7 (the pico-sd-expander session; its copy is the reference).
+// sdio-maxfreq: caps the clock of the SDIO controller that the Raspberry Pi
+// kernel's "sdio" overlay puts on GPIO 22-27 (&mmc, the Arasan controller,
+// driver bcm2835-mmc: mmc_of_parse() reads max-frequency), for bringing up
+// the expander as an SDIO card. In config.txt after the sdio overlay:
+//
+//   dtoverlay=sdio,bus_width=1,gpios_22_25
+//   dtoverlay=sdio-maxfreq,freq=1000000
+//
+// Build: dtc -@ -I dts -O dtb -o sdio-maxfreq.dtbo sdio-maxfreq-overlay.dts
+// and copy it to /boot/overlays/.
+/dts-v1/;
+/plugin/;
+
+/ {
+	compatible = "brcm,bcm2835";
+
+	fragment@0 {
+		target = <&mmc>;
+		maxfreq: __overlay__ {
+			max-frequency = <1000000>;
+		};
+	};
+
+	__overrides__ {
+		freq = <&maxfreq>, "max-frequency:0";
+	};
+};
