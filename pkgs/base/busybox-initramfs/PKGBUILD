@@ -1,0 +1,55 @@
+# Maintainer: arch-builds <https://github.com/hjanetzek/arch-builds>
+# A static busybox for postmarketos-initramfs' first stage (research package,
+# docs/mkinitfs-on-arch.md), installed beside Arch's busybox, not instead of it. Why not Arch's:
+# - FEATURE_SH_STANDALONE / FEATURE_PREFER_APPLETS: its ash runs its own applets before PATH, so the
+#   init got busybox' losetup (no --show) and modprobe instead of util-linux' and kmod's;
+# - MODPROBE_SMALL without aliases: "modprobe -a" fails, mdev's modalias loading doesn't work.
+# tc is off: it doesn't build with current kernel headers (CBQ was removed in Linux 6.3; Arch's
+# busybox package dates from before).
+# config.arch is Arch's busybox config (packaging/packages/busybox at
+# f318b009, 1.36.1-4), changed in build() as below; 0001-modutils-kernel-decompression.patch lets the
+# kernel unpack zstd-compressed modules (Arch's kernels), which busybox can't.
+pkgname=busybox-initramfs
+pkgver=1.36.1
+pkgrel=1
+pkgdesc="Static busybox for the postmarketOS initramfs (no standalone shell, full modprobe)"
+arch=('x86_64' 'aarch64' 'armv7h')
+url="https://www.busybox.net"
+license=('GPL-2.0-only')
+makedepends=('musl' 'kernel-headers-musl')
+# the tarball's sha256 is the one in Arch's PKGBUILD, which checks its signature (Denys Vlasenko,
+# C9E9416F76E610DBD09D040F47B70C55ACC9965B); tools/build.sh has no keyring for source signatures
+source=("https://www.busybox.net/downloads/busybox-$pkgver.tar.bz2"
+	config.arch
+	0001-modutils-kernel-decompression.patch)
+sha256sums=('b8cc24c9574d809e7279c3be349795c5d5ceb6fdf19ca709f80cde50e47de314'
+            '239001693b58e471c594952b9805c24b0d8174ba2cab245cd624e4423d993cd3'
+            '4aeedca2e9fa096732fdecfe6121827c6f19fe9a0eeb5af71cdd23917a10c0ac')
+
+prepare() {
+	cd busybox-$pkgver
+	patch -Np1 -i "$srcdir"/0001-modutils-kernel-decompression.patch
+}
+
+build() {
+	cd busybox-$pkgver
+	sed -e 's/^CONFIG_FEATURE_PREFER_APPLETS=y/# CONFIG_FEATURE_PREFER_APPLETS is not set/' \
+		-e 's/^CONFIG_FEATURE_SH_STANDALONE=y/# CONFIG_FEATURE_SH_STANDALONE is not set/' \
+		-e 's/^CONFIG_MODPROBE_SMALL=y/# CONFIG_MODPROBE_SMALL is not set/' \
+		-e '/CONFIG_FEATURE_MODPROBE_SMALL_CHECK_ALREADY_LOADED/d' \
+		-e 's/^# CONFIG_FEATURE_MODUTILS_ALIAS is not set/CONFIG_FEATURE_MODUTILS_ALIAS=y/' \
+		-e 's/^# CONFIG_FEATURE_MODUTILS_SYMBOLS is not set/CONFIG_FEATURE_MODUTILS_SYMBOLS=y/' \
+		-e 's/^# CONFIG_FEATURE_MODPROBE_BLACKLIST is not set/CONFIG_FEATURE_MODPROBE_BLACKLIST=y/' \
+		-e 's/^CONFIG_TC=y/# CONFIG_TC is not set/' \
+		"$srcdir"/config.arch > .config
+	# the options MODPROBE_SMALL hid (insmod/rmmod/lsmod/depmod/modinfo, ...): their defaults
+	yes '' | make CC=musl-gcc oldconfig >/dev/null
+	grep -E '^CONFIG_(MODPROBE|INSMOD|RMMOD|LSMOD|DEPMOD|FEATURE_MODUTILS_ALIAS|STATIC)=' .config
+	export KCONFIG_NOTIMESTAMP=1
+	make CC=musl-gcc
+}
+
+package() {
+	cd busybox-$pkgver
+	install -Dm755 busybox "$pkgdir"/usr/lib/postmarketos-initramfs/busybox
+}
