@@ -1,0 +1,57 @@
+# Maintainer: arch-builds <https://github.com/hjanetzek/arch-builds>
+# Raspberry Pi's picotool (RP2040/RP2350: load, info, reboot into BOOTSEL, OTP, signing) for Arch
+# Linux ARM, which doesn't have it (built for the Raspberry Pi 2 bench image, armv7h:
+# docs/devices/raspberrypi-2.md). After the AUR's picotool, but self-contained: the pico-sdk
+# sources (only headers and CMake files are used; no ARM cross compiler, the embedded RP2350
+# binaries are the precompiled ones, USE_PRECOMPILED) and the SDK's mbedtls submodule (signing
+# and hashing) are build-time sources, not a pico-sdk package.
+# udev: upstream's rules unchanged (uaccess for local sessions, group plugdev for SSH users);
+# Arch has no plugdev group, so sysusers.d makes one.
+pkgname=picotool
+pkgver=2.3.1
+pkgrel=1
+_sdkver=2.3.1
+# pico-sdk 2.3.1's lib/mbedtls submodule
+_mbedtls=0bebf8b8c7f07abe3571ded48a11aa907a1ffb20
+pkgdesc="Tool for working with RP2040/RP2350 binaries and devices"
+arch=('x86_64' 'aarch64' 'armv7h')
+url="https://github.com/raspberrypi/picotool"
+license=('BSD-3-Clause')
+depends=('glibc' 'libgcc' 'libstdc++' 'libusb')
+makedepends=('cmake')
+source=("$pkgname-$pkgver.tar.gz::$url/releases/download/$pkgver/$pkgname-$pkgver.tar.gz"
+	"pico-sdk-$_sdkver.tar.gz::https://github.com/raspberrypi/pico-sdk/archive/refs/tags/$_sdkver.tar.gz"
+	"mbedtls-$_mbedtls.tar.gz::https://github.com/Mbed-TLS/mbedtls/archive/$_mbedtls.tar.gz"
+	picotool.sysusers)
+sha512sums=('1d2db4863108b14493ca7c6effe5809bf0b17de50fdbc0ff047e9110510bd306e70df13fa18ca1d6cffcd4bb8509fd73f1027d3e35337f5f263273819e89f2df'
+            '23b6a470a1dea8c9e1a6fdf3c448446950b3b792b677d54fa804927612d8395da157ee59f3b051d8a94e251059166d36172da3b49a9358dfd7de39ca72deb2fe'
+            '9e25ca4e3fd497c41821aa904219c5a49bc7a6b765be6aa4b19626fb70ee75ba60bb4e02806a7a840c8c3f5954631fa6b6aeeff0592647083795ad02971fe73e'
+            '0fb20b4e1b558deda242315d4943f1f651a903dbe5d079e5a81d190aa199e874a66fc912a57617e336db6a93da94e97258552143363866d6513f09ecd1a0cfd8')
+
+prepare() {
+	rmdir pico-sdk-$_sdkver/lib/mbedtls
+	ln -s ../../mbedtls-$_mbedtls pico-sdk-$_sdkver/lib/mbedtls
+}
+
+build() {
+	cmake -B build -S $pkgname-$pkgver \
+		-DCMAKE_BUILD_TYPE=None \
+		-DCMAKE_INSTALL_PREFIX=/usr \
+		-DPICO_SDK_PATH="$srcdir/pico-sdk-$_sdkver" \
+		-DUSE_PRECOMPILED=true \
+		-DCMAKE_POLICY_VERSION_MINIMUM=3.5
+	cmake --build build
+}
+
+check() {
+	./build/picotool version
+	./build/picotool help | grep -q load
+}
+
+package() {
+	DESTDIR="$pkgdir" cmake --install build
+	install -Dm644 $pkgname-$pkgver/udev/60-picotool.rules -t "$pkgdir"/usr/lib/udev/rules.d/
+	install -Dm644 picotool.sysusers "$pkgdir"/usr/lib/sysusers.d/picotool.conf
+	install -Dm644 $pkgname-$pkgver/README.md -t "$pkgdir"/usr/share/doc/$pkgname/
+	install -Dm644 $pkgname-$pkgver/LICENSE.TXT -t "$pkgdir"/usr/share/licenses/$pkgname/
+}

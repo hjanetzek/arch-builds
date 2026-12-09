@@ -1,0 +1,2 @@
+# picotool's udev rules give group plugdev access to RP2040/RP2350 devices
+g plugdev - -
