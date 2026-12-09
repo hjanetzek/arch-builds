@@ -1,0 +1,66 @@
+# Maintainer: arch-builds <https://github.com/hjanetzek/arch-builds>
+# postmarketOS' initramfs generator (Go) for Arch Linux / Arch Linux ARM: research package
+# (docs/mkinitfs-on-arch.md). The init scripts and file lists are in postmarketos-initramfs, the
+# boot files (Android boot.img, depthcharge kpart, ...) come from boot-deploy.
+# Differences from pmaports' main/postmarketos-mkinitfs:
+# - 0001-kernel-version-modules-dir.patch: Arch's kernel packages don't install
+#   /usr/share/kernel/<flavor>/kernel.release; the version comes from the one
+#   /usr/lib/modules/<version> with a pkgbase (Arch) or modules.order (ALARM's linux-aarch64).
+# - an alpm hook instead of the apk trigger: it copies the kernel to /boot/vmlinuz-<pkgbase> (what
+#   mkinitcpio's install hook does on Arch, and where boot-deploy looks for it) and runs mkinitfs
+#   when a deviceinfo exists. Hence provides=initramfs, which Arch's kernels depend on.
+# - built from the git tag: the release tarballs on gitlab.postmarketos.org (now redirecting to
+#   gitlab.nura.eco) need a login since 2026; Go modules with go mod download.
+pkgname=postmarketos-mkinitfs
+pkgver=2.12.2
+pkgrel=1
+pkgdesc="postmarketOS' initramfs generator (initramfs + initramfs-extra from deviceinfo and file lists)"
+arch=('x86_64' 'aarch64' 'armv7h')
+url="https://gitlab.postmarketos.org/postmarketOS/postmarketos-mkinitfs"
+license=('GPL-3.0-or-later')
+depends=('glibc' 'boot-deploy')
+makedepends=('go' 'git' 'scdoc')
+provides=('initramfs')
+source=("git+https://gitlab.postmarketos.org/postmarketOS/postmarketos-mkinitfs.git#tag=$pkgver"
+	0001-kernel-version-modules-dir.patch
+	90-mkinitfs-install.hook
+	60-mkinitfs-remove.hook
+	mkinitfs-install)
+sha512sums=('e65ecf796b6ed107b501518d2b6d32b6fb7fe28b673e8d6987ccec83e675c3b71875d97728dcc2dce4ef7f2f4985112ae87c9423b34dd6e9952bc476f4fbeca2'
+            '0e0fee9cab8f73efe2e8aa6a893325960143217e1b5fccf8cd9cee7cb96a9afe8716619c552f69d4a3b550862ff4a4e673bb76c68e232c154aced49919377e48'
+            '859c86bb37f07ca970846bdc99121e17b3551331e17e230e7aed25f3e65e2310531d753235c352129f25684ade67f2d2dcf33517c202a8904279531869d8671e'
+            '0e2c3ea385ad9178ba73fb5e9032be856f6d94dab61e5167482cd4e2337082ae65fa8cda9290df8ab0ee5c50be35f6639c093cc4416e7bd9f41a98bf59ce5058'
+            '1a2746b777d7d4a4f11459b07c49a09940eea94a94355c9dd961f57a00afd37121ea4229ea279765214c7bdaff5821b7e70a0450e7f3250ce82004ef3e53b922')
+
+prepare() {
+	cd postmarketos-mkinitfs
+	patch -Np1 -i "$srcdir"/0001-kernel-version-modules-dir.patch
+	export GOPATH="$srcdir/gopath" GOFLAGS="-modcacherw"
+	go mod download
+}
+
+build() {
+	cd postmarketos-mkinitfs
+	export GOPATH="$srcdir/gopath"
+	export CGO_CPPFLAGS="$CPPFLAGS" CGO_CFLAGS="$CFLAGS" CGO_CXXFLAGS="$CXXFLAGS" CGO_LDFLAGS="$LDFLAGS"
+	export GOFLAGS="-buildmode=pie -trimpath -mod=readonly -modcacherw"
+	go build -ldflags "-linkmode=external -X main.Version=$pkgver" -o mkinitfs ./cmd/mkinitfs
+	scdoc < doc/mkinitfs.1.scd > mkinitfs.1
+}
+
+check() {
+	cd postmarketos-mkinitfs
+	export GOPATH="$srcdir/gopath" GOFLAGS="-mod=readonly -modcacherw"
+	go test ./...
+}
+
+package() {
+	cd postmarketos-mkinitfs
+	install -Dm755 mkinitfs -t "$pkgdir"/usr/bin/
+	install -Dm644 mkinitfs.1 -t "$pkgdir"/usr/share/man/man1/
+	install -Dm644 "$srcdir"/90-mkinitfs-install.hook "$srcdir"/60-mkinitfs-remove.hook \
+		-t "$pkgdir"/usr/share/libalpm/hooks/
+	install -Dm755 "$srcdir"/mkinitfs-install -t "$pkgdir"/usr/share/libalpm/scripts/
+	# the directories users put their own lists and hooks into (as in pmaports)
+	install -d "$pkgdir"/etc/mkinitfs/{dirs,files,files-extra,hooks,hooks-extra,modules,modules-extra}
+}

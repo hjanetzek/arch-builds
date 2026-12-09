@@ -1,0 +1,45 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: arch-builds <https://github.com/hjanetzek/arch-builds>
+Date: Wed, 9 Dec 2026 13:45:29 +0100
+Subject: [PATCH] osutil: find the kernel version in /usr/lib/modules when
+ there's no kernel.release (Arch Linux)
+
+---
+ internal/osutil/osutil.go | 19 +++++++++++++++++++
+ 1 file changed, 19 insertions(+)
+
+diff --git a/internal/osutil/osutil.go b/internal/osutil/osutil.go
+index 279bd00..ab57b72 100644
+--- a/internal/osutil/osutil.go
++++ b/internal/osutil/osutil.go
+@@ -57,11 +57,30 @@ func getKernelReleaseFile() (string, error) {
+ 	return files[0], nil
+ }
+ 
++// Arch Linux' kernel packages don't install /usr/share/kernel/<flavor>/kernel.release (an Alpine
++// convention). Their module directory /usr/lib/modules/<version> has a pkgbase file (Arch Linux)
++// or at least the kernel's modules.order (Arch Linux ARM's linux-aarch64): take the one there is.
++func getKernelVersionFromModulesDir() (string, error) {
++	for _, marker := range []string{"pkgbase", "modules.order"} {
++		files, _ := filepath.Glob(filepath.Join("/usr/lib/modules/*", marker))
++		if len(files) == 1 {
++			return filepath.Base(filepath.Dir(files[0])), nil
++		}
++		if len(files) > 1 {
++			return "", fmt.Errorf("only one kernel is supported, found: %q", files)
++		}
++	}
++	return "", fmt.Errorf("no kernel found in /usr/lib/modules")
++}
++
+ func GetKernelVersion() (string, error) {
+ 	var version string
+ 
+ 	releaseFile, err := getKernelReleaseFile()
+ 	if err != nil {
++		if v, merr := getKernelVersionFromModulesDir(); merr == nil {
++			return v, nil
++		}
+ 		return version, err
+ 	}
+ 

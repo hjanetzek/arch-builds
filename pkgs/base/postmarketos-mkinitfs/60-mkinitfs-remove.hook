@@ -1,0 +1,11 @@
+# postmarketos-mkinitfs: remove /boot/vmlinuz-<pkgbase> with its kernel
+[Trigger]
+Type = Path
+Operation = Remove
+Target = usr/lib/modules/*/vmlinuz
+
+[Action]
+Description = Removing the kernel from /boot...
+When = PreTransaction
+Exec = /usr/share/libalpm/scripts/mkinitfs-install remove
+NeedsTargets

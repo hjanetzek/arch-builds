@@ -1,0 +1,21 @@
+# postmarketos-mkinitfs: the kernel to /boot/vmlinuz-<pkgbase>, then mkinitfs (initramfs,
+# initramfs-extra and boot-deploy's boot files in /boot). The paths are those of pmaports'
+# apk trigger, plus the kernel image.
+[Trigger]
+Type = Path
+Operation = Install
+Operation = Upgrade
+Target = usr/lib/modules/*/vmlinuz
+Target = usr/lib/firmware/*
+Target = usr/lib/udev/*
+Target = usr/share/deviceinfo/*
+Target = usr/share/mkinitfs/*
+Target = usr/lib/kernel-cmdline.d/*
+Target = usr/lib/postmarketos-initramfs/busybox
+Target = usr/bin/unudhcpd
+
+[Action]
+Description = Updating the kernel and initramfs with mkinitfs...
+When = PostTransaction
+Exec = /usr/share/libalpm/scripts/mkinitfs-install install
+NeedsTargets

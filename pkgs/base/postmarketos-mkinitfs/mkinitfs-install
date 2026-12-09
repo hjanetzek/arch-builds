@@ -1,0 +1,31 @@
+#!/bin/sh
+# alpm hook of postmarketos-mkinitfs. Targets (paths) on stdin.
+#   install: copy each kernel in the targets to /boot/vmlinuz-<pkgbase>, then run mkinitfs, unless
+#            there's no deviceinfo (as pmaports' trigger) or MKINITFS_SKIP=1 (image builds, which
+#            run mkinitfs once at the end).
+#   remove:  remove /boot/vmlinuz-<pkgbase> of each kernel in the targets.
+set -e
+action=$1
+while read -r target; do
+	case $target in
+	usr/lib/modules/*/vmlinuz) ;;
+	*) continue ;;
+	esac
+	dir=/${target%/vmlinuz}
+	[ -f "$dir/pkgbase" ] || continue
+	pkgbase=$(cat "$dir/pkgbase")
+	case $action in
+	install) install -Dm644 "/$target" "/boot/vmlinuz-$pkgbase" ;;
+	remove) rm -f "/boot/vmlinuz-$pkgbase" ;;
+	esac
+done
+[ "$action" = install ] || exit 0
+if ! [ -f /usr/share/deviceinfo/deviceinfo ] && ! [ -f /etc/deviceinfo ]; then
+	echo "mkinitfs: skipping (no deviceinfo file found)"
+	exit 0
+fi
+if [ "${MKINITFS_SKIP:-}" = 1 ]; then
+	echo "mkinitfs: skipping (MKINITFS_SKIP=1)"
+	exit 0
+fi
+exec mkinitfs
