@@ -156,10 +156,28 @@ Tests (scripts in `tools/mkinitfs-test/`, host side `run-*.sh`, container side t
 - **unudhcpd:** `getprotobyname("udp")` reads `/etc/protocols` on glibc (musl has it built in);
   the initramfs has none: "getprotobyname failed", no DHCP server. Patched to `IPPROTO_UDP`
   (upstreamable).
-- Missing compared to pmOS: the FDE unlocker (unl0kr, AUR), the splash (plymouth hook), `iskey`
-  (the volume-key debug shell), `beebzzr` (vibration), buffyboard. Harmless messages: mdev's
+- Missing compared to pmOS: the FDE unlocker (unl0kr, AUR), the splash (plymouth hook), `beebzzr`
+  (vibration), buffyboard (iskey: packaged since, see below). Harmless messages: mdev's
   `/lib/mdev/persistent-storage` (not in pmaports' lists either), the firmware path
   `/lib/firmware/postmarketos`.
+
+- **Missing tools must not hang the boot** (found 2026-12-09 in the Redmi Note 2's boot-only test:
+  our initramfs with Nura's musl initramfs-extra on pmOS_boot; candidates to report upstream,
+  `0003-init-fsck-unavailable-no-iskey.patch`): `check_filesystem` counted e2fsck's exit code
+  127 (not runnable: it comes from initramfs-extra, here a mismatched one) as a broken
+  filesystem, and then waited for `iskey KEY_LEFTSHIFT KEY_VOLUMEUP` in a busy loop, forever,
+  since iskey wasn't in the initramfs ("iskey: not found" endlessly). Now 126/127 skip the check
+  with a warning, and without iskey the "boot anyway" prompt continues after 10 s (with iskey
+  the loop sleeps 0.1 s between checks). Also upstream: the f2fs branch tests `$?` of
+  `status=$?` (always 0, so f2fs never fails the check). iskey is packaged now (`pkgs/base/iskey`,
+  buffybox 3.6.0's iskey subproject, libevdev only) and in the first stage, so the
+  debug-shell/halt keys at boot and the prompt work (on the Redmi Note 2 Volume Up/Down are
+  gpio-keys / keypad on mainline). Tested in QEMU (`tools/mkinitfs-test/run-vm.sh` with
+  `RAMDISK=` and a modified initramfs-extra in the disk image): e2fsck missing → "fsck not
+  available (exit code 127), check skipped", boot; a failing fsck without iskey → "iskey not
+  available: booting anyway in 10 s", boot 10 s later; the normal image with iskey: no change.
+  e2fsck stays in initramfs-extra: the checks only run in the second stage, after the extra is
+  unpacked.
 
 ### boot-deploy
 
