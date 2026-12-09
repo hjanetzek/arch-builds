@@ -63,6 +63,10 @@ chmod 0440 /etc/sudoers.d/20-$user-nopasswd
 if [[ -s /in/authorized_keys ]]; then
 	install -d -m700 -o "$user" -g "$user" /home/"$user"/.ssh
 	install -m600 -o "$user" -g "$user" /in/authorized_keys /home/"$user"/.ssh/authorized_keys
+	# key-only SSH: with passwordless sudo a password login would be root (the console keeps the
+	# password); only with keys installed, so an image without them stays reachable
+	install -d /etc/ssh/sshd_config.d
+	echo 'PasswordAuthentication no' > /etc/ssh/sshd_config.d/10-key-only.conf
 fi
 
 # all Raspberry Pi USB devices (RP2040/RP2350 BOOTSEL, Debug Probe, the Pico's own firmware) for
