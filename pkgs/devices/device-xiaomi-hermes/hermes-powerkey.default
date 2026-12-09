@@ -5,3 +5,5 @@
 #REBOOT_PRESS=3
 # held this long: power off
 #POWEROFF_PRESS=8
+# the MDT session stopped and the screen off after this long without a press of the power key (0: off)
+#IDLE=1800
