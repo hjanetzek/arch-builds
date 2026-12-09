@@ -54,7 +54,7 @@ docker run --rm --name "$c" "${DOCKER_ARCH_OPTS[@]}" \
 	--ulimit nofile=1024:524288 \
 	-e HOST_UID="$(id -u)" -e HOST_GID="$(id -g)" \
 	-e ARCH_BUILDS_CFLAGS="$cflags" -e ARCH_BUILDS_JOBS="$jobs" -e NOCHECK="$nocheck" \
-	-e ARCH="$arch" \
+	-e ARCH="$arch" -e EMULATED="$EMULATED" \
 	"$IMAGE" bash -euc "$CONTAINER_PACMAN_SETUP"'
 		install -m644 /conf/makepkg-$ARCH.conf /etc/makepkg.conf.d/arch-builds.conf
 		# ALARM root filesystems come with the user alarm (uid/gid 1000)
@@ -66,6 +66,12 @@ docker run --rm --name "$c" "${DOCKER_ARCH_OPTS[@]}" \
 		mkdir /home/builder/out
 		chown -R builder:builder /home/builder
 		cd /home/builder/pkg
+		# under qemu-user the binfmt entry has no C flag: setuid sudo inside makepkg --syncdeps
+		# fails ("effective uid is not 0"), so the dependencies are installed as root first
+		if [[ -n $EMULATED ]]; then
+			deps=$(bash -c ". ./PKGBUILD; printf \"%s\\n\" \"\${depends[@]}\" \"\${makedepends[@]}\" \"\${checkdepends[@]}\"" | sed "/^$/d")
+			[[ -z $deps ]] || pacman -S --noconfirm --needed --asdeps $deps
+		fi
 		sudo -u builder env SRCDEST=/srcdest PKGDEST=/home/builder/out \
 			ARCH_BUILDS_CFLAGS="$ARCH_BUILDS_CFLAGS" ARCH_BUILDS_JOBS="$ARCH_BUILDS_JOBS" \
 			makepkg --syncdeps --noconfirm --cleanbuild --noprogressbar $NOCHECK
