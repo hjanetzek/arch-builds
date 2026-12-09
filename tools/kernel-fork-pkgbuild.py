@@ -15,9 +15,14 @@ What it does to RECIPE_DIR/PKGBUILD:
 - the series of BRANCH (default: the PKGBUILD's _fork_branch) at SHA (default: the branch's tip
   on the fork, git ls-remote) from the release asset (cached in cache/series/), or a local
   tarball (--series; its series.env must name the commit);
-- removes the recipe's old NNNN-*.patch files and copies the new ones;
-- source=(): the .patch entries replaced by the new series, where the old ones were (or after the
-  first entry, the tarball); other entries stay;
+- patch mode (no _fork_series= in the PKGBUILD; linux-xiaomi-hermes): removes the recipe's old
+  NNNN-*.patch files and copies the new ones; source=(): the .patch entries replaced by the new
+  series, where the old ones were (or after the first entry, the tarball); other entries stay;
+- series mode (a _fork_series= line; linux-rpi4-rt, linux-odroid-n2-rt; nura-builds' linux-rpi-rt
+  does the same): the recipe pins the series tarball itself, the fork's release asset, which is
+  byte-reproducible and never replaced: _fork_series= its URL, source=() has the entry
+  "$_fork_series" (added after the first entry when missing; the old .patch entries and files are
+  removed), its sha512 from the local tarball; prepare() applies $srcdir/patches/*.patch;
 - _fork_branch=, _fork_commit=; pkgver= from --pkgver or the branch name (the part after the last "-");
 - with --bump, pkgrel=: 1 for a new pkgver, +1 for a new commit, unchanged commit: exit 3;
 - sha512sums=(): local files hashed, downloads keep their old sum (matched by file name) or are
@@ -157,6 +162,8 @@ def main():
             sys.exit(3)
         s = re.sub(r"^pkgrel=.*$", f"pkgrel={rel}", s, count=1, flags=re.M)
 
+    series_mode = re.search(r"^_fork_series=", s, re.M) is not None
+    series_url = f"https://github.com/{a.fork}/releases/download/series/{branch}/{branch}-{commit[:12]}.tar.gz"
     with tempfile.TemporaryDirectory() as tmp:
         extract_series(tarball, commit, tmp)
         patches = sorted(f for f in os.listdir(tmp) if PATCH.match(f))
@@ -165,12 +172,15 @@ def main():
         for f in os.listdir(recipe):
             if PATCH.match(f):
                 os.remove(os.path.join(recipe, f))
-        for f in patches:
-            shutil.copy(os.path.join(tmp, f), recipe)
+        if not series_mode:
+            for f in patches:
+                shutil.copy(os.path.join(tmp, f), recipe)
 
     s = re.sub(r"^pkgver=.*$", f"pkgver={pkgver}", s, count=1, flags=re.M)
     s = set_var(s, "_fork_branch", branch)
     s = set_var(s, "_fork_commit", commit, after="_fork_branch")
+    if series_mode:
+        s = set_var(s, "_fork_series", f'"{series_url}"', after="_fork_commit")
 
     # source=(): the entries as written (one per line), the series where the old one was
     st, en = array_block(s, "source")
@@ -181,7 +191,11 @@ def main():
     first = next((i for i, e in enumerate(entries) if is_patch(e)), None)
     keep = [e for e in entries if not is_patch(e)]
     at = len([e for e in entries[:first] if not is_patch(e)]) if first is not None else 1
-    keep[at:at] = patches
+    if series_mode:
+        if not any("$_fork_series" in e or "${_fork_series}" in e for e in keep):
+            keep[at:at] = ['"$_fork_series"']
+    else:
+        keep[at:at] = patches
     s = s[:st] + "source=(" + "\n\t".join(keep) + ")" + s[en:]
     open(pkgbuild, "w").write(s)
 
@@ -195,6 +209,8 @@ def main():
         url = src.split("::", 1)[1] if "::" in src else src
         if "://" not in url:
             sums.append(sha512(os.path.join(recipe, name)))
+        elif series_mode and url == series_url:
+            sums.append(sha512(tarball))
         elif url.startswith("git+") or known.get(name) == "SKIP":
             sums.append("SKIP")
         elif name in known:
@@ -210,7 +226,8 @@ def main():
     s = s[:st] + "sha512sums=(" + "\n\t".join(f"'{h}'" for h in sums) + ")" + s[en:]
     open(pkgbuild, "w").write(s)
     rel = re.search(r"^pkgrel=(\S+)", s, re.M).group(1)
-    print(f"{pkgbuild}: {pkgver}-{rel}, {len(patches)} patches of {branch} ({commit[:12]})")
+    print(f"{pkgbuild}: {pkgver}-{rel}, {len(patches)} patches of {branch} ({commit[:12]})"
+          + (f", series mode ({series_url.rsplit('/', 1)[1]})" if series_mode else ""))
 
 
 if __name__ == "__main__":
