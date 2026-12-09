@@ -11,7 +11,7 @@
 # kernel unpack zstd-compressed modules (Arch's kernels), which busybox can't.
 pkgname=busybox-initramfs
 pkgver=1.36.1
-pkgrel=1
+pkgrel=2
 pkgdesc="Static busybox for the postmarketOS initramfs (no standalone shell, full modprobe)"
 arch=('x86_64' 'aarch64' 'armv7h')
 url="https://www.busybox.net"
@@ -46,6 +46,12 @@ build() {
 	yes '' | make CC=musl-gcc oldconfig >/dev/null
 	grep -E '^CONFIG_(MODPROBE|INSMOD|RMMOD|LSMOD|DEPMOD|FEATURE_MODUTILS_ALIAS|STATIC)=' .config
 	export KCONFIG_NOTIMESTAMP=1
+	# ALARM's gcc (16) links -latomic_asneeded, which musl-gcc's library path doesn't have
+	# ("cannot find -latomic_asneeded"): an empty archive stands in (busybox needs no libatomic: a
+	# static link would fail on a missing symbol)
+	mkdir -p "$srcdir"/musl-stub
+	ar rc "$srcdir"/musl-stub/libatomic_asneeded.a
+	export LDFLAGS="$LDFLAGS -L$srcdir/musl-stub"
 	make CC=musl-gcc
 }
 
