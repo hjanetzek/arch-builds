@@ -102,7 +102,9 @@ jobs:
     timeout-minutes: 350
     env:
       ARCH: ${{ matrix.arch }}
-      PACKAGES: ${{ matrix.arch == 'x86_64' && needs.plan.outputs.x86_64 || needs.plan.outputs.aarch64 }}
+      # indexed, not "matrix.arch == 'x86_64' && outputs.x86_64 || outputs.aarch64": that falls back
+      # to aarch64's list when x86_64's is empty (an empty string is falsy in Actions expressions)
+      PACKAGES: ${{ needs.plan.outputs[matrix.arch] }}
     steps:
       - uses: actions/checkout@v7
         with: { persist-credentials: false }
