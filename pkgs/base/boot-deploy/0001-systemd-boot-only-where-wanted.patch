@@ -1,0 +1,23 @@
+--- a/boot-deploy-functions.sh
++++ b/boot-deploy-functions.sh
+@@ -631,6 +631,20 @@
+ # Add support for systemd-boot (and/or gummiboot) or powervm-boot by generating
+ # necessary config and adding dependencies to $additional_files.
+ add_systemd_boot() {
++	# arch-builds: Arch's systemd package always ships systemd-boot (pmOS splits it into
++	# systemd-boot), so it would land in /boot of every device. Devices booted from an Android
++	# boot.img or a depthcharge kpart don't use it: skip it there, and wherever
++	# deviceinfo_generate_systemd_boot="false"; deviceinfo_generate_systemd_boot="true" forces it.
++	case "${deviceinfo_generate_systemd_boot:-}" in
++	true) ;;
++	false) return 0 ;;
++	*)
++		if [ "${deviceinfo_generate_bootimg}" = "true" ] || \
++				[ "${deviceinfo_generate_depthcharge_image}" = "true" ]; then
++			return 0
++		fi
++		;;
++	esac
+ 	local _sd_boot_found="false"
+ 	local _powervm_boot_found="false"
+ 	# Note: the order of these directories is important! The intention is to

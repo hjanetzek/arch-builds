@@ -1,0 +1,7 @@
+# boot-deploy's distribution settings (arch-builds). distro_name: the name in generated
+# extlinux/grub entries; distro_prefix: the prefix of the kernel command line parameters
+# (pmos_root_uuid, pmos_boot_uuid, pmos_rootfsopts), which postmarketos-initramfs' init parses: keep
+# "pmos"; crypttab_entry: the root's name in /etc/crypttab.
+distro_name="Arch Linux"
+distro_prefix="pmos"
+crypttab_entry="root"

@@ -1,0 +1,50 @@
+# Maintainer: arch-builds <https://github.com/hjanetzek/arch-builds>
+# postmarketOS' boot-deploy for Arch Linux / Arch Linux ARM: research package
+# (docs/mkinitfs-on-arch.md). Run by mkinitfs after it built the initramfs: makes the boot files
+# the deviceinfo asks for (Android boot.img with mkbootimg, appended DTB, depthcharge kpart, U-Boot
+# images, extlinux/grub configs) and copies them to /boot.
+# 0001-systemd-boot-only-where-wanted.patch: Arch's systemd always ships systemd-boot, which
+# boot-deploy would install into every /boot; skipped for Android boot.img / depthcharge devices
+# (deviceinfo_generate_systemd_boot="true"/"false" decides otherwise).
+# os-customization: distro_prefix stays "pmos": boot-deploy writes pmos_root_uuid/pmos_boot_uuid
+# to the kernel command line, and that's what postmarketos-initramfs' init looks for.
+pkgname=boot-deploy
+pkgver=0.25.0
+pkgrel=1
+pkgdesc="postmarketOS' tool for finalizing and deploying boot files (Android boot.img, kpart, ...)"
+arch=('any')
+url="https://gitlab.postmarketos.org/postmarketOS/boot-deploy"
+license=('GPL-3.0-or-later')
+# bc, awk: free space and file size checks (on Alpine busybox' applets)
+depends=('sh' 'bc' 'coreutils' 'findutils' 'gawk' 'grep' 'sed' 'util-linux' 'generate-kernel-cmdline')
+makedepends=('git')
+optdepends=('android-tools: mkbootimg for Android boot images (deviceinfo_generate_bootimg)'
+	'mkbootimg-osm0sis: QCDT boot images (deviceinfo_bootimg_qcdt; not packaged yet)'
+	'uboot-tools: U-Boot images (deviceinfo_generate_uboot_fit_images, legacy uImage)'
+	'depthcharge-tools: Chromebook kpart (deviceinfo_generate_depthcharge_image; AUR)')
+source=("git+https://gitlab.postmarketos.org/postmarketOS/boot-deploy.git#tag=$pkgver"
+	os-customization
+	0001-systemd-boot-only-where-wanted.patch)
+sha512sums=('9fd9e733d6452aa74d026b948c759b3b70807808e0c4d4910b50ba4c649b8434007bb1890a19370b0624597397de366a123fe6173b9e8460d90c4726253a8207'
+            'a28369e9927ded5c601b89b9cdca3222ed3b8d90ea74559ca95fe9d9b818de06c880c323a173613e9a318c5d6025b4aaaf069160984cc17cc9d7d1c18715e2a5'
+            'bddb6940f26e144cb10053badf4cf964deb36b761aded1f8a9a3b346779e8d2563a9bbc996d479bfc04da1ff97223898b6550b960a76494115f201a8af801b77')
+
+prepare() {
+	cd boot-deploy
+	patch -Np1 -i "$srcdir"/0001-systemd-boot-only-where-wanted.patch
+}
+
+check() {
+	cd boot-deploy
+	# sourced as "boot-deploy-functions.sh" without a path: bash finds it in the current directory, sh
+	# (bash in POSIX mode) only in PATH
+	bash ./test_boot_deploy_functions.sh
+}
+
+package() {
+	cd boot-deploy
+	install -Dm755 boot-deploy "$pkgdir"/usr/bin/boot-deploy
+	install -Dm644 boot-deploy-functions.sh -t "$pkgdir"/usr/share/boot-deploy/
+	install -Dm644 "$srcdir"/os-customization -t "$pkgdir"/usr/share/boot-deploy/
+	install -d "$pkgdir"/usr/share/boot-deploy/hooks "$pkgdir"/etc/boot-deploy/hooks
+}
