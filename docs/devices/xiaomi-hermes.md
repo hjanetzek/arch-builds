@@ -130,6 +130,18 @@ shim + kernel + our first stage + the USB network, not Arch. Flash it the way re
 kernels (from Nura over SSH, `tools/hermes-mainline.sh sshflash`-style: copy, `dd` to
 mmcblk0p7, compare MD5, reboot); back with Nura's own `/boot/boot.img` or the backup.
 
+First boot-only test (redmi-note2, 2026-12-09, user-approved, the image's first boot.img): LK
+accepted it (second-stage address 0 is fine), shim, kernel 7.3.6-1 and our initramfs ran, the USB
+network came up as intended (serial xiaomi-hermes, host MAC 02:4e:52:48:45:01, the PC got
+172.16.45.2, .1 answered pings); then the init looped on "iskey: not found": e2fsck from Nura's
+initramfs-extra exited 127, the init took that for a broken root and waited for iskey forever.
+Fixed in postmarketos-initramfs 3.12.5-2 (127 skips the check; without iskey the prompt goes on
+after 10 s) and iskey 3.6.0-1 (now in the first stage); details in
+[../mkinitfs-on-arch.md](../mkinitfs-on-arch.md). The boot.img after the fix: sha256
+`4f5395381a352ab36b47e5ff2b639f88b998ecf1a67e988478c065ce308dbd0d` (15034368 bytes, the same
+kernel, ramdisk 2707465 bytes). The second stage of a boot-only test runs Nura's init_2nd.sh
+from Nura's initramfs-extra with our first stage's init_functions.sh.
+
 **2. The whole image (wipes Nura in userdata; only with the user's agreement):** userdata can't be
 rewritten from the system living in it: LK's fastboot (or TWRP/the initramfs debug shell with
 nura-builds-hermes' `tools/hermes-netflash.py xiaomi-hermes.img /dev/mmcblk0p17`, 25 MB/s, no
