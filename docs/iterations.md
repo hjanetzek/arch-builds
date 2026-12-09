@@ -639,3 +639,35 @@ smoke test), [ci.md](ci.md) "MicroDexed-touch" (the dispatches, what mdt's side 
   connected, control port answers).
 - device-xiaomi-hermes 1-5: hermes-mdt matched the package as it was (comments only).
 
+
+## 18. RT kernels for the Raspberry Pi 4 and the ODROID N2 from the kernel fork
+
+User, 2026-12-09: Arch kernel packages for the Raspberry Pi 4 and the ODROID N2 from the kernel
+fork's series (branches `linux-raspberrypi-rpi4-6.18.64`, PR #5, and
+`linux-hardkernel-odroid-n2-7.2.14`, PR #4), so that a fork push builds them here too (aarch64);
+the series tarball pinned in source= rather than per-patch files; no images yet.
+
+**Status:** done (2026-12-10); [devices/rpi4.md](devices/rpi4.md),
+[devices/odroid-n2.md](devices/odroid-n2.md), [ci.md](ci.md) "Kernel updates from the kernel fork".
+- `tools/kernel-fork-pkgbuild.py` series mode (a `_fork_series=` line: `"$_fork_series"` in
+  source=, its sha512 from the local tarball, prepare() applies `patches/`, checks `series.env`);
+  hermes' patch mode unchanged (run on its current commit: no diff). The kernel-fork-recipe.sh
+  commit path in series mode ran locally (a worktree with the recipe at the parent commit:
+  6.18.64-2, commit, the tarball's sum).
+- `pkgs/devices/linux-rpi4-rt` 6.18.64-1 (fork fce52fd67c1f, gcc, ALARM's linux-rpi layout:
+  kernel8.img, flattened DTBs, 387 overlays, config.txt/cmdline.txt; replaces linux-rpi) and
+  `pkgs/devices/linux-odroid-n2-rt` 7.2.14-1 (fork 48a5c61bede6, clang, ALARM's linux-aarch64
+  layout: /boot/Image, /boot/dtbs, an extlinux.conf in /usr/share; replaces linux-aarch64). Both:
+  `/usr/lib/modules/<release>/vmlinuz`, pkgbase, mkinitcpio presets writing
+  `/boot/initramfs-linux.img` (ALARM's names), `depends` on `initramfs`.
+- CI: push build 48413803466 (linux-odroid-n2-rt 42 min, linux-rpi4-rt 27 min on the arm64
+  runner), both published to the release `aarch64` (signatures checked, contents listed).
+  Install test under qemu: linux-rpi4-rt replaces linux-rpi, mkinitcpio's hook builds
+  `/boot/initramfs-linux.img` for 6.18.64-1-rpi4-rt; linux-odroid-n2-rt replaces linux-aarch64
+  (conflict on `linux`), the hook builds initramfs-linux.img and -fallback.img for
+  7.2.14-1-odroid-n2-rt next to /boot/Image and the N2 DTBs.
+- kernel-fork receiver: self-sent repository_dispatches with the fork's payload for both tips,
+  48426953088 (N2) and 48426961323 (Pi): series checked, recipe at the SHA, published → green
+  without a build.
+- For the fork's maintainer: `CONFIG_SECURITY_LANDLOCK=y` in both defconfigs, and
+  `CONFIG_LSM="landlock"` in bcm2711_rt_defconfig (now empty); pacman 7's sandbox needs it.

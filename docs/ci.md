@@ -132,7 +132,21 @@ pkgver, +1 for a new commit), commits `<pkgbase> <ver>: fork <branch> <sha12> (k
 main, runs build.yml for it (aarch64, publish) and checks the release `aarch64`. Green without a
 build: the recipe at the SHA and published, or at a descendant of the SHA (a late dispatch).
 Red: a bad payload, a series that isn't the SHA's, a failed build, the version not published.
-Devices: [devices/xiaomi-hermes.md](devices/xiaomi-hermes.md).
+
+Two recipe modes (`tools/kernel-fork-pkgbuild.py`): **patch mode** (linux-xiaomi-hermes) writes the
+series as numbered patch files into the recipe; **series mode** (a `_fork_series=` line:
+linux-rpi4-rt, linux-odroid-n2-rt) pins the series tarball itself in `source=()` (the asset is
+byte-reproducible and never replaced) and the PKGBUILD's prepare() applies its `patches/`; the
+update moves `_fork_commit`, `_fork_series` and the tarball's sha512.
+
+| fork branch | recipe (`ARCH_RECIPE=`) | device doc |
+|---|---|---|
+| `linux-xiaomi-hermes-<ver>` | `pkgs/devices/linux-xiaomi-hermes` | [devices/xiaomi-hermes.md](devices/xiaomi-hermes.md) |
+| `linux-raspberrypi-rpi4-<ver>` | `pkgs/devices/linux-rpi4-rt` | [devices/rpi4.md](devices/rpi4.md) |
+| `linux-hardkernel-odroid-n2-<ver>` | `pkgs/devices/linux-odroid-n2-rt` | [devices/odroid-n2.md](devices/odroid-n2.md) |
+
+Without `recipe` in the payload, the recipe is the one whose `_fork_branch` is the branch's
+device (the branch without its version).
 
 ## The repository anton-ctrl-testing
 
