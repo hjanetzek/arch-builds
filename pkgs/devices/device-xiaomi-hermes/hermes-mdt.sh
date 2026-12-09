@@ -18,7 +18,7 @@
 #   once it answers
 # - the phone's keys to the control port: hermes-mdt-keys
 # - its SD card image in the user's data directory, made on the first start (microdexed-touch)
-# The service sets the CPU governor and the backlight (/etc/conf.d/hermes-mdt).
+# The service sets the CPU governor and the backlight (/etc/default/hermes-mdt).
 # Logs: /tmp/mdt.log, /tmp/pipewire.log, /tmp/wireplumber.log, /tmp/mdt-keys.log
 # The boot splash first (it holds DRM master), if there is one
 if pgrep -x plymouthd >/dev/null; then

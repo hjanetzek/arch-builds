@@ -8,7 +8,8 @@
 # - hermes-powerkey.service (enabled by the preset): the power key toggles the screen, 5 min
 #   timeout (burn-in protection), held 3 s reboot, 8 s power off; logind ignores the key
 # - hermes-mdt@<user>.service (not enabled): MDT on DRM with PipeWire's JACK; microdexed-touch
-#   isn't packaged for Arch yet, so pipewire-jack etc. are optional
+#   (pkgs/engines), pipewire-jack (provides its jack) and wireplumber are optional: only the session
+#   needs them
 # - the USB network after the initramfs: systemd-networkd (DHCP server for the PC, the PC as the
 #   default route) instead of unudhcpd's OpenRC service; the initramfs reads /etc/unudhcpd.conf
 # - python: android-tools' mkbootimg is a Python script (ALARM's android-tools doesn't depend on it)
@@ -18,7 +19,7 @@
 # Not ported: the downstream kernel (3.10), hermes-mainline-log (bring-up only).
 pkgname=device-xiaomi-hermes
 pkgver=1
-pkgrel=4
+pkgrel=5
 pkgdesc="Xiaomi Redmi Note 2 (mainline): deviceinfo, boot image, USB network, power key, sound"
 arch=('aarch64')
 url="https://github.com/hjanetzek/arch-builds/blob/main/docs/devices/xiaomi-hermes.md"
@@ -77,9 +78,9 @@ sha512sums=('2f66216aa801596ab0dab859de0903b3c705756df225040751dc30a48584dd9794a
 	'82c0ddcf370b5b23ccec159ceeced415a4b91c0307be0a542327373296d2af22b37f64ea65a3426c9c9cb6c76f1d634d934e6007f729496ec4b5cf0856d0ef1a'
 	'93f05f0874842e837525cfac50c10236df275e264f119ca0ba428810e548bf61144afe543635ed63780854ee7a1a978c2d15e270a8f850406f72ddb4e7741d6d'
 	'97d8e66b8b3d39e91ac3313883c78f65d636e83ac2fbc3b107059eae08e6ce8937cb7f29a9d698003fad9612de436f6bdd219d78bb5a279b6f907e9e061f5b03'
-	'2b08e749382fcc2742c85dc74eef4e3aba91c0fa9cad3d66b689b5ab43b2f1cd4bea01f57ec8fa5df5962724b49c19eebdf5c60c690e403bf3d42407af1a7948'
+	'bc440e38c72b23602f9235a2feea8272cd206a023ea521f0e64dfa11133a9b06c922330366df2a4a9e89b61daa1f79d3a2a48ac6e145f0c69f5d25d20cfd1df2'
 	'5d5a9e4c431ef7e41fa5f75e61d551635737cd809ea8d9b40941c74fe48a39eeba25e44ed336a971e3739fed218d6c0d6f66a4658d92b00d14bfccbe7cc50124'
-	'bc86ead14137b90f58ac3e1dc351b05d3cfc7d65510d7e20dd609f5510978acaac602e41778ba6f581c037b1d816f19be1d11ebb63a6f44405042756d9033344'
+	'e8942604788ffe0c91adff3d534c26eb022ecd6cc7ec1fb9775b291d59a99e5c4bf59a82000280eb45b1e8ab8422c5d430719b8831f28b47c22294110d6090b9'
 	'b645ce2063e46737c0d157d5543927459d8ad41885d69a4f21ecfd4bd7d0e1a954118aa958618047088cae25de030180a2a4887f6351286e7520c5abf1c7e100'
 	'23c5e57adb6f0a8ed85daeb147d6c9c713ac35c687dc5b299d8cc80baa21c2bae835d886c202a0d10d6425973e03e9a4fd734b0b1400abf94ce8658aa997b629'
 	'de0bda53f38e0e77a19879165b48487d76b08d502f139700b4b64160b0ac745d82c4afd050381e33c1d006341ade15e5966f05a1f7ec04b015eec83b5ce1e2c5'

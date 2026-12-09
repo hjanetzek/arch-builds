@@ -1,7 +1,7 @@
 # device-xiaomi-hermes: MicroDexed-touch as the phone's session (/usr/bin/hermes-mdt, on the display
 # with MDT's DRM backend, PipeWire's JACK, the keys relayed by hermes-mdt-keys) as the user %i, not
-# enabled by default: "systemctl enable --now hermes-mdt@user". Needs microdexed-touch (not packaged
-# for Arch yet), pipewire, pipewire-jack, wireplumber, python. Settings: /etc/default/hermes-mdt.
+# enabled by default: "systemctl enable --now hermes-mdt@user". Needs microdexed-touch (the
+# arch-builds package), pipewire, pipewire-jack, wireplumber, python. Settings: /etc/default/hermes-mdt.
 # From nura-builds' OpenRC service; the user needs the groups audio, video and input.
 [Unit]
 Description=MicroDexed-touch session (DRM, PipeWire/JACK) as %i
