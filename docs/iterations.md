@@ -567,3 +567,45 @@ run-names, token, what makes a run red).
   (`2610_git<YYYYMMDDhhmmss>`), `tools/ci-publish.sh --repo` (anton-ctrl-testing),
   test-snapshots' input `reason`. track.yml stays as the fallback (grace of three hours for the
   dispatched recipes).
+
+## 16. The first phone: Xiaomi Redmi Note 2 (hermes, aarch64)
+
+User, 2026-12-09: the Redmi Note 2 (MT6795T, its mainline port from the redmi-note2 session's
+bring-up) as the first phone on Arch Linux ARM: the kernel from the fork's series as a PKGBUILD,
+the device package, the boot path (mkinitfs, boot-deploy) for aarch64 in CI, an image script; no
+flashing (the phone is redmi-note2's). Then the fork CI's dispatch (user's OK the same day).
+
+**Status:** packages, image and dispatch done (2026-12-09); not booted on the phone (see
+[devices/xiaomi-hermes.md](devices/xiaomi-hermes.md), which has the flash procedure and the open
+points).
+- `tools/kernel-fork-pkgbuild.py` (the PKGBUILD variant of nura-builds' kernel-fork-patches.py:
+  the series asset of the fork's release `series/<branch>` into the recipe, `--bump`, `--pkgver`),
+  `pkgs/devices/linux-xiaomi-hermes` 7.3.6-1 (fork 3eeaf4f63700, 45 patches, clang; vmlinuz =
+  boot shim + Image, gzip, DTB; 16 min on the arm64 runner), `pkgs/devices/device-xiaomi-hermes`
+  (deviceinfo, nura-builds' USB network 172.16.45.1/.2 via the initramfs and systemd-networkd,
+  hermes-powerkey and hermes-mdt@ as systemd units, UCM, a boot-deploy hook checking LK's
+  73-character command line limit).
+- Sets `boot` (pkgs/base' boot path, x86_64 and aarch64) and `devices` (aarch64). busybox-initramfs
+  r2: ALARM's gcc 16 links `-latomic_asneeded`, which musl-gcc lacks (an empty archive).
+- The init without `pmos_*_uuid` (the hermes kernel's command line is built in): tested in QEMU,
+  `NO_UUIDS=1 tools/mkinitfs-test/run-vm.sh`: subpartitions and pmOS_boot/pmOS_root by label.
+- `tools/image-phone.sh xiaomi-hermes` (ALARM tarball → rootfs container → pmOS-style image,
+  sparse pieces for LK), `tools/bootimg-info.py` (boot image layouts compared).
+- `kernel-fork.yml`: the fork's CI (job arch-builds, nura-ci strand 400d759) dispatches
+  `kernel-fork` with branch, sha, series, recipe, nura_branch, pkgver; run title
+  `kernel-fork <branch> <sha>`. Tested: a repository_dispatch with hermes' current series
+  (48318698566: title as the fork expects, series checked, recipe at the SHA → no commit, the
+  release has 7.3.6-1 → green), a mismatching series by hand (48318921239: red, "the series isn't
+  <sha>"); the commit + build path ran locally (tools/kernel-fork-recipe.sh in a worktree with the
+  older series 82fd097432c3: 7.3.6-2, commit) but not yet in CI (the next push to the fork's
+  branch is its first real run).
+- CI: build runs 48314190474 (boot set on x86_64, the kernel on aarch64; busybox-initramfs failed
+  there, and the two that need it), 48318574365 (busybox r2, initramfs, device 1-1: all
+  published), 48320436219 (device 1-2 on aarch64 published; red: build.yml gave x86_64 the
+  aarch64 list when its own was empty, fixed in 13c96e0), 48322313926 (device 1-3). Published:
+  aarch64 linux-xiaomi-hermes 7.3.6-1, device-xiaomi-hermes 1-3, postmarketos-mkinitfs 2.12.2-1,
+  postmarketos-initramfs 3.12.5-1, busybox-initramfs 1.36.1-2, unudhcpd 0.5.0-2, boot-deploy
+  0.25.0-1, generate-kernel-cmdline 1.0-1, mkbootimg-osm0sis 2021.08.06-1; the boot set on x86_64.
+- Image found two device package bugs (1-2: the boot-deploy hook failed boot-deploy under its
+  set -e; 1-3: android-tools' mkbootimg needs python, which ALARM's android-tools doesn't pull).
+  boot.img vs nura-builds' working boot-mainline-106: the same layout (devices/xiaomi-hermes.md).

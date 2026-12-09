@@ -9,6 +9,7 @@
 | `zynthian-testing.yml` | zynthian-ui's CI, by hand | zynthian-ui-testing from an exact commit of testing |
 | `anton-ctrl-release.yml` | anton-ctrl's CI, by hand | anton-ctrl from an exact commit of main |
 | `anton-ctrl-testing.yml` | anton-ctrl's CI, by hand | anton-ctrl from an exact commit (testing) into the repository anton-ctrl-testing |
+| `kernel-fork.yml` | the kernel fork's CI (hjanetzek/linux, nura-ci strand), by hand | a fork branch's series into its kernel PKGBUILD, built (aarch64) and published |
 
 ## Builds dispatched by the sources' CI
 
@@ -101,6 +102,27 @@ zynthian-ui-testing (marked `dispatch` in `tools/track-branches.sh`) it leaves a
 three hours (`TRACK_GRACE`) to the dispatch, and skips a tip whose version isn't newer than the
 recipe's, so it doesn't build what a dispatch built. When zynthian-ui's CI doesn't dispatch (its
 tests failed, the token expired), the poll builds the branch after three to six hours, as before.
+
+## Kernel updates from the kernel fork (kernel-fork.yml)
+
+The fork's CI (`kernel.yml`, job arch-builds) sends, after it published a device branch's series:
+
+```
+POST https://api.github.com/repos/hjanetzek/arch-builds/dispatches
+{"event_type": "kernel-fork", "client_payload": {"branch": "linux-xiaomi-hermes-7.3.6",
+ "sha": "<40 hex>", "series": "https://github.com/hjanetzek/linux/releases/download/series/<branch>/<branch>-<sha12>.tar.gz",
+ "recipe": "pkgs/devices/linux-xiaomi-hermes", "nura_branch": "main", "pkgver": "7.3.6"}}
+```
+
+Token: the fork's secret `ARCH_DISPATCH_TOKEN` (arch-builds: Contents read/write, Actions read).
+Run title `kernel-fork <branch> <sha>`; the fork's job takes its result. The series must come from
+the fork's releases and its series.env must say `SHA=<sha>`. The run writes the series into the
+recipe (`tools/kernel-fork-recipe.sh` → `tools/kernel-fork-pkgbuild.py --bump`: pkgrel 1 for a new
+pkgver, +1 for a new commit), commits `<pkgbase> <ver>: fork <branch> <sha12> (kernel-fork)` to
+main, runs build.yml for it (aarch64, publish) and checks the release `aarch64`. Green without a
+build: the recipe at the SHA and published, or at a descendant of the SHA (a late dispatch).
+Red: a bad payload, a series that isn't the SHA's, a failed build, the version not published.
+Devices: [devices/xiaomi-hermes.md](devices/xiaomi-hermes.md).
 
 ## The repository anton-ctrl-testing
 

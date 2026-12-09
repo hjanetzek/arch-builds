@@ -17,7 +17,8 @@ Linux and Arch Linux ARM.
    boot images, firmware packages, charging/power key conventions); Arch has none of it. They stay
    on nura-builds; their kernel patch stacks could be shared later.
    (2026-12-09: pmOS' mkinitfs and boot-deploy do run on Arch with small patches, tested in
-   QEMU: [mkinitfs-on-arch.md](mkinitfs-on-arch.md).)
+   QEMU: [mkinitfs-on-arch.md](mkinitfs-on-arch.md). The first phone, the Xiaomi Redmi Note 2,
+   has packages and an image: [devices/xiaomi-hermes.md](devices/xiaomi-hermes.md), iteration 16.)
 
 ## What nura-builds has (where to look)
 
