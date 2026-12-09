@@ -2,10 +2,13 @@
 # Boot the test "phone" like its bootloader would: kernel, ramdisk and command line from boot.img,
 # the disk with the pmOS image in "userdata". Serial console to serial.log; the root's report
 # service powers the VM off; a timeout kills it otherwise. Extra kernel parameters: $1.
+# NO_UUIDS=1: without boot-deploy's pmos_*_uuid=/pmos_rootfsopts= (as on the Redmi Note 2, whose
+# kernel ignores the boot image's command line): the init finds pmOS_boot/pmOS_root by label.
 set -euo pipefail
 D=/mnt/ssd860/qemu/arch-builds-mkinitfs
 cd "$D"
 cmdline=$(unpack_bootimg --boot_img boot.img --out unpacked | sed -n 's/^command line args: //p')
+[[ ${NO_UUIDS:-} != 1 ]] || cmdline=$(echo "$cmdline" | sed -E 's/ ?pmos_(boot_uuid|root_uuid|rootfsopts)=[^ ]*//g')
 cmdline="$cmdline ${1:-}"
 echo "cmdline: $cmdline"
 rm -f serial.log
