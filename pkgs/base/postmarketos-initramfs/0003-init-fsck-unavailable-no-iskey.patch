@@ -1,0 +1,82 @@
+Robustness when tools are missing (arch-builds; candidates for upstream):
+- fsck exit codes 126/127 (the tool missing or not runnable, e.g. a mismatched initramfs-extra)
+  aren't a broken filesystem: the check is skipped with a warning, not "manual repair";
+- without iskey the "boot anyway" prompt doesn't spin forever: 10 s, then boot;
+- the f2fs check tested $? of 'status=$?' (always 0): fixed by fsck_status.
+
+--- a/init_functions.sh
++++ b/init_functions.sh
+@@ -541,6 +541,18 @@
+ 	awk -v mountpoint="$1" '$2 == mountpoint {print $3}' /proc/mounts
+ }
+ 
++# $1: fsck's exit code, $2: the lowest code that means failure
++# Prints "fail" for a failure. 126/127 (the fsck tool missing or not runnable,
++# e.g. an initramfs-extra that doesn't match this initramfs) isn't a broken
++# filesystem: the check is skipped.
++fsck_status() {
++	case "$1" in
++	126|127) echo "WARNING: fsck not available (exit code $1), check skipped" >&2 ;;
++	*) [ "$1" -ge "$2" ] && echo "fail" ;;
++	esac
++	return 0
++}
++
+ # $1: partition
+ check_filesystem() {
+ 	local partition=""
+@@ -555,40 +567,38 @@
+ 		ext*)
+ 			echo "Auto-repair and check 'ext' filesystem ($partition)"
+ 			e2fsck -p "$partition"
+-			if [ $? -ge 4 ]; then
+-				status="fail"
+-			fi
++			status=$(fsck_status $? 4)
+ 			;;
+ 		f2fs)
+ 			echo "Auto-repair and check 'f2fs' filesystem ($partition)"
+ 			fsck.f2fs -p "$partition"
+-			status=$?
+-			if [ $? -gt 4 ]; then
+-				status="fail"
+-			fi
++			status=$(fsck_status $? 5)
+ 			;;
+ 		vfat)
+ 			echo "Auto-repair and check 'vfat' filesystem ($partition)"
+ 			fsck.vfat -p "$partition"
+-			if [ $? -gt 4 ]; then
+-				status="fail"
+-			fi
++			status=$(fsck_status $? 5)
+ 			;;
+ 		xfs)
+ 			echo "Auto-repair and check 'xfs' filesystem ($partition)"
+ 			fsck.xfs -p "$partition"
+-			if [ $? -gt 4 ]; then
+-				status="fail"
+-			fi
++			status=$(fsck_status $? 5)
+ 			;;
+ 		*)	echo "WARNING: fsck not supported for '$type' filesystem ($partition)." ;;
+ 	esac
+ 
+ 	if [ "$status" = "fail" ]; then
+ 		splash_set_warning "Filesystem needs manual repair (fsck) ($partition)\nhttps://postmarketos.org/troubleshooting\n\nBoot anyways by pressing Volume-Up or Left-Shift..."
+-		while ! iskey KEY_LEFTSHIFT KEY_VOLUMEUP ; do
+-			:
+-		done
++		if command -v iskey >/dev/null; then
++			while ! iskey KEY_LEFTSHIFT KEY_VOLUMEUP ; do
++				sleep 0.1
++			done
++		else
++			# no iskey in this initramfs: nobody could press the key, so
++			# don't wait for it forever
++			echo "WARNING: iskey not available: booting anyway in 10 s"
++			sleep 10
++		fi
+ 	fi
+ 
+ 	splash_set_message "Loading"

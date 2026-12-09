@@ -8,8 +8,8 @@
 /usr/bin/blkid
 /usr/bin/losetup
 /usr/bin/unudhcpd
-# postmarketOS' tools (buffybox' iskey: keys at boot for the debug shell; beebzzr: vibration):
-# not packaged for Arch, so optional
+# postmarketOS' tools: iskey (our package from buffybox: keys at boot for the debug shell and
+# the "boot anyway" prompt; optional for systems without it), beebzzr (vibration; not packaged)
 /usr/bin/iskey!optional
 /usr/bin/beebzzr!optional
 # glibc's x86_64 interpreter is /lib64/ld-linux-x86-64.so.2, which mkinitfs' library scan doesn't
