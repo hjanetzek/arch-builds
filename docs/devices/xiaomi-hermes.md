@@ -175,6 +175,33 @@ for f in xiaomi-hermes-raw.*.img; do fastboot flash userdata "$f"; done
 fastboot reboot
 ```
 
+Flashed for the first full test from TWRP (redmi-note2): `xiaomi-hermes.img` streamed with
+`adb exec-in dd of=/dev/block/mmcblk0p17 bs=1048576` and boot.img to mmcblk0p7 the same way, then
+`sync`, both compared by MD5. TWRP's dd rejects `conv=fsync`: plain dd, then sync.
+
+**First boot of the full image (2026-12-09, boot.img 8672e7d5…): it works.** USB network after
+7 s, SSH at ~20 s, Arch Linux ARM, `uname -r` 7.3.6-1-hermes, 8 CPUs, root grown to 26 GB on
+loop0p2, networkd/sshd/hermes-powerkey active, the charger online and charging (CDP, 4147 mV),
+the sound card with its UCM (JackControl "Headphones Jack"), no failed units. Kernel-only
+journal errors (fhctl_parse_dt clocks, mtk-socinfo -ENOENT) are the same as on Nura. Fixed after
+it (device-xiaomi-hermes 1-4, the image script): networkd-wait-online's 2-minute timeout (the
+system stayed "starting"), usb0 with the initramfs' /16 next to networkd's /24, no clock floor
+after the RTC reset, sudo's lecture.
+
+**Updating the phone** (no reflash needed for these): the PC's NAT for the phone's network exists
+(ufw: route `enx024e52484501` → the uplink, MASQUERADE 172.16.40.0/21), so on the phone
+
+```sh
+ip route                     # default via 172.16.45.2 dev usb0 (networkd)
+resolvectl query archlinuxarm.org     # DNS 1.1.1.1 through the NAT
+sudo pacman -Syu             # device-xiaomi-hermes 1-4 and whatever else is new
+echo 'Defaults lecture=never' | sudo tee /etc/sudoers.d/20-lecture   # the image script's change
+timedatectl timesync-status  # timesyncd (NTP, UDP 123) through the same NAT
+```
+
+If the clock is far off, TLS (pacman's mirrors, GitHub) fails first: `sudo date -s "<the PC's
+date -u>"` once, then timesyncd keeps it (and stores it in /var/lib/systemd/timesync/clock).
+
 **Expected first boot:** LK → the boot shim (a red band, then green, at the top of the screen) →
 the kernel's messages on the screen (loglevel=8) → the initramfs ("pmOS-rd" lines): USB gadget
 up (NCM, serial xiaomi-hermes, host MAC 02:4e:52:48:45:01), DHCP on 172.16.45.1 → the PC's
@@ -235,9 +262,7 @@ The run writes the series into the recipe, commits `linux-xiaomi-hermes <ver>: f
 
 ## Open points
 
-- Not booted on the phone yet (needs the user's OK to wipe Nura in userdata). The aarch64 init
-  wasn't booted in an emulator either (QEMU can't run the hermes kernel); the same scripts booted
-  on x86_64 (mkinitfs-on-arch.md), including the label path.
+- NTP through the PC's NAT not confirmed yet on the phone (the NAT rules exist).
 - `systemd-networkd-wait-online` is enabled (ALARM's default): services ordered after
   network-online.target wait up to 2 minutes at boot when no link is online; sshd doesn't.
 - boot.img's second-stage address is 0 (android-tools' mkbootimg) where the stock image has

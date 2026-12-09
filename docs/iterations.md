@@ -575,7 +575,8 @@ bring-up) as the first phone on Arch Linux ARM: the kernel from the fork's serie
 the device package, the boot path (mkinitfs, boot-deploy) for aarch64 in CI, an image script; no
 flashing (the phone is redmi-note2's). Then the fork CI's dispatch (user's OK the same day).
 
-**Status:** packages, image and dispatch done (2026-12-09); not booted on the phone (see
+**Status:** done (2026-12-09): the full image boots on the phone (redmi-note2's test: SSH at
+~20 s, 7.3.6-1-hermes, root grown to 26 GB, charger and sound card up, no failed units; see
 [devices/xiaomi-hermes.md](devices/xiaomi-hermes.md), which has the flash procedure and the open
 points).
 - `tools/kernel-fork-pkgbuild.py` (the PKGBUILD variant of nura-builds' kernel-fork-patches.py:
@@ -609,3 +610,9 @@ points).
 - Image found two device package bugs (1-2: the boot-deploy hook failed boot-deploy under its
   set -e; 1-3: android-tools' mkbootimg needs python, which ALARM's android-tools doesn't pull).
   boot.img vs nura-builds' working boot-mainline-106: the same layout (devices/xiaomi-hermes.md).
+- Boot-only tests on the phone (our boot.img, Nura's root) found two init robustness gaps with a
+  mismatched initramfs-extra: the fsck/iskey endless loop (postmarketos-initramfs r2, iskey
+  packaged) and switch_root replaced by an unrunnable binary, a kernel panic (r3: essential tools
+  re-linked to busybox); both QEMU-tested, both upstream candidates (mkinitfs-on-arch.md).
+- After the first full boot: device-xiaomi-hermes 1-4 (wait-online 10 s, one usb0 address,
+  /usr/lib/clock-epoch), sudo without the lecture in the image.
