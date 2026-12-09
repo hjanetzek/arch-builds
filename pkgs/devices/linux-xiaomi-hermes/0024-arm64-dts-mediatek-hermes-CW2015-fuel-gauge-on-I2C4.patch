@@ -1,0 +1,52 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Hannes Janetzek <hannes.janetzek@gmail.com>
+Date: Tue, 8 Dec 2026 05:50:49 +0100
+Subject: [PATCH] arm64: dts: mediatek: hermes: CW2015 fuel gauge on I2C4
+
+The battery's voltage and charge (no charger driver yet: needed to see
+how far it has drained).
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01FXkgPtVwnAb7GhgWvGh7Jb
+---
+ .../dts/mediatek/mt6795-xiaomi-hermes.dts     | 20 +++++++++++++++++++
+ 1 file changed, 20 insertions(+)
+
+diff --git a/arch/arm64/boot/dts/mediatek/mt6795-xiaomi-hermes.dts b/arch/arm64/boot/dts/mediatek/mt6795-xiaomi-hermes.dts
+index 73dd868fc..9536e09eb 100644
+--- a/arch/arm64/boot/dts/mediatek/mt6795-xiaomi-hermes.dts
++++ b/arch/arm64/boot/dts/mediatek/mt6795-xiaomi-hermes.dts
+@@ -182,6 +182,14 @@ pins-gpio {
+ 		};
+ 	};
+ 
++	i2c4_pins: i2c4-pins {
++		pins-bus {
++			pinmux = <PINMUX_GPIO1__FUNC_SDA4>,
++				 <PINMUX_GPIO2__FUNC_SCL4>;
++			input-enable;
++		};
++	};
++
+ 	i2c2_pins: i2c2-pins {
+ 		pins-bus {
+ 			pinmux = <PINMUX_GPIO43__FUNC_SDA2>,
+@@ -545,6 +553,18 @@ lcd_bias_neg: outn {
+ 	};
+ };
+ 
++&i2c4 {
++	pinctrl-names = "default";
++	pinctrl-0 = <&i2c4_pins>;
++	status = "okay";
++
++	/* the fuel gauge (downstream: battery_fual/cw2015_battery.c); its own profile from the boot */
++	fuel-gauge@62 {
++		compatible = "cellwise,cw2015";
++		reg = <0x62>;
++	};
++};
++
+ &i2c2 {
+ 	pinctrl-names = "default";
+ 	pinctrl-0 = <&i2c2_pins>;

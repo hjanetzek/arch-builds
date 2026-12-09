@@ -1,0 +1,39 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Hannes Janetzek <hannes.janetzek@gmail.com>
+Date: Wed, 9 Dec 2026 12:47:28 +0100
+Subject: [PATCH] power: supply: mt6332-charger: really kick the charger
+ watchdog
+
+RG_CHRWDT_WR reads back as set after the first kick, so
+regmap_update_bits() skipped every later write: the watchdog (TD 6)
+expired 30 min after boot, stopped charging, and the poll reported the
+charger as unplugged. On a wall charger overnight the phone ran down,
+was charged a little by the bootloader, booted and stopped charging
+again, until the battery was flat. regmap_write_bits() always writes.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01FXkgPtVwnAb7GhgWvGh7Jb
+---
+ drivers/power/supply/mt6332-charger.c | 8 ++++++--
+ 1 file changed, 6 insertions(+), 2 deletions(-)
+
+diff --git a/drivers/power/supply/mt6332-charger.c b/drivers/power/supply/mt6332-charger.c
+index 2772cb7d1..4528ec4c0 100644
+--- a/drivers/power/supply/mt6332-charger.c
++++ b/drivers/power/supply/mt6332-charger.c
+@@ -313,9 +313,13 @@ static void mt6332_charger_poll(struct work_struct *work)
+ 
+ 	mutex_lock(&chg->lock);
+ 
+-	/* the watchdog first: enable, then the kick */
++	/*
++	 * the watchdog first: enable, then the kick. WR reads back as set after the first kick:
++	 * regmap_write_bits, as regmap_update_bits would skip the write (then the watchdog
++	 * expired 30 min after boot and stopped charging)
++	 */
+ 	regmap_update_bits(map, MT6332_CHRWDT_CON0, MT6332_RG_CHRWDT_EN, MT6332_RG_CHRWDT_EN);
+-	regmap_update_bits(map, MT6332_CHRWDT_CON0, MT6332_RG_CHRWDT_WR, MT6332_RG_CHRWDT_WR);
++	regmap_write_bits(map, MT6332_CHRWDT_CON0, MT6332_RG_CHRWDT_WR, MT6332_RG_CHRWDT_WR);
+ 
+ 	/*
+ 	 * debounced: a plug in or out can read wrong once (seen right after plugging in); after

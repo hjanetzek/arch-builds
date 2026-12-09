@@ -1,0 +1,43 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Hannes Janetzek <hannes.janetzek@gmail.com>
+Date: Tue, 8 Dec 2026 02:54:51 +0100
+Subject: [PATCH] usb: mtu3: mediatek,single-fifo-slot for old U3 IPs
+
+The MT6795's SSUSB (IP version 0x0) doesn't double-buffer bulk endpoints correctly: with the
+U3 IP's default of two FIFO slots, bulk transfers of more than one packet arrived broken
+(NCM "Bad block length"/"Wrong NTH SIGN", ping loss from 500 bytes up, all lost from 1000).
+The downstream kernel programs one slot (TX/RXCSR1 0x100); with that, no loss and 20 MB
+transfers intact.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01FXkgPtVwnAb7GhgWvGh7Jb
+---
+ drivers/usb/mtu3/mtu3_core.c | 8 ++++++++
+ 1 file changed, 8 insertions(+)
+
+diff --git a/drivers/usb/mtu3/mtu3_core.c b/drivers/usb/mtu3/mtu3_core.c
+index 67a7ed2dc..f920db759 100644
+--- a/drivers/usb/mtu3/mtu3_core.c
++++ b/drivers/usb/mtu3/mtu3_core.c
+@@ -8,6 +8,7 @@
+  * Author: Chunfeng Yun <chunfeng.yun@mediatek.com>
+  */
+ 
++#include <linux/of.h>
+ #include <linux/dma-mapping.h>
+ #include <linux/kernel.h>
+ #include <linux/module.h>
+@@ -578,6 +579,13 @@ static void get_ep_fifo_config(struct mtu3 *mtu)
+ 		mtu->slot = MTU3_U2_IP_SLOT_DEFAULT;
+ 	}
+ 
++	/*
++	 * Old U3 IPs (MT6795, IP version 0x0) don't double-buffer bulk endpoints correctly:
++	 * transfers of more than one packet arrived broken with 2 slots; downstream uses 1
++	 */
++	if (of_property_read_bool(mtu->dev->of_node, "mediatek,single-fifo-slot"))
++		mtu->slot = 1;
++
+ 	dev_dbg(mtu->dev, "%s, TX: base-%d, limit-%d; RX: base-%d, limit-%d\n",
+ 		__func__, tx_fifo->base, tx_fifo->limit,
+ 		rx_fifo->base, rx_fifo->limit);

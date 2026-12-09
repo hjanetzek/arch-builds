@@ -1,0 +1,176 @@
+# Maintainer: arch-builds <https://github.com/hjanetzek/arch-builds>
+# Mainline kernel for the Xiaomi Redmi Note 2 (hermes, MediaTek MT6795T), docs/devices/xiaomi-hermes.md:
+# kernel.org's v$pkgver plus the bring-up series of the kernel fork
+# (https://github.com/hjanetzek/linux, branch $_fork_branch at $_fork_commit; the series is the
+# fork CI's asset of the release series/$_fork_branch), as numbered patches written by
+# tools/kernel-fork-pkgbuild.py (a kernel update: run the tool, commit). The same tree nura-builds
+# packages as linux-postmarketos-mediatek-mt6795.
+# Config: arch/arm64/configs/xiaomi_hermes_defconfig from the series (the bring-up's working config,
+# hardware drivers built in, clang/LLVM=1 as the tree is developed). Its command line is built in
+# (CMDLINE_FORCE): the boot image's command line only carries LK's bootopt= (device-xiaomi-hermes).
+# Boot image kernel (/usr/lib/modules/<release>/vmlinuz, which postmarketos-mkinitfs' hook copies to
+# /boot/vmlinuz-$pkgbase for boot-deploy): LK loads the kernel at 0x40080000, a current arm64 Image
+# wants a 2 MB aligned address: hermes-bootshim.sh puts a 4 KiB stub in front that moves the Image
+# (bootshim.S), then gzip and the DTB appended, as the fork CI's nura-ci/devices/xiaomi-hermes/post.sh
+# (bootshim.S and hermes-bootshim.sh are copies from the fork's nura-ci strand, 3aa42d66f21c).
+# Modules uncompressed (the defconfig has no MODULE_COMPRESS): busybox' modprobe in the initramfs
+# loads them as they are.
+pkgbase=linux-xiaomi-hermes
+pkgname=linux-xiaomi-hermes
+pkgver=7.3.6
+pkgrel=1
+_fork_branch=linux-xiaomi-hermes-7.3.6
+_fork_commit=3eeaf4f637005535fd9cda39e1c5f7d7ae4144f1
+pkgdesc="Mainline kernel for the Xiaomi Redmi Note 2 (MediaTek MT6795), bring-up"
+arch=('aarch64')
+url="https://github.com/hjanetzek/linux/tree/$_fork_branch"
+license=('GPL-2.0-only')
+depends=('kmod')
+makedepends=('bc' 'clang' 'cpio' 'gettext' 'libelf' 'lld' 'llvm' 'openssl' 'perl' 'python' 'tar' 'xz')
+options=('!strip' '!debug' '!lto')
+_defconfig=xiaomi_hermes_defconfig
+_dtb=mediatek/mt6795-xiaomi-hermes
+source=("https://cdn.kernel.org/pub/linux/kernel/v${pkgver%%.*}.x/linux-$pkgver.tar.xz"
+	0001-serial-earlycon-ramcon-an-early-console-into-a-RAM-b.patch
+	0002-phy-mediatek-tphy-MT6795-support.patch
+	0003-usb-mtu3-no-U3-MAC-accesses-with-the-U3-port-disable.patch
+	0004-usb-mtu3-mediatek-single-fifo-slot-for-old-U3-IPs.patch
+	0005-arm64-dts-mediatek-add-the-Xiaomi-Redmi-Note-2-herme.patch
+	0006-soc-mediatek-mt6795-power-up-secondary-CPUs-after-PS.patch
+	0007-soc-mediatek-mt6795-cluster-1-and-CPU-power-down-for.patch
+	0008-thermal-mediatek-auxadc-MT6795-support-arm64-dts-mt6.patch
+	0009-cpufreq-mediatek-MT6795-shared-PLL-CPU-mux-arm64-dts.patch
+	0010-arm64-dts-mediatek-hermes-CPU-DVFS-stage-2-voltage-s.patch
+	0011-arm64-dts-mediatek-hermes-touchscreen-FocalTech-FT53.patch
+	0012-drm-mediatek-dsi-take-over-a-DSI-left-running-by-the.patch
+	0013-drm-mediatek-add-the-MT6795-MMSYS.patch
+	0014-drm-panel-add-the-Tianma-NT35596-panel-of-the-Xiaomi.patch
+	0015-arm64-dts-mediatek-hermes-enable-the-display.patch
+	0016-ASoC-mediatek-mt8173-afe-MT6795-and-an-ADDA-back-end.patch
+	0017-ASoC-codecs-add-the-MT6331-audio-codec-playback.patch
+	0018-ASoC-mediatek-add-an-MT6795-MT6331-machine-driver.patch
+	0019-arm64-dts-mediatek-hermes-enable-audio.patch
+	0020-ASoC-mediatek-mt8173-afe-clear-an-IRQ-raised-without.patch
+	0021-ASoC-codecs-mt6331-line-out-and-headphone-volumes.patch
+	0022-ASoC-mt6331-mt6795-mt6331-capture-from-both-micropho.patch
+	0023-ASoC-mediatek-mt8173-afe-cache-the-interconnect-whil.patch
+	0024-arm64-dts-mediatek-hermes-CW2015-fuel-gauge-on-I2C4.patch
+	0025-arm64-dts-mediatek-hermes-the-MT6331-home-input-is-V.patch
+	0026-arm64-dts-mediatek-mt6795-keypad-hermes-Volume-Down.patch
+	0027-power-supply-add-a-minimal-MT6332-charger-driver.patch
+	0028-power-supply-mt6332-charger-debounce-the-charger-det.patch
+	0029-power-supply-mt6332-charger-USB-charger-type-detecti.patch
+	0030-power-supply-mt6332-charger-react-to-the-CHRDET-inte.patch
+	0031-rtc-mt6397-add-the-MT6331.patch
+	0032-iio-adc-add-the-MediaTek-MT6332-AUXADC.patch
+	0033-power-supply-mt6332-charger-battery-temperature.patch
+	0034-power-reset-mt6323-poweroff-the-MT6331-too.patch
+	0035-leds-mt6323-fix-the-MT6331-s-ISINK-register-layout.patch
+	0036-arm64-dts-mediatek-hermes-vibrator-and-notification-.patch
+	0037-leds-mt6323-the-MT6331-s-own-clock-bits.patch
+	0038-arm64-configs-add-xiaomi_hermes_defconfig-Redmi-Note.patch
+	0039-regulator-mt6332-set-VSRAM_DVFS2-through-VOSEL_ON-to.patch
+	0040-cpufreq-mediatek-boost-turbo-mode-OPPs.patch
+	0041-arm64-dts-mediatek-hermes-CPU-SRAM-tracking-2002-MHz.patch
+	0042-ASoC-mediatek-mt6795-mt6331-headphone-jack-switch-on.patch
+	0043-arm64-dts-mediatek-hermes-headphone-jack-detection.patch
+	0044-power-supply-mt6332-charger-really-kick-the-charger-.patch
+	0045-power-supply-mt6332-charger-set-the-charge-voltage-a.patch
+	bootshim.S
+	hermes-bootshim.sh)
+sha512sums=('2fe38d23748aaf916a15e57b1e3ac44191d70a1cd006dc1a1fc2e2ae4827275bc36cecf2a3d45e11cc979da85ab33cbfbc8d1270da3738929fa8032527a410ff'
+	'fbf2321ae4b3e9ff486a9bbb38b4c160a4c973e3bcfc0f12295ebd9271f36c7bb91dae3c074a63deccbe7327f39cf48fef71682bdd1405fa8031e122ca4cbaf6'
+	'56e4c6fdf3c9f6acbecfc0de50e161e5cae9e1e7ebfe50f9dc78259bb23b79e19f5dcbc2c4626705213616e881f12544c235331569979aced910c8299e080f37'
+	'b5fca59f7ecd3ecad08cdb1015b17650a2722bca662b988a5969da0cd8916daaecf2077b8067da5184af745fb8ab67005198b8cb99cd11c302c90ff5e42a1c5b'
+	'2d3fdeaa15f299398a461f9f72e2638a101c0b961c8584f6027ba5440f5c57f31d4fc9685003202273b593980669af348fba7a6e33f2a8452d4fd1d2edf79c46'
+	'be7680547711ee4f0aebb404197e0f5b1870b4ed9120d4a1f73d893810ecf800a42301d38b19d7bcb63bc028506a70f2eb72e3f2d5d85f1831160ee0b50c0dd2'
+	'bced32603525c545305947cebbfd9456e7d42c54c817dcb48fc2da192d09c235c21ccadd5927c4b0f62f120bc53bacfd6b339c709484ba2e32f73c4259628627'
+	'3805dbceb87fc25b3b40b4ae80612d6aa518d6c61a6a4a0b5840856ae3e6c268f906bca909b4c54618229309a9392228a405ee47a38aa2716d8163ff7a11c036'
+	'ea5e1b175085fe8fd9a3b46c79cafc2b5c72aee07a0b1a7b96ac7fe68526eca6f4a558806d5d4e4b4020fb8b28460395a28d8c5a2bdd3c93ffd7797a22997c37'
+	'25ddc955d167ff8007ddd1b44f2aaba21d4a4e43c399855961571947b4300473c5ffab1eeb3ba659807dcc743766117e90cac80ee8f8aad0fb6f2e6533316c43'
+	'b528ff5f779aa95762ad3b8d3320d9cc6df8aff44bd23f3fc0ced6738a93acd59c0882a3fbeef00379c72f37fde20ea60acca98c949fa2ebacfef9176f9e3a01'
+	'fed94476adaefa078771a5cd57390fd2e818fd586b6b158de32d8c58d97f04f1002e9ca68d4d64d6272c0bddd0b65d487cba66c8c2a83de88fb7b7ca8352a2ab'
+	'f8f03f20f81d1131aea9d27fbf8c311e53cb9fec1d5953da08803b00f3f6e43150057326e60bce14b48ae0af9525e2267c33edeff94cfdab847ff15c6d7ab6c0'
+	'3755764bbcd99edf527c9be61758b791ffc7737824a76e2c2a8a340c014209b3c8dc3915182a7e9107275bb651ddf13f900260d563d2fc52ab2e27230be456a0'
+	'5aae5a8d4fc4938bd9b7c7242723ba6f3eb58f019eda2983124f8928ebcdc2cccdd60e25447b5644099332cbcec17110fb884e30dd7118c2c3754f1443626600'
+	'1ca9dc830dea46dd348cbbbbfdbf1bc2aaceabc48d02953aad7268733f23a4cd21a1673310b992bdb47853a1b501ad2602a53b4c9d82071dbb9a800eddc77193'
+	'7e9cd4f0d801a12b64d0b051d70e6350906cc8026eac6d3b1c9eda51b689f1ae90e37878bbbec74964d787cde49acf4826f91a5d240cfc22927316d941a9bc67'
+	'6e97984a25f41dd46dba5f1033c1969149184c567d68a7e8d0f15eebd320b9f325fa10395ae79ca283f781cc1fe8d509281bd3bfc495f76b2788e423be3dcfb3'
+	'00560ac8e70be7702d41e455f9d537edc829b40092392228c3f0388afd6a6ac372100675c5bdb3eb95a5b75db5cc745cef6b6cc888d62ba24ac842493a31fe0f'
+	'9012089bed70d9a620668b3d7d5532d448a2d70a5f40b318439e084679505f7a4ee829afe2db1043523cc8e8081836410c1e5e2c7728f063cfedffc77665729b'
+	'667f99b0c6836fa94ce08314e26c32d8d1eb280b3765385a91282141ba4a630799fbbc9c6fa4c549da7565adaae664e66c5cda8ae5ad1345485903824e03123c'
+	'7f6bda3570711ec0974ee1880b03670b785d775226a32d568c79755516b1ff87dc8aca03207e139a55fb8c6517401da2bd07851567890984f0ada3e011947463'
+	'831e1e31987363b689cdd39172c75158f94dc66cf1420f9049f56a60962c02cfcb778f093ac050367e8fc7c6bd60c22b0c8c2e3a748890258f75c366a586a408'
+	'f5df32672ea97cde66b39bc16669a2da8499a5870ce2bf93894ce3090f82da277f8c616bc56bfe3fcb10b4b0707b536e4073c47442d90d20192e4bca2736e13d'
+	'ee97f255e3d939ec41221cb37aeb445ed5f349e2f17590a00f96a7b311cfaf8813de93ab58838a8a613c6a2442b0b795553830c2a7fdd6169f97d5427c67582b'
+	'c6c6765a0649c1114416d33eb35a7b31566f9cbe7d1e1b16397e2ab5dbaa623fa06ade92f9ce3e6ae0b1e8ae7d28a35e50e4acc7d205229b30d9c8e03434d2a3'
+	'023f5daa8037a61fdfacc654f8f0227131bd710d0ccec177897795dc9bc796d6bab32672d619e1f488b66d91cfde8cdc1ca5feedad07d15d834cfafa4a3e1e6a'
+	'f912afe47eecbd8005657002845e516c3e4c55b6607e8c129b3005e91dc5697a7e803455e1dbf626a098d96bfd4c1b17b7a62ef1d83278c19a37f3702051cfd6'
+	'ec295d3b2283229c5c9ca6ef5a7d240f2f9463000550781b37e92e1fc56df3f961a0a62c8dcd4ba725e36d750332b77ba7f6d9808836f2a3d28b43fed0ea4c3e'
+	'0169c989ebcecad7f0c1b94ee83e7629db42d85f08b22bc9d64c76c450d38c21bfd88c586cfcdb3277385c01950cdc3b3e1919b74bcfdb8c75dd03ba87f02dde'
+	'fb6e36793a6f0144d3c497cafe68381cbf4875d24014e2d14b1a089980300d295b0dc1aa50424ab5ec615db04b131606bd34cbf438012448f1c45fdc7a58e16a'
+	'2546b9dbc1be6930ab95344d9a76037d6169d2a1453597baa1183df4b870e78e139e866f0e1e68f9ac943b53d11c2805413552590c51c3afa140ffe04d962fa5'
+	'bbe4411a61e90f350c6e2049ed516d34af2d7b7369450be4bf39ef346ff1ca34b394dfc0b0435b485aa709540770dfa8f88483ad29ec4b20fe8314613ea64d06'
+	'ca7e6c1583045e3305402a7506fc0471910004929c505d0db790b246bd141cf9a6623b243325d89edce13e935c2f041a57ae269d38725263d7c74ed6fd1a9ecd'
+	'8ec0094e747a7e60a5bd96fe941c6cf5574fa2a22b8dbe1881c1226fb20aae74c2d0cd2ef904c8dc5b5cfdf8b7e229a9a1eda7bb9286bc4058d9907063ec16d8'
+	'4ae0d4398c3371b628088af24b8bc9c1a679ccf5199b2da85eb45d6162d4694f4004ccd479408bbc10967c39146c570c8463cc7ceabe68fddad5be417b419f53'
+	'22df6b175667d9bdc556dac7cb8aa5a48177e4dc50dbba8288e8371e9b8492ff34265236e4a8b8cce924de90339c072c4e444a2a6ce28db305de44dae6a71239'
+	'ce1246c7f32f168af56b071ca1e5a3231fd51ac5909efb80460b7722da99b5f135ebefd83c67b696b998eae8ff70359519f851f2e73690e79cd19461500573c9'
+	'8148eed53f86b246971c429ee83d3e15ae5a64408430f3df932888097dbe06165494707fa49626b44c6e07d99c5a8dea9ee375317cdf75cfbc54d4250874c5d8'
+	'a4df6acadeacae6edceb56743ba6bc44b62fb7559e2cbbc4c4a75dd528a24488e9e37f348daf117ff4893d2a0c57cce04c43b7246f78809493a4648be30362c3'
+	'542aa7498b51c680bc06ef3cc407ee27910c249436bae394c58f1ed25a48f2d8540bcc08a7a68af5f276b10ef1b47a40f60ac57054f4c9ea93115d31079c92fc'
+	'b9389bcbe203867247d4269c36bd1208ecd573d47aa52cdf483cdfb573a9dc3f7f2c926109083695fd4a90c950fa1ec7a4344d37537b2567f38b47a1fa4f0f17'
+	'20869625d4d5e09a286af63439f00c31e7cca1e9e010336792a2a4b718c5eb14b76923005dd90e65535fbfcf1b2e7388e2c4aec59d7f382b8658d3d6dbb89a68'
+	'ed3ccb9fbb5088450f8f141c26a1923a976091b72f5dd959e0de8e1d4f4367551ca2cfc1ac3b3b7b2e56851b223287f15281e081fd8d451c12de858667324bf8'
+	'357a0fc07e12ccb8880991edca97d1a2a94cf6286e44e8838ac31aa97035e158a21d985d1326ba5ea1c7d0f4f5286d1e30e3ba2b786582d26f795f929fc7d7ae'
+	'722435aa4b6873475abafaeaec796c13a9cff80212f5b69e2dbf4a3bf5b7cd09e99199b2b7b819f6ccfcaf2cf1e95350fa85592bc86127360e327225681a13d9'
+	'df7b63eb1de09bde23627240e13847fd8227b2f675c3c8a032b032812b60510c5933e7e2bcec7c6b62fe2d5e88aede143403f3bce93d57d8a8270f270b4af563'
+	'05e121c76b8868f756f1e3e898db2e74796c9a9b66fda4970f99f45df9bc6231324e87661813a7509a3e3d9a9dab9a8c696f41b2919e9cab1fcae596a2d16c07')
+_make() {
+	make ARCH=arm64 LLVM=1 KBUILD_BUILD_HOST=arch-builds KBUILD_BUILD_USER="$pkgbase" \
+		KBUILD_BUILD_TIMESTAMP="$(date -Ru${SOURCE_DATE_EPOCH:+d @$SOURCE_DATE_EPOCH})" "$@"
+}
+
+prepare() {
+	cd linux-$pkgver
+	local p
+	for p in "${source[@]}"; do
+		p=${p%%::*}; p=${p##*/}
+		[[ $p == [0-9][0-9][0-9][0-9]-*.patch ]] || continue
+		echo "applying $p"
+		patch -Np1 -i "$srcdir/$p"
+	done
+	# the release Arch-style: <version>-<pkgrel> plus the defconfig's LOCALVERSION (-hermes)
+	echo "-$pkgrel" > localversion.10-pkgrel
+	unset LDFLAGS
+	_make "$_defconfig"
+	_make -s kernelrelease > version
+	echo "kernel release: $(<version)"
+}
+
+build() {
+	cd linux-$pkgver
+	unset LDFLAGS
+	_make Image modules "$_dtb.dtb"
+	# the boot image's kernel: shim + Image, gzip, the DTB appended
+	sh "$srcdir"/hermes-bootshim.sh arch/arm64/boot/Image "$srcdir"/Image-shim
+	gzip -9n -c "$srcdir"/Image-shim > "$srcdir"/Image-shim.gz
+	cat "$srcdir"/Image-shim.gz arch/arm64/boot/dts/$_dtb.dtb > "$srcdir"/vmlinuz
+}
+
+package() {
+	cd linux-$pkgver
+	unset LDFLAGS
+	local kr modulesdir
+	kr=$(<version)
+	modulesdir="$pkgdir/usr/lib/modules/$kr"
+	install -Dm644 "$srcdir"/vmlinuz "$modulesdir"/vmlinuz
+	# mkinitfs' hook: /boot/vmlinuz-<pkgbase>; mkinitfs: the kernel version
+	echo "$pkgbase" | install -Dm644 /dev/stdin "$modulesdir"/pkgbase
+	# kmod's alpm hook runs depmod
+	_make INSTALL_MOD_PATH="$pkgdir/usr" INSTALL_MOD_STRIP=1 DEPMOD=/doesnt/exist modules_install
+	rm -f "$modulesdir"/build
+	install -Dm644 arch/arm64/boot/dts/$_dtb.dtb "$pkgdir/boot/dtbs/$_dtb.dtb"
+	install -Dm644 .config "$modulesdir"/config
+	install -Dm644 System.map "$modulesdir"/System.map
+}

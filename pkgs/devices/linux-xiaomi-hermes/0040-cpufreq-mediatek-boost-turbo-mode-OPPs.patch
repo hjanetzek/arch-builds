@@ -1,0 +1,28 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Hannes Janetzek <hannes.janetzek@gmail.com>
+Date: Wed, 9 Dec 2026 01:55:33 +0100
+Subject: [PATCH] cpufreq: mediatek: boost (turbo-mode OPPs)
+
+With .set_boost = cpufreq_boost_set_sw, OPPs marked turbo-mode are
+boost frequencies, used only with /sys/devices/system/cpu/cpufreq/boost
+set: a way to offer frequencies that need more cooling or power than
+the device always has.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01FXkgPtVwnAb7GhgWvGh7Jb
+---
+ drivers/cpufreq/mediatek-cpufreq.c | 1 +
+ 1 file changed, 1 insertion(+)
+
+diff --git a/drivers/cpufreq/mediatek-cpufreq.c b/drivers/cpufreq/mediatek-cpufreq.c
+index 51066c277..5f2fd21b7 100644
+--- a/drivers/cpufreq/mediatek-cpufreq.c
++++ b/drivers/cpufreq/mediatek-cpufreq.c
+@@ -647,6 +647,7 @@ static struct cpufreq_driver mtk_cpufreq_driver = {
+ 	.init = mtk_cpufreq_init,
+ 	.exit = mtk_cpufreq_exit,
+ 	.register_em = cpufreq_register_em_with_opp,
++	.set_boost = cpufreq_boost_set_sw,	/* turbo-mode OPPs: only with boost on */
+ 	.name = "mtk-cpufreq",
+ };
+ 

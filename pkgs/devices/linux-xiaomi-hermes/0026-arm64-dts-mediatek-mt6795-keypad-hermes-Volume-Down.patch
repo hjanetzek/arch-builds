@@ -1,0 +1,63 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Hannes Janetzek <hannes.janetzek@gmail.com>
+Date: Tue, 8 Dec 2026 19:24:37 +0100
+Subject: [PATCH] arm64: dts: mediatek: mt6795: keypad; hermes: Volume Down
+
+The MT6795 keypad (0x10010000, SPI 162) works with the mt6779-keypad
+driver: the same registers (16 used bits per KP_MEM word, KP_SEL,
+debounce). On hermes Volume Down is wired between KPCOL0 and ground
+(all rows of column 0 read pressed: only row 0 gets a code); 3x3 and
+32 ms as MediaTek's kernel leaves the keypad (KP_SEL 0x1c70,
+KP_DEBOUNCE 0x400).
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01FXkgPtVwnAb7GhgWvGh7Jb
+---
+ .../boot/dts/mediatek/mt6795-xiaomi-hermes.dts      | 13 +++++++++++++
+ arch/arm64/boot/dts/mediatek/mt6795.dtsi            |  9 +++++++++
+ 2 files changed, 22 insertions(+)
+
+diff --git a/arch/arm64/boot/dts/mediatek/mt6795-xiaomi-hermes.dts b/arch/arm64/boot/dts/mediatek/mt6795-xiaomi-hermes.dts
+index 15e108a69..572a0f3dd 100644
+--- a/arch/arm64/boot/dts/mediatek/mt6795-xiaomi-hermes.dts
++++ b/arch/arm64/boot/dts/mediatek/mt6795-xiaomi-hermes.dts
+@@ -519,6 +519,19 @@ &pwm0 {
+ 	status = "okay";
+ };
+ 
++/*
++ * Volume Down: the SoC's keypad, the key between KPCOL0 and ground (all rows of column 0 read
++ * pressed: only row 0 gets a code). 3x3 and 32 ms as MediaTek's kernel leaves the keypad
++ * (KP_SEL 0x1c70, KP_DEBOUNCE 0x400).
++ */
++&keyboard {
++	keypad,num-rows = <3>;
++	keypad,num-columns = <3>;
++	linux,keymap = <MATRIX_KEY(0, 0, KEY_VOLUMEDOWN)>;
++	debounce-delay-ms = <32>;
++	status = "okay";
++};
++
+ &mipi_tx0 {
+ 	status = "okay";
+ };
+diff --git a/arch/arm64/boot/dts/mediatek/mt6795.dtsi b/arch/arm64/boot/dts/mediatek/mt6795.dtsi
+index 230f1198e..4d49025e5 100644
+--- a/arch/arm64/boot/dts/mediatek/mt6795.dtsi
++++ b/arch/arm64/boot/dts/mediatek/mt6795.dtsi
+@@ -426,6 +426,15 @@ pwrap: pwrap@1000d000 {
+ 			clock-names = "spi", "wrap";
+ 		};
+ 
++		keyboard: keyboard@10010000 {
++			compatible = "mediatek,mt6795-keypad", "mediatek,mt6779-keypad";
++			reg = <0 0x10010000 0 0x1000>;
++			interrupts = <GIC_SPI 162 IRQ_TYPE_EDGE_FALLING>;
++			clocks = <&infracfg CLK_INFRA_KP>;
++			clock-names = "kpd";
++			status = "disabled";
++		};
++
+ 		sysirq: interrupt-controller@10200620 {
+ 			compatible = "mediatek,mt6795-sysirq",
+ 				     "mediatek,mt6577-sysirq";

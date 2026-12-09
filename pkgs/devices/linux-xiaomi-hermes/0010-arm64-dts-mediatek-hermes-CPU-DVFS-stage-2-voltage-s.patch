@@ -1,0 +1,84 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Hannes Janetzek <hannes.janetzek@gmail.com>
+Date: Tue, 8 Dec 2026 03:50:24 +0100
+Subject: [PATCH] arm64: dts: mediatek: hermes: CPU DVFS stage 2, voltage
+ scaling up to 1885 MHz
+
+The downstream kernel's OPP table for this phone with its voltages (403/806/1183 MHz 0.9 V,
+1326 0.91875, 1482 0.9625, 1664 1.00625, 1885 1.0625 V). VDVFS2's VOSEL follows (its readback
+at MT6332 0x8480 too: 0x3a = 1062.5 mV at 1885 MHz), loop rate x2.35 against 806 MHz on both
+clusters, and the cpu-thermal zone holds 84-86 degC under full load on all eight CPUs.
+
+Not 2158 MHz: its 1.13125 V is above the SRAM rail (VSRAM_DVFS2, fixed at the bootloader's
+1.1 V), and that table hung the boot; it needs SRAM tracking first.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01FXkgPtVwnAb7GhgWvGh7Jb
+---
+ .../dts/mediatek/mt6795-xiaomi-hermes.dts     | 29 ++++++++++++++-----
+ 1 file changed, 22 insertions(+), 7 deletions(-)
+
+diff --git a/arch/arm64/boot/dts/mediatek/mt6795-xiaomi-hermes.dts b/arch/arm64/boot/dts/mediatek/mt6795-xiaomi-hermes.dts
+index a839d309b..489ef805e 100644
+--- a/arch/arm64/boot/dts/mediatek/mt6795-xiaomi-hermes.dts
++++ b/arch/arm64/boot/dts/mediatek/mt6795-xiaomi-hermes.dts
+@@ -316,8 +316,9 @@ home {
+ /*
+  * CPU DVFS: both clusters share ARMCA15PLL ("armca53pll") and VDVFS2, one domain as in the
+  * downstream kernel ("TLP" mode, its table for this phone: 2158 MHz 1.13125 V, 1885 1.0625,
+- * 1664 1.00625, 1482 0.9625, 1326 0.91875, 1183/806/403 0.9). First stage: only the
+- * frequencies that need at most the 1.0 V the bootloader sets, all at 1.0 V. While the PLL
++ * 1664 1.00625, 1482 0.9625, 1326 0.91875, 1183/806/403 0.9), used as is up to 1885 MHz:
++ * the SRAM rail (VSRAM_DVFS2) stays at the bootloader's 1.1 V, and 2158 MHz' 1.13125 V
++ * above it hung the boot (no SRAM tracking yet). While the PLL
+  * changes both cluster muxes run from MAINPLL ("cpu-shared"); FHCTL hopping timed out here.
+  */
+ / {
+@@ -327,28 +328,42 @@ cpu_opp_table: opp-table-cpu {
+ 
+ 		opp-403000000 {
+ 			opp-hz = /bits/ 64 <403000000>;
+-			opp-microvolt = <1000000>;
++			opp-microvolt = <900000>;
+ 		};
+ 
+ 		opp-806000000 {
+ 			opp-hz = /bits/ 64 <806000000>;
+-			opp-microvolt = <1000000>;
++			opp-microvolt = <900000>;
+ 		};
+ 
+ 		opp-1183000000 {
+ 			opp-hz = /bits/ 64 <1183000000>;
+-			opp-microvolt = <1000000>;
++			opp-microvolt = <900000>;
+ 		};
+ 
+ 		opp-1326000000 {
+ 			opp-hz = /bits/ 64 <1326000000>;
+-			opp-microvolt = <1000000>;
++			opp-microvolt = <918750>;
+ 		};
+ 
+ 		opp-1482000000 {
+ 			opp-hz = /bits/ 64 <1482000000>;
+-			opp-microvolt = <1000000>;
++			opp-microvolt = <962500>;
+ 		};
++
++		opp-1664000000 {
++			opp-hz = /bits/ 64 <1664000000>;
++			opp-microvolt = <1006250>;
++		};
++
++		opp-1885000000 {
++			opp-hz = /bits/ 64 <1885000000>;
++			opp-microvolt = <1062500>;
++		};
++
++
++
++
+ 	};
+ };
+ 

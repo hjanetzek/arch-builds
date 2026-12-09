@@ -1,0 +1,172 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Hannes Janetzek <hannes.janetzek@gmail.com>
+Date: Tue, 8 Dec 2026 03:39:57 +0100
+Subject: [PATCH] thermal: mediatek: auxadc: MT6795 support; arm64: dts:
+ mt6795: efuse, auxadc, thermal
+
+The MT6795's thermal controller, AUXADC channel, APMIXED TS registers, sensor mux codes and
+efuse calibration (0x10206528) are the MT8173's; its banks are laid out as in the
+downstream kernel (CPU: TS1/TS2, LTE: TS4/TSABB, GPU: TS3/TS4, SoC), and the bootloader
+leaves the TS buffer off (APMIXED TS_CON1[5:4] = 3: the controller then reads tiny values),
+so the driver data switches it on through apmixed_buffer_ctl.
+
+DT: efuse with the calibration cell, AUXADC, the thermal controller, and a cpu-thermal zone
+with the downstream kernel's targets (passive 85, critical 115 degC).
+
+Redmi Note 2: plausible readings (68 degC idle with the screen on, rising under load,
+cooling after); with cpufreq as cooling device the zone holds 85-90 degC under full load.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01FXkgPtVwnAb7GhgWvGh7Jb
+---
+ arch/arm64/boot/dts/mediatek/mt6795.dtsi  | 56 +++++++++++++++++++++++
+ drivers/thermal/mediatek/auxadc_thermal.c | 41 +++++++++++++++++
+ 2 files changed, 97 insertions(+)
+
+diff --git a/arch/arm64/boot/dts/mediatek/mt6795.dtsi b/arch/arm64/boot/dts/mediatek/mt6795.dtsi
+index 6dd706b27..34ee83e7c 100644
+--- a/arch/arm64/boot/dts/mediatek/mt6795.dtsi
++++ b/arch/arm64/boot/dts/mediatek/mt6795.dtsi
+@@ -247,6 +247,29 @@ pmu {
+ 		interrupt-affinity = <&cpu0>, <&cpu1>, <&cpu2>, <&cpu3>;
+ 	};
+ 
++	thermal-zones {
++		cpu_thermal: cpu-thermal {
++			polling-delay-passive = <250>;
++			polling-delay = <1000>;
++			thermal-sensors = <&thermal>;
++
++			trips {
++				/* as the downstream kernel: its cooler aims at 85 degC, crit 117 */
++				cpu_alert: trip-alert {
++					temperature = <85000>;
++					hysteresis = <2000>;
++					type = "passive";
++				};
++
++				cpu_crit: trip-crit {
++					temperature = <115000>;
++					hysteresis = <2000>;
++					type = "critical";
++				};
++			};
++		};
++	};
++
+ 	timer {
+ 		compatible = "arm,armv8-timer";
+ 		interrupt-parent = <&gic>;
+@@ -432,6 +455,17 @@ iommu: iommu@10205000 {
+ 			#iommu-cells = <1>;
+ 		};
+ 
++		efuse: efuse@10206000 {
++			compatible = "mediatek,mt6795-efuse", "mediatek,efuse";
++			reg = <0 0x10206000 0 0x1000>;
++			#address-cells = <1>;
++			#size-cells = <1>;
++
++			thermal_calibration: calib@528 {
++				reg = <0x528 0xc>;
++			};
++		};
++
+ 		apmixedsys: syscon@10209000 {
+ 			compatible = "mediatek,mt6795-apmixedsys", "syscon";
+ 			reg = <0 0x10209000 0 0x1000>;
+@@ -613,6 +647,28 @@ pwm2: pwm@11006000 {
+ 			status = "disabled";
+ 		};
+ 
++		auxadc: adc@11001000 {
++			compatible = "mediatek,mt6795-auxadc", "mediatek,mt8173-auxadc";
++			reg = <0 0x11001000 0 0x1000>;
++			clocks = <&pericfg CLK_PERI_AUXADC>;
++			clock-names = "main";
++			#io-channel-cells = <1>;
++		};
++
++		thermal: thermal@1100b000 {
++			compatible = "mediatek,mt6795-thermal";
++			reg = <0 0x1100b000 0 0x1000>;
++			interrupts = <GIC_SPI 78 IRQ_TYPE_LEVEL_LOW>;
++			clocks = <&pericfg CLK_PERI_THERM>, <&pericfg CLK_PERI_AUXADC>;
++			clock-names = "therm", "auxadc";
++			resets = <&pericfg MT6795_PERI_THERM_SW_RST>;
++			mediatek,auxadc = <&auxadc>;
++			mediatek,apmixedsys = <&apmixedsys>;
++			nvmem-cells = <&thermal_calibration>;
++			nvmem-cell-names = "calibration-data";
++			#thermal-sensor-cells = <0>;
++		};
++
+ 		i2c0: i2c@11007000 {
+ 			compatible = "mediatek,mt6795-i2c", "mediatek,mt8173-i2c";
+ 			reg = <0 0x11007000 0 0x70>, <0 0x11000100 0 0x80>;
+diff --git a/drivers/thermal/mediatek/auxadc_thermal.c b/drivers/thermal/mediatek/auxadc_thermal.c
+index 9ee2e7283..0d9ea4649 100644
+--- a/drivers/thermal/mediatek/auxadc_thermal.c
++++ b/drivers/thermal/mediatek/auxadc_thermal.c
+@@ -481,6 +481,19 @@ static const int mt8365_vts_index[MT8365_NUM_SENSORS] = { VTS1, VTS2, VTS3 };
+  * data, and this indeed needs the temperatures of the individual banks
+  * for making better decisions.
+  */
++/*
++ * MT6795: the MT8173's thermal controller, sensors, mux codes and efuse calibration, with
++ * the downstream kernel's bank layout (ARM64: CPU, LTE, GPU, SoC) and the TS buffer in
++ * APMIXED TS_CON1 switched on (the bootloader leaves TS_CON1[5:4] = 3, buffer off: the
++ * controller then reads tiny values)
++ */
++static const int mt6795_bank_data[MT8173_NUM_ZONES][3] = {
++	{ MT8173_TS1, MT8173_TS2 },
++	{ MT8173_TS4, MT8173_TSABB },
++	{ MT8173_TS3, MT8173_TS4 },
++	{ MT8173_TS1, MT8173_TS2, MT8173_TS3 },
++};
++
+ static const struct mtk_thermal_data mt8173_thermal_data = {
+ 	.auxadc_channel = MT8173_TEMP_AUXADC_CHANNEL,
+ 	.num_banks = MT8173_NUM_ZONES,
+@@ -521,6 +534,30 @@ static const struct mtk_thermal_data mt8173_thermal_data = {
+  * Voltage Scaling) unit makes its decisions based on the same bank
+  * data.
+  */
++static const struct mtk_thermal_data mt6795_thermal_data = {
++	.auxadc_channel = MT8173_TEMP_AUXADC_CHANNEL,
++	.num_banks = MT8173_NUM_ZONES,
++	.num_sensors = MT8173_NUM_SENSORS,
++	.vts_index = mt8173_vts_index,
++	.cali_val = MT8173_CALIBRATION,
++	.num_controller = MT8173_NUM_CONTROLLER,
++	.controller_offset = mt8173_tc_offset,
++	.need_switch_bank = true,
++	.bank_data = {
++		{ .num_sensors = 2, .sensors = mt6795_bank_data[0], },
++		{ .num_sensors = 2, .sensors = mt6795_bank_data[1], },
++		{ .num_sensors = 2, .sensors = mt6795_bank_data[2], },
++		{ .num_sensors = 3, .sensors = mt6795_bank_data[3], },
++	},
++	.msr = mt8173_msr,
++	.adcpnp = mt8173_adcpnp,
++	.sensor_mux_values = mt8173_mux_values,
++	.version = MTK_THERMAL_V1,
++	.apmixed_buffer_ctl_reg = APMIXED_SYS_TS_CON1,
++	.apmixed_buffer_ctl_mask = GENMASK(31, 6) | GENMASK(3, 0),
++	.apmixed_buffer_ctl_set = 0,
++};
++
+ static const struct mtk_thermal_data mt2701_thermal_data = {
+ 	.auxadc_channel = MT2701_TEMP_AUXADC_CHANNEL,
+ 	.num_banks = 1,
+@@ -1133,6 +1170,10 @@ static int mtk_thermal_get_calibration_data(struct device *dev,
+ }
+ 
+ static const struct of_device_id mtk_thermal_of_match[] = {
++	{
++		.compatible = "mediatek,mt6795-thermal",
++		.data = (void *)&mt6795_thermal_data,
++	},
+ 	{
+ 		.compatible = "mediatek,mt8173-thermal",
+ 		.data = (void *)&mt8173_thermal_data,

@@ -1,0 +1,103 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Hannes Janetzek <hannes.janetzek@gmail.com>
+Date: Tue, 8 Dec 2026 20:39:23 +0100
+Subject: [PATCH] arm64: dts: mediatek: hermes: vibrator and notification LED
+
+The vibrator on the MT6331's VIBR LDO at 3.0 V (downstream vib_vol 6)
+as a regulator-haptic force feedback device; the notification LED's
+red, green and blue on the MT6331's ISINK0-2 (downstream cust_leds).
+Adds the MT6331's LED cell to the MFD.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01FXkgPtVwnAb7GhgWvGh7Jb
+---
+ .../dts/mediatek/mt6795-xiaomi-hermes.dts     | 40 +++++++++++++++++++
+ drivers/mfd/mt6397-core.c                     |  3 ++
+ 2 files changed, 43 insertions(+)
+
+diff --git a/arch/arm64/boot/dts/mediatek/mt6795-xiaomi-hermes.dts b/arch/arm64/boot/dts/mediatek/mt6795-xiaomi-hermes.dts
+index 171cbf4b3..52ea5623d 100644
+--- a/arch/arm64/boot/dts/mediatek/mt6795-xiaomi-hermes.dts
++++ b/arch/arm64/boot/dts/mediatek/mt6795-xiaomi-hermes.dts
+@@ -17,6 +17,7 @@
+ /dts-v1/;
+ #include <dt-bindings/gpio/gpio.h>
+ #include <dt-bindings/input/input.h>
++#include <dt-bindings/leds/common.h>
+ #include <dt-bindings/thermal/thermal.h>
+ #include <dt-bindings/phy/phy.h>
+ #include "mt6795.dtsi"
+@@ -116,6 +117,13 @@ speaker_amp: audio-amplifier {
+ 		sound-name-prefix = "Speaker Amp";
+ 	};
+ 
++	vibrator {
++		compatible = "regulator-haptic";
++		haptic-supply = <&mt6331_vibr_reg>;
++		min-microvolt = <3000000>;
++		max-microvolt = <3000000>;
++	};
++
+ 	sound {
+ 		compatible = "mediatek,mt6795-mt6331-sound";
+ 		mediatek,platform = <&afe>;
+@@ -351,6 +359,13 @@ mt6331_vgp1_reg: ldo-vgp1 {
+ 				regulator-max-microvolt = <2800000>;
+ 			};
+ 
++			/* the vibrator motor (downstream: vib_vol 6, 3.0 V) */
++			mt6331_vibr_reg: ldo-vibr {
++				regulator-name = "vibr";
++				regulator-min-microvolt = <3000000>;
++				regulator-max-microvolt = <3000000>;
++			};
++
+ 			/* the U3 PHY's 1.0 V (downstream: MT6331_POWER_LDO_VUSB10, VOL_1000) */
+ 			mt6331_vusb10_reg: ldo-vusb10 {
+ 				regulator-name = "vusb10";
+@@ -395,6 +410,31 @@ mt6332_charger: charger {
+ 			mediatek,ntc-pullup-microvolt = <2800000>;
+ 		};
+ 
++		/* the notification LED: red, green, blue on the MT6331's ISINK0-2 (downstream cust_leds) */
++		leds {
++			compatible = "mediatek,mt6331-led";
++			#address-cells = <1>;
++			#size-cells = <0>;
++
++			led@0 {
++				reg = <0>;
++				color = <LED_COLOR_ID_RED>;
++				function = LED_FUNCTION_INDICATOR;
++			};
++
++			led@1 {
++				reg = <1>;
++				color = <LED_COLOR_ID_GREEN>;
++				function = LED_FUNCTION_INDICATOR;
++			};
++
++			led@2 {
++				reg = <2>;
++				color = <LED_COLOR_ID_BLUE>;
++				function = LED_FUNCTION_INDICATOR;
++			};
++		};
++
+ 		mt6331_codec: audio-codec {
+ 			compatible = "mediatek,mt6331-sound";
+ 		};
+diff --git a/drivers/mfd/mt6397-core.c b/drivers/mfd/mt6397-core.c
+index 80ffac338..ccdb1e7aa 100644
+--- a/drivers/mfd/mt6397-core.c
++++ b/drivers/mfd/mt6397-core.c
+@@ -204,6 +204,9 @@ static const struct mfd_cell mt6331_mt6332_devs[] = {
+ 		.num_resources = ARRAY_SIZE(mt6331_rtc_resources),
+ 		.resources = mt6331_rtc_resources,
+ 		.of_compatible = "mediatek,mt6331-rtc",
++	}, {
++		.name = "mt6323-led",
++		.of_compatible = "mediatek,mt6331-led"
+ 	}, {
+ 		.name = "mt6331-pwrc",
+ 		.num_resources = ARRAY_SIZE(mt6331_pwrc_resources),

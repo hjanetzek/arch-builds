@@ -1,0 +1,120 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Hannes Janetzek <hannes.janetzek@gmail.com>
+Date: Tue, 8 Dec 2026 04:26:24 +0100
+Subject: [PATCH] arm64: dts: mediatek: hermes: enable the display
+
+TPS65132 LCD bias on I2C0, DSI0 with the Tianma NT35596 panel, the
+MIPI TX PHY and disp pwm0 (part of the main display path).
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01FXkgPtVwnAb7GhgWvGh7Jb
+---
+ .../dts/mediatek/mt6795-xiaomi-hermes.dts     | 88 +++++++++++++++++++
+ 1 file changed, 88 insertions(+)
+
+diff --git a/arch/arm64/boot/dts/mediatek/mt6795-xiaomi-hermes.dts b/arch/arm64/boot/dts/mediatek/mt6795-xiaomi-hermes.dts
+index d5b53995c..ad05de70e 100644
+--- a/arch/arm64/boot/dts/mediatek/mt6795-xiaomi-hermes.dts
++++ b/arch/arm64/boot/dts/mediatek/mt6795-xiaomi-hermes.dts
+@@ -132,6 +132,23 @@ &mmc0 {
+ };
+ 
+ &pio {
++	i2c0_pins: i2c0-pins {
++		pins-bus {
++			pinmux = <PINMUX_GPIO45__FUNC_SDA0>,
++				 <PINMUX_GPIO46__FUNC_SCL0>;
++			input-enable;
++		};
++	};
++
++	panel_pins: panel-pins {
++		pins-gpio {
++			pinmux = <PINMUX_GPIO106__FUNC_GPIO106>,
++				 <PINMUX_GPIO133__FUNC_GPIO133>,
++				 <PINMUX_GPIO134__FUNC_GPIO134>,
++				 <PINMUX_GPIO135__FUNC_GPIO135>;
++		};
++	};
++
+ 	i2c2_pins: i2c2-pins {
+ 		pins-bus {
+ 			pinmux = <PINMUX_GPIO43__FUNC_SDA2>,
+@@ -414,6 +431,77 @@ map0 {
+ 	};
+ };
+ 
++/* the panel: Tianma NT35596 (LK: lcm=1-nt35596_fhd_tianma_phantom), downstream's sequences */
++&dsi0 {
++	#address-cells = <1>;
++	#size-cells = <0>;
++	status = "okay";
++
++	panel@0 {
++		compatible = "xiaomi,hermes-nt35596-tianma";
++		reg = <0>;
++		vddio-supply = <&vreg_emmc_vccq>;	/* MT6331 VIO18, on from the bootloader */
++		vsp-supply = <&lcd_bias_pos>;
++		vsn-supply = <&lcd_bias_neg>;
++		reset-gpios = <&pio 106 GPIO_ACTIVE_LOW>;
++		/* the KTD3116 LED driver's enable (ExpressWire held high: full scale, dimmed by DCS) */
++		backlight-gpios = <&pio 135 GPIO_ACTIVE_HIGH>;
++		pinctrl-names = "default";
++		pinctrl-0 = <&panel_pins>;
++
++		port {
++			panel_in: endpoint {
++				remote-endpoint = <&dsi0_out>;
++			};
++		};
++	};
++
++	port {
++		dsi0_out: endpoint {
++			remote-endpoint = <&panel_in>;
++		};
++	};
++};
++
++/* in the MT8173-style main path (ovl0 ... dsi0, pwm0): the crtc needs every component */
++&pwm0 {
++	status = "okay";
++};
++
++&mipi_tx0 {
++	status = "okay";
++};
++
++&i2c0 {
++	pinctrl-names = "default";
++	pinctrl-0 = <&i2c0_pins>;
++	status = "okay";
++
++	/* the panel's +/-5.5 V bias (downstream: ENP GPIO134, ENN GPIO133, 12 ms each) */
++	regulator@3e {
++		compatible = "ti,tps65132";
++		reg = <0x3e>;
++
++		lcd_bias_pos: outp {
++			regulator-name = "lcd_bias_pos";
++			regulator-min-microvolt = <5500000>;
++			regulator-max-microvolt = <5500000>;
++			regulator-enable-ramp-delay = <12000>;
++			regulator-boot-on;
++			enable-gpios = <&pio 134 GPIO_ACTIVE_HIGH>;
++		};
++
++		lcd_bias_neg: outn {
++			regulator-name = "lcd_bias_neg";
++			regulator-min-microvolt = <5500000>;
++			regulator-max-microvolt = <5500000>;
++			regulator-enable-ramp-delay = <12000>;
++			regulator-boot-on;
++			enable-gpios = <&pio 133 GPIO_ACTIVE_HIGH>;
++		};
++	};
++};
++
+ &i2c2 {
+ 	pinctrl-names = "default";
+ 	pinctrl-0 = <&i2c2_pins>;

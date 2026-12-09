@@ -1,0 +1,192 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Hannes Janetzek <hannes.janetzek@gmail.com>
+Date: Tue, 8 Dec 2026 03:39:57 +0100
+Subject: [PATCH] cpufreq: mediatek: MT6795, shared-PLL CPU mux; arm64: dts:
+ hermes: CPU DVFS stage 1
+
+MT6795 runs both clusters from ARMCA15PLL ("armca53pll") as one DVFS domain (the downstream
+kernel's TLP mode: one policy for all eight CPUs, supply MT6332 VDVFS2). mediatek-cpufreq
+gets the mt6795 entry (cpufreq-dt-platdev skips it) and an optional "cpu-shared" clock: the
+other cluster's mux, which goes to the intermediate clock too while the PLL changes (only the
+policy's own mux did before, cluster 1 would have run from the relocking PLL). FHCTL hopping
+timed out on the first change here (and hung the boot), so it stays off.
+
+Hermes DT, stage 1: only the frequencies the downstream table for this phone allows at the
+bootloader's 1.0 V (403, 806, 1183, 1326, 1482 MHz; downstream needs at most 0.9625 V for
+them), all at 1.0 V; VDVFS2 limited to 0.9-1.15 V; CPUs as cooling devices of cpu-thermal.
+
+Redmi Note 2: 806 -> 1482 MHz measured on both clusters (loop rate x1.84), schedutil
+scaling, throttling under load.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01FXkgPtVwnAb7GhgWvGh7Jb
+---
+ .../dts/mediatek/mt6795-xiaomi-hermes.dts     | 68 +++++++++++++++++++
+ drivers/cpufreq/cpufreq-dt-platdev.c          |  1 +
+ drivers/cpufreq/mediatek-cpufreq.c            | 24 +++++++
+ 3 files changed, 93 insertions(+)
+
+diff --git a/arch/arm64/boot/dts/mediatek/mt6795-xiaomi-hermes.dts b/arch/arm64/boot/dts/mediatek/mt6795-xiaomi-hermes.dts
+index f9a9da46c..a839d309b 100644
+--- a/arch/arm64/boot/dts/mediatek/mt6795-xiaomi-hermes.dts
++++ b/arch/arm64/boot/dts/mediatek/mt6795-xiaomi-hermes.dts
+@@ -17,6 +17,7 @@
+ /dts-v1/;
+ #include <dt-bindings/gpio/gpio.h>
+ #include <dt-bindings/input/input.h>
++#include <dt-bindings/thermal/thermal.h>
+ #include <dt-bindings/phy/phy.h>
+ #include "mt6795.dtsi"
+ 
+@@ -276,6 +277,15 @@ mt6331_vusb10_reg: ldo-vusb10 {
+ 		mt6332regulator: regulators-mt6332 {
+ 			compatible = "mediatek,mt6332-regulator";
+ 
++			/* the CPUs' supply (both clusters, one DVFS domain; downstream "VPROC_CA7") */
++			mt6332_vdvfs2_reg: buck-vdvfs2 {
++				regulator-name = "vdvfs2";
++				regulator-min-microvolt = <900000>;
++				regulator-max-microvolt = <1150000>;
++				regulator-ramp-delay = <12500>;
++				regulator-always-on;
++			};
++
+ 			/* the USB PHY's 3.3 V (downstream: MT6332_POWER_LDO_VUSB33, VOL_3300) */
+ 			mt6332_vusb33_reg: ldo-vusb33 {
+ 				regulator-name = "vusb33";
+@@ -303,6 +313,64 @@ home {
+ 	};
+ };
+ 
++/*
++ * CPU DVFS: both clusters share ARMCA15PLL ("armca53pll") and VDVFS2, one domain as in the
++ * downstream kernel ("TLP" mode, its table for this phone: 2158 MHz 1.13125 V, 1885 1.0625,
++ * 1664 1.00625, 1482 0.9625, 1326 0.91875, 1183/806/403 0.9). First stage: only the
++ * frequencies that need at most the 1.0 V the bootloader sets, all at 1.0 V. While the PLL
++ * changes both cluster muxes run from MAINPLL ("cpu-shared"); FHCTL hopping timed out here.
++ */
++/ {
++	cpu_opp_table: opp-table-cpu {
++		compatible = "operating-points-v2";
++		opp-shared;
++
++		opp-403000000 {
++			opp-hz = /bits/ 64 <403000000>;
++			opp-microvolt = <1000000>;
++		};
++
++		opp-806000000 {
++			opp-hz = /bits/ 64 <806000000>;
++			opp-microvolt = <1000000>;
++		};
++
++		opp-1183000000 {
++			opp-hz = /bits/ 64 <1183000000>;
++			opp-microvolt = <1000000>;
++		};
++
++		opp-1326000000 {
++			opp-hz = /bits/ 64 <1326000000>;
++			opp-microvolt = <1000000>;
++		};
++
++		opp-1482000000 {
++			opp-hz = /bits/ 64 <1482000000>;
++			opp-microvolt = <1000000>;
++		};
++	};
++};
++
++&cpu0 { clocks = <&infracfg CLK_INFRA_CA53_C0_SEL>, <&apmixedsys CLK_APMIXED_MAINPLL>, <&infracfg CLK_INFRA_CA53_C1_SEL>; clock-names = "cpu", "intermediate", "cpu-shared"; operating-points-v2 = <&cpu_opp_table>; proc-supply = <&mt6332_vdvfs2_reg>; #cooling-cells = <2>; };
++&cpu1 { clocks = <&infracfg CLK_INFRA_CA53_C0_SEL>, <&apmixedsys CLK_APMIXED_MAINPLL>, <&infracfg CLK_INFRA_CA53_C1_SEL>; clock-names = "cpu", "intermediate", "cpu-shared"; operating-points-v2 = <&cpu_opp_table>; proc-supply = <&mt6332_vdvfs2_reg>; #cooling-cells = <2>; };
++&cpu2 { clocks = <&infracfg CLK_INFRA_CA53_C0_SEL>, <&apmixedsys CLK_APMIXED_MAINPLL>, <&infracfg CLK_INFRA_CA53_C1_SEL>; clock-names = "cpu", "intermediate", "cpu-shared"; operating-points-v2 = <&cpu_opp_table>; proc-supply = <&mt6332_vdvfs2_reg>; #cooling-cells = <2>; };
++&cpu3 { clocks = <&infracfg CLK_INFRA_CA53_C0_SEL>, <&apmixedsys CLK_APMIXED_MAINPLL>, <&infracfg CLK_INFRA_CA53_C1_SEL>; clock-names = "cpu", "intermediate", "cpu-shared"; operating-points-v2 = <&cpu_opp_table>; proc-supply = <&mt6332_vdvfs2_reg>; #cooling-cells = <2>; };
++&cpu4 { clocks = <&infracfg CLK_INFRA_CA53_C0_SEL>, <&apmixedsys CLK_APMIXED_MAINPLL>, <&infracfg CLK_INFRA_CA53_C1_SEL>; clock-names = "cpu", "intermediate", "cpu-shared"; operating-points-v2 = <&cpu_opp_table>; proc-supply = <&mt6332_vdvfs2_reg>; #cooling-cells = <2>; };
++&cpu5 { clocks = <&infracfg CLK_INFRA_CA53_C0_SEL>, <&apmixedsys CLK_APMIXED_MAINPLL>, <&infracfg CLK_INFRA_CA53_C1_SEL>; clock-names = "cpu", "intermediate", "cpu-shared"; operating-points-v2 = <&cpu_opp_table>; proc-supply = <&mt6332_vdvfs2_reg>; #cooling-cells = <2>; };
++&cpu6 { clocks = <&infracfg CLK_INFRA_CA53_C0_SEL>, <&apmixedsys CLK_APMIXED_MAINPLL>, <&infracfg CLK_INFRA_CA53_C1_SEL>; clock-names = "cpu", "intermediate", "cpu-shared"; operating-points-v2 = <&cpu_opp_table>; proc-supply = <&mt6332_vdvfs2_reg>; #cooling-cells = <2>; };
++&cpu7 { clocks = <&infracfg CLK_INFRA_CA53_C0_SEL>, <&apmixedsys CLK_APMIXED_MAINPLL>, <&infracfg CLK_INFRA_CA53_C1_SEL>; clock-names = "cpu", "intermediate", "cpu-shared"; operating-points-v2 = <&cpu_opp_table>; proc-supply = <&mt6332_vdvfs2_reg>; #cooling-cells = <2>; };
++
++&cpu_thermal {
++	cooling-maps {
++		map0 {
++			trip = <&cpu_alert>;
++			cooling-device = <&cpu0 THERMAL_NO_LIMIT THERMAL_NO_LIMIT>,
++					 <&cpu4 THERMAL_NO_LIMIT THERMAL_NO_LIMIT>;
++		};
++	};
++};
++
+ &uart0 {
+ 	status = "okay";
+ };
+diff --git a/drivers/cpufreq/cpufreq-dt-platdev.c b/drivers/cpufreq/cpufreq-dt-platdev.c
+index 371ca1fe9..bd97a5ea2 100644
+--- a/drivers/cpufreq/cpufreq-dt-platdev.c
++++ b/drivers/cpufreq/cpufreq-dt-platdev.c
+@@ -137,6 +137,7 @@ static const struct of_device_id blocklist[] __initconst = {
+ 	{ .compatible = "mediatek,mt7622", },
+ 	{ .compatible = "mediatek,mt7623", },
+ 	{ .compatible = "mediatek,mt8167", },
++	{ .compatible = "mediatek,mt6795", },
+ 	{ .compatible = "mediatek,mt817x", },
+ 	{ .compatible = "mediatek,mt8173", },
+ 	{ .compatible = "mediatek,mt8176", },
+diff --git a/drivers/cpufreq/mediatek-cpufreq.c b/drivers/cpufreq/mediatek-cpufreq.c
+index 052ca7cd2..51066c277 100644
+--- a/drivers/cpufreq/mediatek-cpufreq.c
++++ b/drivers/cpufreq/mediatek-cpufreq.c
+@@ -44,6 +44,12 @@ struct mtk_cpu_dvfs_info {
+ 	struct regulator *sram_reg;
+ 	struct clk *cpu_clk;
+ 	struct clk *inter_clk;
++	/*
++	 * Optional ("cpu-shared"): another CPU mux on the same PLL, e.g. MT6795's cluster 1
++	 * (both clusters run from ARMCA15PLL as one DVFS domain): it goes to the intermediate
++	 * clock too while the PLL changes
++	 */
++	struct clk *shared_clk;
+ 	struct list_head list_head;
+ 	int intermediate_voltage;
+ 	bool need_voltage_tracking;
+@@ -269,9 +275,20 @@ static int mtk_cpufreq_set_target(struct cpufreq_policy *policy,
+ 		mtk_cpufreq_set_voltage(info, pre_vproc);
+ 		goto out;
+ 	}
++	if (info->shared_clk) {
++		ret = clk_set_parent(info->shared_clk, info->inter_clk);
++		if (ret) {
++			dev_err(cpu_dev, "failed to re-parent the shared cpu clock!\n");
++			clk_set_parent(cpu_clk, armpll);
++			mtk_cpufreq_set_voltage(info, pre_vproc);
++			goto out;
++		}
++	}
+ 
+ 	/* Set the original PLL to target rate. */
+ 	ret = clk_set_rate(armpll, freq_hz);
++	if (info->shared_clk)
++		clk_set_parent(info->shared_clk, armpll);
+ 	if (ret) {
+ 		dev_err(cpu_dev,
+ 			"cpu%d: failed to scale cpu clock rate!\n", policy->cpu);
+@@ -409,6 +426,12 @@ static int mtk_cpu_dvfs_info_init(struct mtk_cpu_dvfs_info *info, int cpu)
+ 		goto out_put_cci_dev;
+ 	}
+ 
++	info->shared_clk = clk_get_optional(cpu_dev, "cpu-shared");
++	if (IS_ERR(info->shared_clk)) {
++		ret = PTR_ERR(info->shared_clk);
++		goto out_free_mux_clock;
++	}
++
+ 	info->inter_clk = clk_get(cpu_dev, "intermediate");
+ 	if (IS_ERR(info->inter_clk)) {
+ 		ret = PTR_ERR(info->inter_clk);
+@@ -749,6 +772,7 @@ static const struct of_device_id mtk_cpufreq_machines[] __initconst __maybe_unus
+ 	{ .compatible = "mediatek,mt2712", .data = &mt2701_platform_data },
+ 	{ .compatible = "mediatek,mt7622", .data = &mt7622_platform_data },
+ 	{ .compatible = "mediatek,mt7623", .data = &mt7623_platform_data },
++	{ .compatible = "mediatek,mt6795", .data = &mt2701_platform_data },
+ 	{ .compatible = "mediatek,mt7988a", .data = &mt7988_platform_data },
+ 	{ .compatible = "mediatek,mt8167", .data = &mt8516_platform_data },
+ 	{ .compatible = "mediatek,mt817x", .data = &mt2701_platform_data },

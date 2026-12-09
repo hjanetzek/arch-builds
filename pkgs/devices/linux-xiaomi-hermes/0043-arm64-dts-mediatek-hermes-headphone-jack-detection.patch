@@ -1,0 +1,45 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Hannes Janetzek <hannes.janetzek@gmail.com>
+Date: Wed, 9 Dec 2026 05:16:09 +0100
+Subject: [PATCH] arm64: dts: mediatek: hermes: headphone jack detection
+
+The jack's switch is GPIO13 (MediaTek's GPIO_ACCDET_EINT_PIN): high
+with a plug in. Without a pull: the default pull-down held it low.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01FXkgPtVwnAb7GhgWvGh7Jb
+---
+ .../boot/dts/mediatek/mt6795-xiaomi-hermes.dts      | 13 +++++++++++++
+ 1 file changed, 13 insertions(+)
+
+diff --git a/arch/arm64/boot/dts/mediatek/mt6795-xiaomi-hermes.dts b/arch/arm64/boot/dts/mediatek/mt6795-xiaomi-hermes.dts
+index 750f67c95..640d7e576 100644
+--- a/arch/arm64/boot/dts/mediatek/mt6795-xiaomi-hermes.dts
++++ b/arch/arm64/boot/dts/mediatek/mt6795-xiaomi-hermes.dts
+@@ -129,6 +129,10 @@ sound {
+ 		mediatek,platform = <&afe>;
+ 		mediatek,audio-codec = <&mt6331_codec>;
+ 		mediatek,speaker-amplifier = <&speaker_amp>;
++		/* the headphone jack's switch: high with a plug in */
++		hp-det-gpios = <&pio 13 GPIO_ACTIVE_HIGH>;
++		pinctrl-names = "default";
++		pinctrl-0 = <&jack_pins>;
+ 	};
+ 
+ 	vreg_emmc_vccq: regulator-emmc-vccq {
+@@ -166,6 +170,15 @@ pins-aud {
+ 		};
+ 	};
+ 
++	/* the headphone jack's switch (downstream GPIO_ACCDET_EINT_PIN): input, no pull */
++	jack_pins: jack-pins {
++		pins-detect {
++			pinmux = <PINMUX_GPIO13__FUNC_GPIO13>;
++			input-enable;
++			bias-disable;
++		};
++	};
++
+ 	speaker_amp_pins: speaker-amp-pins {
+ 		pins-mode {
+ 			pinmux = <PINMUX_GPIO11__FUNC_GPIO11>;

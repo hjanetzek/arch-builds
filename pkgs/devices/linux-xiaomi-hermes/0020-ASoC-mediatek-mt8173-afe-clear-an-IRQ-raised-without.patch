@@ -1,0 +1,49 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Hannes Janetzek <hannes.janetzek@gmail.com>
+Date: Tue, 8 Dec 2026 04:55:56 +0100
+Subject: [PATCH] ASoC: mediatek: mt8173-afe: clear an IRQ raised without
+ status bits
+
+On the MT6795 the AFE interrupt can come with AFE_IRQ_STATUS empty;
+writing that back clears nothing. With the level-low trigger from
+MediaTek's MT6795 device tree this became an interrupt storm (CPU0
+stuck, RCU stall). Clear all bits in that case, as MediaTek's driver
+does, and use the falling edge as on MT8173.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01FXkgPtVwnAb7GhgWvGh7Jb
+---
+ arch/arm64/boot/dts/mediatek/mt6795.dtsi   | 2 +-
+ sound/soc/mediatek/mt8173/mt8173-afe-pcm.c | 6 ++++++
+ 2 files changed, 7 insertions(+), 1 deletion(-)
+
+diff --git a/arch/arm64/boot/dts/mediatek/mt6795.dtsi b/arch/arm64/boot/dts/mediatek/mt6795.dtsi
+index 4f6e2285c..230f1198e 100644
+--- a/arch/arm64/boot/dts/mediatek/mt6795.dtsi
++++ b/arch/arm64/boot/dts/mediatek/mt6795.dtsi
+@@ -732,7 +732,7 @@ i2c4: i2c@11011000 {
+ 		afe: audio-controller@11220000 {
+ 			compatible = "mediatek,mt6795-afe-pcm", "mediatek,mt8173-afe-pcm";
+ 			reg = <0 0x11220000 0 0x1000>;
+-			interrupts = <GIC_SPI 142 IRQ_TYPE_LEVEL_LOW>;
++			interrupts = <GIC_SPI 142 IRQ_TYPE_EDGE_FALLING>;
+ 			power-domains = <&spm MT6795_POWER_DOMAIN_AUDIO>;
+ 			clocks = <&infracfg CLK_INFRA_AUDIO>,
+ 				 <&topckgen CLK_TOP_AUDIO_SEL>,
+diff --git a/sound/soc/mediatek/mt8173/mt8173-afe-pcm.c b/sound/soc/mediatek/mt8173/mt8173-afe-pcm.c
+index d97c5ecef..562e513f2 100644
+--- a/sound/soc/mediatek/mt8173/mt8173-afe-pcm.c
++++ b/sound/soc/mediatek/mt8173/mt8173-afe-pcm.c
+@@ -1085,6 +1085,12 @@ static irqreturn_t mt8173_afe_irq_handler(int irq, void *dev_id)
+ 		goto err_irq;
+ 	}
+ 
++	/* raised without a status bit (seen on MT6795): clear them all, as MediaTek's driver does */
++	if (!(reg_value & AFE_IRQ_STATUS_BITS)) {
++		reg_value = AFE_IRQ_STATUS_BITS;
++		goto err_irq;
++	}
++
+ 	for (i = 0; i < MT8173_AFE_MEMIF_NUM; i++) {
+ 		struct mtk_base_afe_memif *memif = &afe->memif[i];
+ 		struct mtk_base_afe_irq *irq_p;

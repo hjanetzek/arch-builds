@@ -1,0 +1,31 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Hannes Janetzek <hannes.janetzek@gmail.com>
+Date: Tue, 8 Dec 2026 13:51:00 +0100
+Subject: [PATCH] arm64: dts: mediatek: hermes: the MT6331 home input is Volume
+ Up
+
+Checked on the phone: the key is Volume Up (Volume Down is on the SoC's
+keypad).
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01FXkgPtVwnAb7GhgWvGh7Jb
+---
+ arch/arm64/boot/dts/mediatek/mt6795-xiaomi-hermes.dts | 4 ++--
+ 1 file changed, 2 insertions(+), 2 deletions(-)
+
+diff --git a/arch/arm64/boot/dts/mediatek/mt6795-xiaomi-hermes.dts b/arch/arm64/boot/dts/mediatek/mt6795-xiaomi-hermes.dts
+index 9536e09eb..15e108a69 100644
+--- a/arch/arm64/boot/dts/mediatek/mt6795-xiaomi-hermes.dts
++++ b/arch/arm64/boot/dts/mediatek/mt6795-xiaomi-hermes.dts
+@@ -395,9 +395,9 @@ power {
+ 				wakeup-source;
+ 			};
+ 
+-			/* the "home" key input: Volume Down on MediaTek phones usually (to check) */
++			/* the "home" key input: the Volume Up key (checked); Volume Down is on the SoC's keypad */
+ 			home {
+-				linux,keycodes = <KEY_VOLUMEDOWN>;
++				linux,keycodes = <KEY_VOLUMEUP>;
+ 			};
+ 		};
+ 	};
