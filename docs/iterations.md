@@ -616,3 +616,21 @@ points).
   re-linked to busybox); both QEMU-tested, both upstream candidates (mkinitfs-on-arch.md).
 - After the first full boot: device-xiaomi-hermes 1-4 (wait-online 10 s, one usb0 address,
   /usr/lib/clock-epoch), sudo without the lecture in the image.
+
+## 17. MicroDexed-touch from mdt
+
+User, 2026-12-09: MicroDexed-touch's packaging from nura-builds (aports/engines/microdexed-touch,
+scripts/mdt-recipe.py, mdt-release/mdt-testing) for x86_64 and aarch64; hermes' MDT session
+needs it.
+
+**Status:** done (2026-12-09); [engines.md](engines.md) (the package, the dependency mapping, the
+smoke test), [ci.md](ci.md) "MicroDexed-touch" (the dispatches, what mdt's side does).
+- `pkgs/engines/microdexed-touch` 2.0.13_git20261127-121 (mdt 75ca142c3fb1, as nura-builds' r121),
+  set engines; published on both architectures by the push build 48355780815.
+- `tools/mdt-recipe.sh` (submodule commits, checksums, version; `--testing`, `--if-newer`,
+  `--commit`; `_mdt_alpine` guards the hand adaptation of mdt's Alpine build until mdt has an Arch
+  PKGBUILD, then the recipe is generated from it: tested with ours as a stand-in).
+- `mdt-release.yml` and `mdt-testing.yml` (repository mdt-testing), mdt's token
+  `ARCH_DISPATCH_TOKEN` is set; mdt's CI sends the dispatches.
+- device-xiaomi-hermes 1-5: hermes-mdt matched the package as it was (comments only).
+

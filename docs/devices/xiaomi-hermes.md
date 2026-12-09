@@ -70,9 +70,13 @@ From nura-builds' device-xiaomi-hermes r7 (its mainline subpackage), OpenRC → 
   frames, the performance governor and backlight 64 while it runs (root parts in
   `ExecStartPre=+`/`ExecStopPost=+`), the keys relayed to MDT's control port (`hermes-mdt-keys`),
   MDT's outputs re-linked after WirePlumber switches between speaker and headphones (the watcher
-  in `hermes-mdt`); settings `/etc/default/hermes-mdt`. **microdexed-touch isn't packaged for
-  Arch** yet (pipewire-jack, wireplumber, python are optdepends), so it doesn't start
-  (ConditionPathExists).
+  in `hermes-mdt`); settings `/etc/default/hermes-mdt`. Needs `microdexed-touch` (pkgs/engines,
+  docs/engines.md), `pipewire-jack` (provides the package's `jack`), `wireplumber` (optdepends).
+  Checked against the package (1-5): `/usr/bin/microdexed-touch`, the process `mdt`, the ports
+  `microdexed-touch:out_l/out_r`, arguments as on Nura (`--audio --display drm --rotate 90`; scale
+  3 and the touch device are MDT's automatic choices: the largest integer scale on the rotated
+  1080x1920 panel, the first event device with BTN_TOUCH; 128 frames via `JACK_PERIOD`). Not run
+  on the phone yet.
 - UCM for the card `mt6795-mt6331` (r7's jack-aware HiFi.conf: headphones when plugged in),
   `kernel.printk = 4 4 1 7` (the built-in loglevel=8 buries the console), Terminus 16x32 (the image
   writes `FONT=ter-132b` to `/etc/vconsole.conf`).
@@ -267,7 +271,7 @@ The run writes the series into the recipe, commits `linux-xiaomi-hermes <ver>: f
   network-online.target wait up to 2 minutes at boot when no link is online; sshd doesn't.
 - boot.img's second-stage address is 0 (android-tools' mkbootimg) where the stock image has
   0x40f00000; harmless with size 0, but the first thing to look at if LK refuses the image.
-- microdexed-touch isn't packaged for Arch: the MDT session service is there but can't start.
+- The MDT session (microdexed-touch is packaged now) hasn't run on the phone yet.
 - No `-headers` package (out-of-tree modules would need LLVM=1 and the tree).
 - The charger: mainline charges slowly (see the bring-up notes); keep the battery in mind for long
   tests.

@@ -212,3 +212,14 @@ amyboard-usbif, ratatouille-lv2, pd-clocker, pd-ggee, pd-osc, linuxsampler, arma
 python-pyalsaaudio, zynthian-jalv (files installed); everything under the GPL/LGPL/BSL-1.0 (common
 licences). Not changed: hello-arch-builds and hello-arch-builds-dep (0BSD without a file: test
 packages, in no set and not published).
+
+### microdexed-touch: GPL-3.0-or-later, Apache-2.0, MIT, LicenseRef-FatFs
+
+- mdt's README: "MicroDexed-touch (GPL-3.0), Circle (GPL-3.0), the Teensy Audio library (MIT),
+  Synth_Dexed and others"; MicroDexed-touch/readme.md: GPL v3, msfa stays Apache 2.0
+  (`LICENSE-GPL3.txt`, `LICENSE-APACHE2.txt`); Circle's LICENSE: GPL-3.0 (its sources say "or any
+  later version"). nura-builds' recipe says GPL-3.0-or-later only.
+- Compiled in with their own notices: teensy-audio (MIT with PJRC's funding notice, the header of
+  `Audio.h`; no LICENSE file), arduino_midi_library (MIT, `LICENSE`), Circle's `addon/fatfs`
+  (ChaN's FatFs licence, 1-clause BSD in effect, but its own wording: `LicenseRef-FatFs`).
+- r121: installs MIT-teensy-audio (the header), MIT-arduino_midi_library, LicenseRef-FatFs.

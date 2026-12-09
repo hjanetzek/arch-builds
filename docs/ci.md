@@ -9,6 +9,8 @@
 | `zynthian-testing.yml` | zynthian-ui's CI, by hand | zynthian-ui-testing from an exact commit of testing |
 | `anton-ctrl-release.yml` | anton-ctrl's CI, by hand | anton-ctrl from an exact commit of main |
 | `anton-ctrl-testing.yml` | anton-ctrl's CI, by hand | anton-ctrl from an exact commit (testing) into the repository anton-ctrl-testing |
+| `mdt-release.yml` | mdt's CI, by hand | microdexed-touch from an exact commit of mdt main, when mdt's packaging has a newer version |
+| `mdt-testing.yml` | mdt's CI, by hand | microdexed-touch from an exact commit (testing-* branches) into the repository mdt-testing |
 | `kernel-fork.yml` | the kernel fork's CI (hjanetzek/linux, nura-ci strand), by hand | a fork branch's series into its kernel PKGBUILD, built (aarch64) and published |
 
 ## Builds dispatched by the sources' CI
@@ -24,7 +26,8 @@ POST https://api.github.com/repos/hjanetzek/arch-builds/dispatches
 {"event_type": "<type>", "client_payload": {"ref": "<full 40-hex commit SHA>", "arches": "all"}}
 ```
 
-Answer: 204. `arches` is accepted and ignored (always x86_64 and aarch64). `ref` must be a full
+Answer: 204. `arches` is accepted and ignored (always x86_64 and aarch64), except by mdt-testing
+(`x86_64`, `aarch64`, both space separated, or `all`). `ref` must be a full
 SHA (a branch name is refused: the run would build whatever the branch is when it starts).
 
 | event_type | workflow file | run-name | package, repository |
@@ -33,6 +36,8 @@ SHA (a branch name is refused: the run would build whatever the branch is when i
 | `zynthian-ui-testing` | `zynthian-testing.yml` | `zynthian-ui-testing <SHA>` | zynthian-ui-testing → releases `x86_64`, `aarch64` |
 | `anton-ctrl-release` | `anton-ctrl-release.yml` | `anton-ctrl-release <SHA>` | anton-ctrl → releases `x86_64`, `aarch64` |
 | `anton-ctrl-testing` | `anton-ctrl-testing.yml` | `anton-ctrl-testing <SHA>` | anton-ctrl → releases `anton-ctrl-testing-x86_64`, `-aarch64` |
+| `mdt-release` | `mdt-release.yml` | `mdt-release <SHA>` | microdexed-touch → releases `x86_64`, `aarch64` |
+| `mdt-testing` | `mdt-testing.yml` | `mdt-testing <SHA>` | microdexed-touch → releases `mdt-testing-x86_64`, `-aarch64` |
 
 The run-names are the same as nura-builds'. A sender finds its run by it:
 
@@ -44,7 +49,8 @@ gh run watch -R hjanetzek/arch-builds <id> --exit-status
 
 By hand: `gh workflow run <file> -f ref=<SHA>` (event workflow_dispatch, same run-name).
 
-**The token** (secret `ZYNTHIAN_ARCH_DISPATCH_TOKEN` in zynthian-ui and anton-ctrl): a
+**The token** (secret `ZYNTHIAN_ARCH_DISPATCH_TOKEN` in zynthian-ui and anton-ctrl,
+`ARCH_DISPATCH_TOKEN` in mdt): a
 fine-grained personal access token with access to `hjanetzek/arch-builds` only, permissions
 **Contents: read and write** (the dispatches endpoint needs it) and **Actions: read** (finding and
 watching the run). It doesn't need more: the workflows here push and publish with their own
@@ -58,12 +64,15 @@ watching the run). It doesn't need more: the workflows here push and publish wit
    <SHA> --commit` (zynthian-ui, zynthian-ui-testing; zynthian-ui-testing's recipe is the one
    `tools/zynthian-ui-testing.sh` generates from zynthian-ui's), `tools/anton-ctrl-recipe.sh
    --if-newer --commit` (anton-ctrl, from anton-ctrl's own `packaging/arch/PKGBUILD` at the
-   commit). Pushed with `tools/ci-push.sh` (fetch, reset to origin/main, update, commit, push;
+   commit), `tools/mdt-recipe.sh --if-newer --commit` (microdexed-touch, see below). Pushed with `tools/ci-push.sh` (fetch, reset to origin/main, update, commit, push;
    again from the fresh main when the push fails). anton-ctrl-testing doesn't commit its recipe
-   (main's recipe is the release's): it is written in the jobs' checkouts.
+   (main's recipe is the release's), nor does mdt-testing: written in the jobs' checkouts.
 2. **Versions** carry the commit's (committer) time, so that each commit has its own, ordered
    version: zynthian-ui(-testing) `2610_git<YYYYMMDDhhmmss>-1`, anton-ctrl
-   `<its pkgver>.r<YYYYMMDDhhmmss>-1`. **A commit whose version isn't newer than the recipe's
+   `<its pkgver>.r<YYYYMMDDhhmmss>-1`. microdexed-touch is the exception (nura-builds' policy, the
+   user 2026-12-04): its release version is mdt's packaging's pkgver/pkgrel
+   (`2.0.13_git20261127-121`), so most mdt commits build nothing; testing builds
+   `<pkgver without _git>_git<YYYYMMDDhhmmss>-1`. **A commit whose version isn't newer than the recipe's
    (vercmp) is not built, and the run is green** ("the recipe is past it"): repeated and
    out-of-order dispatches are no-ops. A commit the recipe is already at (e.g. track.yml was
    first) isn't built again when both releases have it; the test still runs.
@@ -85,13 +94,14 @@ CI doesn't count that as a failure).
 
 ### Concurrency
 
-- Release workflows: one group per workflow (`zynthian-release`, `anton-ctrl-release`), never
+- Release workflows: one group per workflow (`zynthian-release`, `anton-ctrl-release`,
+  `mdt-release`), never
   cancelled; dispatches queue. GitHub keeps one pending run per group: a third dispatch while one
   runs and one waits replaces the waiting one (cancelled); the newer commit contains it.
 - Testing workflows: no workflow-level group (it would cancel a publish too). Their build jobs
-  (`zynthian-testing-build-<arch>`, `anton-ctrl-testing-build-<arch>`) and zynthian-testing's test
+  (`zynthian-testing-build-<arch>`, `anton-ctrl-testing-build-<arch>`, `mdt-testing-build-<arch>`) and zynthian-testing's test
   job are cancelled by a newer run's; the publish jobs share `publish-<arch>` with build.yml
-  (`publish-anton-ctrl-testing-<arch>`) and are never cancelled. A publish whose version is older
+  (`publish-anton-ctrl-testing-<arch>`, `publish-mdt-testing-<arch>`) and are never cancelled. A publish whose version is older
   than what the release has by then (a newer dispatch was faster) is skipped.
 - `build.yml`: one run at a time (`build`); its publish per architecture (`publish-<arch>`).
 
@@ -143,3 +153,39 @@ then `pacman -Sy anton-ctrl`. pacman takes a package from the first repository t
 remove the section and `pacman -Syuu` to go back to the release's.
 
 Testing and release builds of the same commit have the same version.
+
+## MicroDexed-touch (mdt-release.yml, mdt-testing.yml)
+
+`pkgs/engines/microdexed-touch` comes from github.com/hjanetzek/mdt: mdt main plus its submodules
+(teensy-audio, arduino_midi_library, circle-stdlib's libs/circle) as GitHub archives at the
+commits mdt records (docs/engines.md). `tools/mdt-recipe.sh SHA` moves it to a commit: the
+submodule commits (GitHub's API), the checksums, the version.
+
+- **Release** (`mdt-release <SHA>`, from mdt's CI on pushes to main): built only when mdt's
+  packaging has a newer pkgver/pkgrel than the recipe (vercmp), as nura-builds' mdt-release;
+  otherwise green with "nothing to do". The recipe is committed to main
+  (`microdexed-touch <ver>: hjanetzek/mdt commit <sha12>`), then build.yml publishes it.
+- **Testing** (`mdt-testing <SHA>`, from mdt's CI on pushes to testing-* branches; `arches` in the
+  payload): version `<pkgver without _git>_git<commit time>-1`, into the repository mdt-testing
+  (releases `mdt-testing-x86_64`, `mdt-testing-aarch64`, database `mdt-testing.db`, prereleases
+  made on the first publish; as anton-ctrl-testing above):
+
+  ```
+  [mdt-testing]
+  Server = https://github.com/hjanetzek/arch-builds/releases/download/mdt-testing-$arch
+  ```
+- **Where build()/package() come from.** mdt has no Arch PKGBUILD yet: the recipe is adapted by
+  hand from mdt's `port/packaging/alpine/APKBUILD`, and only the version is read from it.
+  `_mdt_alpine` in the recipe is the sha256 of what the recipe was adapted from (that APKBUILD's
+  depends, makedepends, build() and package(), as bash prints them); when a dispatched commit
+  changes them, mdt-recipe.sh fails and the run is red until someone adapts the recipe and runs
+  `tools/mdt-recipe.sh --adapted SHA`. Once mdt has `port/packaging/arch/PKGBUILD` (ours as the
+  base: build()/package() working in `$srcdir/mdt`, the tree with the submodules; its own
+  `source=` can be a placeholder), mdt-recipe.sh generates the recipe from it as
+  anton-ctrl-recipe.sh does: its pkgver/pkgrel, pkgdesc, url, arch, license, depends,
+  makedepends, optdepends, options, install file, build(), package(); ours: sources, checksums,
+  prepare(). mdt's CI then owns the build; nothing changes here.
+- **mdt's side**: the token `ARCH_DISPATCH_TOKEN` (arch-builds: Contents read/write, Actions
+  read; set), dispatches after its tests pass (`mdt-release` on main, `mdt-testing` on testing-*
+  with the full SHA), watching the run by its title; a bumped pkgver/pkgrel in its packaging when
+  a release package is wanted.
