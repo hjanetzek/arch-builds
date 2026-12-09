@@ -1,0 +1,41 @@
+# Maintainer: arch-builds <https://github.com/hjanetzek/arch-builds>
+# postmarketOS' one-client DHCP server, which postmarketos-initramfs' init runs on the USB gadget's
+# network interface (172.16.42.1 the device, 172.16.42.2 the PC). Research package
+# (docs/mkinitfs-on-arch.md). The AUR has an older unudhcpd (0.2.1). Built from the git tag (the
+# release tarballs on gitlab.nura.eco need a login).
+# 0001-server-ipproto-udp.patch: glibc's getprotobyname("udp") reads /etc/protocols, which isn't in
+# the initramfs ("getprotobyname failed", no DHCP server); musl has the table built in.
+pkgname=unudhcpd
+pkgver=0.5.0
+pkgrel=2
+pkgdesc="Extremely basic DHCP server that only issues 1 IP address to any client"
+arch=('x86_64' 'aarch64' 'armv7h')
+url="https://gitlab.postmarketos.org/postmarketOS/unudhcpd"
+license=('GPL-3.0-or-later')
+depends=('glibc')
+makedepends=('meson' 'git')
+source=("git+https://gitlab.postmarketos.org/postmarketOS/unudhcpd.git#tag=$pkgver"
+	0001-server-ipproto-udp.patch)
+sha512sums=('a95181064396aa843b4918ccd0a064687c8f02719938866a826f9de504d9c2dcd67e2df8d903ccf37b7ce2c89c06ff0ea45a9093bdcd48bdb6ddaa0873d516ae'
+            '9262f60c096d499d5eb7c2cd4028f211dc168b8cb3a980c2cccf6b9c0cbcb93bdb025844e5cd88cf8736db4fd4f80cf28311914b920340f4f262c2040e007e9c')
+
+prepare() {
+	cd unudhcpd
+	patch -Np1 -i "$srcdir"/0001-server-ipproto-udp.patch
+}
+
+build() {
+	arch-meson unudhcpd build
+	meson compile -C build
+}
+
+check() {
+	meson test -C build --print-errorlogs
+}
+
+package() {
+	meson install -C build --destdir "$pkgdir"
+	# OpenRC's init script: not on Arch
+	rm -r "$pkgdir"/etc/init.d
+	rmdir "$pkgdir"/etc 2>/dev/null || true
+}

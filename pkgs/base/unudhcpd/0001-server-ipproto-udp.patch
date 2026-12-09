@@ -1,0 +1,22 @@
+diff --git a/server.c b/server.c
+index eed01e8..851dfe4 100644
+--- a/server.c
++++ b/server.c
+@@ -139,14 +139,9 @@ int dhcp_handle_request(dhcp_config *config, dhcp_message *request, dhcp_message
+ }
+ 
+ int dhcp_server_init(dhcp_config *config) {
+-	struct protoent *proto;
+-
+-	if ((proto = getprotobyname("udp")) == 0) {
+-		perror("getprotobyname failed");
+-		goto ERROR;
+-	}
+-
+-	if ((config->server_sock = socket(AF_INET, SOCK_DGRAM, proto->p_proto)) < 0) {
++	/* IPPROTO_UDP, not getprotobyname("udp"): glibc's reads /etc/protocols, which an
++	 * initramfs usually doesn't have (musl's has a built-in table) */
++	if ((config->server_sock = socket(AF_INET, SOCK_DGRAM, IPPROTO_UDP)) < 0) {
+ 		perror("Unable to open UDP socket");
+ 		goto ERROR;
+ 	}
