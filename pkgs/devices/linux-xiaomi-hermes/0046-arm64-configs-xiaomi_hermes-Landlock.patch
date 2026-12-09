@@ -1,0 +1,28 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Hannes Janetzek <hannes.janetzek@gmail.com>
+Date: Wed, 9 Dec 2026 18:12:57 +0100
+Subject: [PATCH] arm64: configs: xiaomi_hermes: Landlock
+
+pacman 7 sandboxes its downloads with Landlock and fails without it
+("Landlock is not supported by the kernel"): with Arch Linux ARM on the
+phone, every sync needed --disable-sandbox. CONFIG_LSM already lists
+landlock first. Tested on the phone under Arch: landlock up, pacman -Sy
+syncs with the sandbox.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ arch/arm64/configs/xiaomi_hermes_defconfig | 1 +
+ 1 file changed, 1 insertion(+)
+
+diff --git a/arch/arm64/configs/xiaomi_hermes_defconfig b/arch/arm64/configs/xiaomi_hermes_defconfig
+index 6359bb85c..514a1066a 100644
+--- a/arch/arm64/configs/xiaomi_hermes_defconfig
++++ b/arch/arm64/configs/xiaomi_hermes_defconfig
+@@ -1109,6 +1109,7 @@ CONFIG_9P_FS=m
+ CONFIG_NLS_CODEPAGE_437=y
+ CONFIG_NLS_ISO8859_1=y
+ CONFIG_SECURITY=y
++CONFIG_SECURITY_LANDLOCK=y
+ CONFIG_CRYPTO_USER=y
+ CONFIG_CRYPTO_BENCHMARK=m
+ CONFIG_CRYPTO_DES=m

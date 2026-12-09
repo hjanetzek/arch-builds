@@ -18,9 +18,9 @@
 pkgbase=linux-xiaomi-hermes
 pkgname=linux-xiaomi-hermes
 pkgver=7.3.6
-pkgrel=1
+pkgrel=2
 _fork_branch=linux-xiaomi-hermes-7.3.6
-_fork_commit=3eeaf4f637005535fd9cda39e1c5f7d7ae4144f1
+_fork_commit=8b4f75b1a9fb41e1d7c70240aaa1414e6018aca6
 pkgdesc="Mainline kernel for the Xiaomi Redmi Note 2 (MediaTek MT6795), bring-up"
 arch=('aarch64')
 url="https://github.com/hjanetzek/linux/tree/$_fork_branch"
@@ -76,6 +76,7 @@ source=("https://cdn.kernel.org/pub/linux/kernel/v${pkgver%%.*}.x/linux-$pkgver.
 	0043-arm64-dts-mediatek-hermes-headphone-jack-detection.patch
 	0044-power-supply-mt6332-charger-really-kick-the-charger-.patch
 	0045-power-supply-mt6332-charger-set-the-charge-voltage-a.patch
+	0046-arm64-configs-xiaomi_hermes-Landlock.patch
 	bootshim.S
 	hermes-bootshim.sh)
 sha512sums=('2fe38d23748aaf916a15e57b1e3ac44191d70a1cd006dc1a1fc2e2ae4827275bc36cecf2a3d45e11cc979da85ab33cbfbc8d1270da3738929fa8032527a410ff'
@@ -124,6 +125,7 @@ sha512sums=('2fe38d23748aaf916a15e57b1e3ac44191d70a1cd006dc1a1fc2e2ae4827275bc36
 	'ed3ccb9fbb5088450f8f141c26a1923a976091b72f5dd959e0de8e1d4f4367551ca2cfc1ac3b3b7b2e56851b223287f15281e081fd8d451c12de858667324bf8'
 	'357a0fc07e12ccb8880991edca97d1a2a94cf6286e44e8838ac31aa97035e158a21d985d1326ba5ea1c7d0f4f5286d1e30e3ba2b786582d26f795f929fc7d7ae'
 	'722435aa4b6873475abafaeaec796c13a9cff80212f5b69e2dbf4a3bf5b7cd09e99199b2b7b819f6ccfcaf2cf1e95350fa85592bc86127360e327225681a13d9'
+	'a629f4db4d169f84aec4bfebae3021a0f7d81cfcee8e61ea02d5d66f59bdf8b5920979b25b69df13be0dd85e252a7bf39ce80c71c55f62798117ea6fe5603ef1'
 	'df7b63eb1de09bde23627240e13847fd8227b2f675c3c8a032b032812b60510c5933e7e2bcec7c6b62fe2d5e88aede143403f3bce93d57d8a8270f270b4af563'
 	'05e121c76b8868f756f1e3e898db2e74796c9a9b66fda4970f99f45df9bc6231324e87661813a7509a3e3d9a9dab9a8c696f41b2919e9cab1fcae596a2d16c07')
 _make() {
