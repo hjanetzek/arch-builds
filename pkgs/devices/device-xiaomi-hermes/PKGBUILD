@@ -15,12 +15,13 @@
 # Not ported: the downstream kernel (3.10), hermes-mainline-log (bring-up only).
 pkgname=device-xiaomi-hermes
 pkgver=1
-pkgrel=1
+pkgrel=2
 pkgdesc="Xiaomi Redmi Note 2 (mainline): deviceinfo, boot image, USB network, power key, sound"
 arch=('aarch64')
 url="https://github.com/hjanetzek/arch-builds/blob/main/docs/devices/xiaomi-hermes.md"
 license=('MIT')
-depends=('linux-xiaomi-hermes'
+depends=('bash'
+	'linux-xiaomi-hermes'
 	'postmarketos-mkinitfs'
 	'postmarketos-initramfs'
 	'boot-deploy'
@@ -56,13 +57,14 @@ source=(deviceinfo
 	hermes-mdt-keys.py
 	hermes-mdt@.service
 	hermes-mdt-setup.sh
-	hermes-mdt.default)
+	hermes-mdt.default
+	LICENSE)
 sha512sums=('2f66216aa801596ab0dab859de0903b3c705756df225040751dc30a48584dd9794a9e306b8493dbd03f4e5a8cf6b13bf03c23af7c7d45b9af242558a161882cd'
 	'9c7475df4c951c5a47f60e66a15fbf4349c57a2eff72a7413d557e4b0fd354bdc487dec3635d3a3b48bc3385c92010584806b99af92dc75c7ae5483736c9ba8f'
 	'a922eb4fe8f7e00fd502185829ea1c987a953dc80462aa92be415aee410f23cd1436e087adb642da8d5544c519969760ab94b939a1e94f6a3f4abe1809f01caf'
 	'17139da10b41e2285fc0f30ae4e62479038a22f235e4e03ff5053727ce2c9d283b8f6463e482bfabeb01c39fce835c84f3b00cd2eee878264169b6b087dd126f'
 	'15ae253443b01a0bf453e073a99a4f4a97d02226e8be6bf628d6ba897313e0cc08708177bd2b392d0aaf9fcd0773039af1b4a61c06ad88c874620df8f03caec6'
-	'cf9782ba03cc8a2679050753d987e4d14b0e05fb46ca611aca18295c2433c6d2d467b1997e49e1fc5532e333d9a4d49c1816b4c1ec49c49aa53d0c73314df2b9'
+	'0049642f0f798e69f293ad3281aa7c971f668557ff08c590b7f67a9a72e840312d232ca8c52bef3427c7bd39b4d6d077595042aed342e615a6b6a4b5c132151f'
 	'4d3c7cece9c731c89a9c2f3ffc1f93f5073155e02e2a6c54dbada3a3413c5b6f71e19cf1c7509e2c749528f122cabde805f38db03c73f7033b44b92ca7a9fd57'
 	'34f320a8094f36752c345e85b552de3ed9a42464a34f21b213be76c2db03469e0bc286a5595ccdde5a9a9fbaf65a58245b728a858df7254005655d344c86e87d'
 	'd038dbff47da5eb847ee95f0ed959f3ccfb73b7cf3b9858a12dd0fbf7739b528edf2da0957e0d48ffa17a7ec547d4bb11fa3f42a14dd29da348b28821c99de20'
@@ -75,7 +77,8 @@ sha512sums=('2f66216aa801596ab0dab859de0903b3c705756df225040751dc30a48584dd9794a
 	'5d5a9e4c431ef7e41fa5f75e61d551635737cd809ea8d9b40941c74fe48a39eeba25e44ed336a971e3739fed218d6c0d6f66a4658d92b00d14bfccbe7cc50124'
 	'bc86ead14137b90f58ac3e1dc351b05d3cfc7d65510d7e20dd609f5510978acaac602e41778ba6f581c037b1d816f19be1d11ebb63a6f44405042756d9033344'
 	'b645ce2063e46737c0d157d5543927459d8ad41885d69a4f21ecfd4bd7d0e1a954118aa958618047088cae25de030180a2a4887f6351286e7520c5abf1c7e100'
-	'23c5e57adb6f0a8ed85daeb147d6c9c713ac35c687dc5b299d8cc80baa21c2bae835d886c202a0d10d6425973e03e9a4fd734b0b1400abf94ce8658aa997b629')
+	'23c5e57adb6f0a8ed85daeb147d6c9c713ac35c687dc5b299d8cc80baa21c2bae835d886c202a0d10d6425973e03e9a4fd734b0b1400abf94ce8658aa997b629'
+	'de0bda53f38e0e77a19879165b48487d76b08d502f139700b4b64160b0ac745d82c4afd050381e33c1d006341ade15e5966f05a1f7ec04b015eec83b5ce1e2c5')
 
 package() {
 	install -Dm644 deviceinfo "$pkgdir"/usr/share/deviceinfo/deviceinfo
@@ -108,4 +111,6 @@ package() {
 	install -Dm644 hermes-mdt@.service -t "$pkgdir"/usr/lib/systemd/system/
 	install -Dm755 hermes-mdt-setup.sh "$pkgdir"/usr/lib/xiaomi-hermes/hermes-mdt-setup
 	install -Dm644 hermes-mdt.default "$pkgdir"/etc/default/hermes-mdt
+
+	install -Dm644 LICENSE -t "$pkgdir"/usr/share/licenses/$pkgname/
 }

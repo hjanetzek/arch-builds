@@ -5,11 +5,15 @@
 # doesn't start either. Warns loudly above 73 characters: don't flash that boot.img. Usual causes:
 # /etc/fstab naming / or /boot by UUID= (boot-deploy then adds pmos_*_uuid=; use LABEL=pmOS_root
 # and LABEL=pmOS_boot), a deviceinfo_kernel_cmdline_append in /etc/deviceinfo.
-. /usr/share/boot-deploy/boot-deploy-functions.sh
-source_deviceinfo >/dev/null 2>&1
-source_boot_deploy_config >/dev/null 2>&1
-cmdline=$(get_cmdline 2>/dev/null)
-cmdline=${cmdline# }
+# boot-deploy runs with set -e: this hook must not fail (the functions file sets -eu itself)
+cmdline=$(
+	. /usr/share/boot-deploy/boot-deploy-functions.sh >/dev/null 2>&1
+	set +eu
+	source_deviceinfo >/dev/null 2>&1
+	source_boot_deploy_config >/dev/null 2>&1
+	get_cmdline 2>/dev/null
+) || true
+cmdline=$(echo $cmdline)
 n=$(printf %s "$cmdline" | wc -c)
 if [ "$n" -gt 73 ]; then
 	echo "==> WARNING: xiaomi-hermes: the boot image's command line has $n characters (LK: at most 73):"
