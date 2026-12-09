@@ -1,0 +1,52 @@
+Essential tools must survive a mismatched initramfs-extra (arch-builds; candidate for upstream).
+The extra is unpacked over the first stage with cpio -iu and may replace busybox' applet links
+(switch_root, modprobe, ...) with binaries that can't run here (the Redmi Note 2's boot-only
+test: Nura's musl extra under our glibc first stage ended in "switch_root: not found" and a
+kernel panic). After unpacking, each essential tool that can't run here is
+linked to busybox again (checked without running it: executable, ELF for this machine, its
+program interpreter present).
+
+--- a/init_functions.sh
++++ b/init_functions.sh
+@@ -663,6 +663,41 @@
+ 	# uncompressed:
+ 	# cpio -di < "$initramfs_extra"
+ 	gzip -d -c "$initramfs_extra" | cpio -iu
++	repair_essential_tools
++}
++
++# $1: a file. Succeeds when it can run here: executable, and an ELF file for
++# this machine (busybox' e_machine) whose program interpreter exists. Doesn't
++# run it.
++can_run_here() {
++	local f magic interp
++	f="$(busybox readlink -f "$1")"
++	[ -f "$f" ] && [ -x "$f" ] || return 1
++	magic="$(busybox head -c 4 "$f" | busybox od -An -tx1 | busybox tr -d ' \n')"
++	[ "$magic" = "7f454c46" ] || return 0	# a script: its interpreter decides
++	[ "$(busybox od -An -tx1 -j18 -N2 "$f")" = \
++		"$(busybox od -An -tx1 -j18 -N2 "$(busybox readlink -f /bin/busybox)")" ] || return 1
++	interp="$(busybox head -c 4096 "$f" | busybox strings | \
++		busybox grep -m1 -E '^/[^ ]*/ld-[^ ]*\.so[.0-9]*$')"
++	[ -z "$interp" ] || [ -e "$interp" ]
++}
++
++# initramfs-extra is unpacked over this first stage and may replace its tools
++# (busybox' applet links) with binaries that can't run here: an initramfs-extra
++# that doesn't match this initramfs (another libc, another architecture, a
++# broken install). Without switch_root the boot ends in a kernel panic. Each of
++# these that can't run is linked to busybox (static, from this first stage)
++# again.
++repair_essential_tools() {
++	local tool path
++	for tool in switch_root mount umount modprobe insmod losetup blkid; do
++		path="$(command -v "$tool")" || path="/usr/bin/$tool"
++		if ! can_run_here "$path"; then
++			echo "WARNING: $tool ($path) can't run here: busybox' instead"
++			busybox rm -f "$path"
++			busybox ln -s /bin/busybox "$path"
++		fi
++	done
+ }
+ 
+ wait_partition() {

@@ -10,7 +10,11 @@
 # - 0003-init-fsck-unavailable-no-iskey.patch: fsck exit 126/127 (the tool missing, e.g. a
 #   mismatched initramfs-extra) skips the check instead of failing it; without iskey the "boot
 #   anyway" prompt times out after 10 s instead of spinning forever (the Redmi Note 2's boot-only
-#   test hung there); the f2fs check's always-0 status fixed.
+#   test hung there); the f2fs check's always-0 status fixed,
+# - 0004-init-repair-essential-tools-after-extra.patch: tools of the first stage that the unpacked
+#   initramfs-extra replaced with ones that can't run (switch_root, modprobe, ...; a mismatched
+#   extra; checked without running them) are linked to busybox again (the boot-only test's second run: "switch_root: not
+#   found", kernel panic).
 # source_deviceinfo: pmaports main/devicepkg-utils 0.3.3.
 # 00-initramfs-base.files, 00-initramfs-extra-base.files: our own, with Arch's paths (udev from
 # systemd, kmod, util-linux, the glibc interpreter, dlopen()ed libraries, busybox-initramfs instead
@@ -19,7 +23,7 @@
 # plymouth (pmOS' splash hook).
 pkgname=postmarketos-initramfs
 pkgver=3.12.5
-pkgrel=2
+pkgrel=3
 pkgdesc="Base files for the postmarketOS initramfs / initramfs-extra (Arch Linux paths)"
 arch=('any')
 url="https://gitlab.postmarketos.org/postmarketOS/pmaports/-/tree/master/main/postmarketos-initramfs"
@@ -34,7 +38,8 @@ source=(init.sh init_functions.sh init_2nd.sh init_functions_2nd.sh mdev.conf
 	source_deviceinfo
 	0001-init-busybox-extras-optional.patch
 	0002-init-systemd-udevd.patch
-	0003-init-fsck-unavailable-no-iskey.patch)
+	0003-init-fsck-unavailable-no-iskey.patch
+	0004-init-repair-essential-tools-after-extra.patch)
 sha256sums=('ea8b20b0d5a73f07980a8e7e04e8acb05d96bf54f07c24b62f2cb04b1810e1ca'
             'a002cc69904fbbe9344ba33eb8e70b6ca7eef6823ea45717bac14781df62ed45'
             '5b7b1d0916c4bf0aacf4cf18170bbf51edfbf4e7633dcdeaa32a4242d277fa0a'
@@ -48,7 +53,8 @@ sha256sums=('ea8b20b0d5a73f07980a8e7e04e8acb05d96bf54f07c24b62f2cb04b1810e1ca'
             'debf1c4c75632966ec8839fd478e66ca80be57288b7f2099b8015ae95437db8f'
             '804b86b2b863c7f8bd108592b08b6ec9a4af64675c9bc003172b5e63c05852cd'
             '402a1215ed7e689097a89bf5ec80247b977e7a28c15906c2675b7564d846d59d'
-            '5d3a714408d63e3198e09e4132c186c61a981308d418a58b4c943c6d11647a8f')
+            '5d3a714408d63e3198e09e4132c186c61a981308d418a58b4c943c6d11647a8f'
+            'bd70e51a8f4e7264e6ebd707bebdb6ff6f6cbd725f26d3e3bf39f6ad53db5363')
 
 prepare() {
 	# makepkg links local sources into $srcdir: patch a copy
@@ -59,6 +65,7 @@ prepare() {
 	patch -Np1 -i 0001-init-busybox-extras-optional.patch
 	patch -Np1 -i 0002-init-systemd-udevd.patch
 	patch -Np1 -i 0003-init-fsck-unavailable-no-iskey.patch
+	patch -Np1 -i 0004-init-repair-essential-tools-after-extra.patch
 	sed -i "s|<<INITRAMFS_PKG_VERSION>>|$pkgver-$pkgrel (arch-builds)|" init.sh
 }
 
