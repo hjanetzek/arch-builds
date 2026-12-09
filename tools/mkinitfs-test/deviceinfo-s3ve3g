@@ -1,0 +1,53 @@
+# Reference: <https://postmarketos.org/deviceinfo>
+# Please use double quotes only. You can source this file in shell scripts.
+# nura-builds overlay: the mainline kernel (linux-postmarketos-qcom-msm8226) instead of the
+# downstream 3.4 one, booted by Samsung's bootloader (no lk2nd) with the device tree in a QCDT
+# table (dt.img, version 1 with soc_rev as downstream, made by the kernel package: pmaports'
+# dtbTool writes 0 for soc_rev): the bootloader ignored an appended device tree (straight back
+# to download mode), and lk2nd also uses QCDT on Samsung's msm8226 devices
+
+deviceinfo_format_version="0"
+deviceinfo_name="Samsung Galaxy S III Neo"
+deviceinfo_manufacturer="Samsung"
+deviceinfo_codename="samsung-s3ve3g"
+deviceinfo_year="2014"
+deviceinfo_arch="armv7"
+
+# Device related
+deviceinfo_chassis="handset"
+deviceinfo_drm="true"
+deviceinfo_external_storage="true"
+deviceinfo_getty="ttyMSM0;115200"
+# nura-builds: the USB gadget's serial number (initramfs, configfs), so that a host's udev rule can give
+# the phone's USB network interface a fixed name (ATTRS{serial}=="s3ve3g"), whatever the USB port; the
+# default "postmarketOS" is the same on every pmOS device
+deviceinfo_usb_serialnumber="s3ve3g"
+# nura-builds: a fixed MAC on the PC's side of the USB network (a stable interface name
+# enx0253334e4501 there instead of a new random one per boot: the PC's NAT/firewall rule can name
+# it); the addresses are in /etc/unudhcpd.conf (172.16.43.1 the phone, 172.16.43.2 the PC;
+# nura-builds' scheme: 172.16.42 pmOS' default, .43 S III Neo, .44 S5 mini, .45 Redmi Note 2)
+deviceinfo_usb_network_host_addr="02:53:33:4e:45:01"
+deviceinfo_screen_width="720"
+deviceinfo_screen_height="1280"
+
+# Bootloader related
+deviceinfo_flash_method="heimdall-bootimg"
+deviceinfo_generate_bootimg="true"
+deviceinfo_dtb="qcom-msm8226-samsung-s3ve3g"
+deviceinfo_bootimg_qcdt="true"
+deviceinfo_flash_offset_base="0x00000000"
+deviceinfo_flash_offset_kernel="0x00008000"
+deviceinfo_flash_offset_ramdisk="0x02000000"
+deviceinfo_flash_offset_second="0x00f00000"
+deviceinfo_flash_offset_tags="0x01e00000"
+deviceinfo_flash_pagesize="2048"
+deviceinfo_flash_heimdall_partition_kernel="BOOT"
+# The rootfs to USERDATA: SYSTEM is too small for the zynthian image
+deviceinfo_flash_heimdall_partition_rootfs="USERDATA"
+deviceinfo_flash_sparse="true"
+# BOOT is about 10 MB: the large parts of the initramfs (filesystem tools, udev, the FDE unlocker)
+# in initramfs-extra on the boot partition of the rootfs; the rest with zstd (1.6 MB, as small as
+# lzma within a few 100 KB, and much faster to unpack at 787 MHz)
+deviceinfo_create_initfs_extra="true"
+deviceinfo_initfs_compression="zstd"
+deviceinfo_kernel_cmdline="console=tty1"

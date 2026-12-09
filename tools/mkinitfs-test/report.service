@@ -1,0 +1,10 @@
+[Unit]
+Description=arch-builds mkinitfs test: report and power off
+After=multi-user.target
+[Service]
+Type=oneshot
+StandardOutput=journal+console
+ExecStart=/usr/bin/sh -c 'echo "REPORT: cmdline: $(cat /proc/cmdline)"; for m in / /boot; do findmnt -n -o TARGET,SOURCE,FSTYPE,UUID $$m | sed "s/^/REPORT: mount: /"; done; losetup -a | sed "s/^/REPORT: /"; systemctl is-system-running | sed "s/^/REPORT: state: /"; systemctl --failed --no-legend | sed "s/^/REPORT: failed: /"; echo REPORT: done'
+ExecStartPost=/usr/bin/systemctl poweroff
+[Install]
+WantedBy=multi-user.target

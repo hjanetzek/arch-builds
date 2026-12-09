@@ -1,0 +1,4 @@
+# the USB gadget test in QEMU: dummy_hcd is a UDC and a host controller in one; cdc_ncm the host
+# side's driver for the gadget's NCM function
+dummy_hcd
+cdc_ncm

@@ -1,0 +1,17 @@
+#!/bin/bash
+# Boot the test "phone" like its bootloader would: kernel, ramdisk and command line from boot.img,
+# the disk with the pmOS image in "userdata". Serial console to serial.log; the root's report
+# service powers the VM off; a timeout kills it otherwise. Extra kernel parameters: $1.
+set -euo pipefail
+D=/mnt/ssd860/qemu/arch-builds-mkinitfs
+cd "$D"
+cmdline=$(unpack_bootimg --boot_img boot.img --out unpacked | sed -n 's/^command line args: //p')
+cmdline="$cmdline ${1:-}"
+echo "cmdline: $cmdline"
+rm -f serial.log
+timeout "${TIMEOUT:-300}" qemu-system-x86_64 -name arch-builds-mkinitfs -enable-kvm -cpu host -m 2048 -smp 2 \
+	-kernel unpacked/kernel -initrd unpacked/ramdisk -append "$cmdline" \
+	-drive file=disk.img,if=virtio,format=raw,discard=unmap \
+	-nic none -display none -monitor none -serial file:serial.log -no-reboot -pidfile qemu.pid \
+	|| echo "qemu exit: $?"
+rm -f qemu.pid

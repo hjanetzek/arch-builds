@@ -1,0 +1,50 @@
+# Reference: <https://postmarketos.org/deviceinfo>
+# Please use double quotes only. You can source this file in shell scripts.
+
+deviceinfo_format_version="0"
+deviceinfo_name="Samsung Galaxy S5 Mini"
+deviceinfo_manufacturer="Samsung"
+deviceinfo_codename="samsung-kminilte"
+deviceinfo_year="2014"
+deviceinfo_arch="armv7"
+
+# Device related
+deviceinfo_chassis="handset"
+deviceinfo_external_storage="true"
+deviceinfo_screen_width="720"
+deviceinfo_screen_height="1280"
+deviceinfo_dev_touchscreen="/dev/input/event2"
+
+# Bootloader related
+deviceinfo_flash_method="heimdall-bootimg"
+deviceinfo_generate_bootimg="true"
+deviceinfo_create_initfs_extra="true"
+# nura-builds: gzip, the only initramfs compression the 3.4 kernel unpacks (CONFIG_RD_GZIP; mkinitfs'
+# default zstd: "rootfs image is not initramfs (junk in compressed archive)", then the panic "Unable to
+# mount root fs" and a reset every 13 s)
+deviceinfo_initfs_compression="gzip"
+deviceinfo_flash_sparse="true"
+deviceinfo_flash_offset_kernel="0x00008000"
+deviceinfo_flash_offset_ramdisk="0x01000000"
+deviceinfo_flash_offset_second="0x00f00000"
+deviceinfo_flash_offset_tags="0x00000100"
+deviceinfo_flash_pagesize="2048"
+deviceinfo_flash_heimdall_partition_kernel="BOOT"
+# nura-builds: the rootfs to USERDATA (12 GB); without it flash_rootfs writes it to SYSTEM (2.3 GB,
+# Android's system partition)
+deviceinfo_flash_heimdall_partition_rootfs="USERDATA"
+
+# nura-builds: mainline (kernel-mainline subpackage): S-Boot passes ATAGs only, so the DTB is
+# appended to the zImage (CONFIG_ARM_APPENDED_DTB, ATAG_DTB_COMPAT folds the ATAGs into it); the
+# kernel package installs the ARM DTBs flat into /boot/dtbs
+deviceinfo_append_dtb="true"
+deviceinfo_dtb="exynos3470-kminilte"
+
+# nura-builds: USB networking of its own, so several phones can be on one PC: this phone's gadget
+# has a fixed MAC on the PC's side (a stable interface name enx024b4d4c5401 there instead of a new
+# random one per boot) and its own serial number; the addresses are in /etc/unudhcpd.conf
+# (172.16.44.1 the phone, 172.16.44.2 the PC; nura-builds' scheme: 172.16.42 pmOS' default,
+# .43 S III Neo, .44 S5 mini, .45 Redmi Note 2)
+deviceinfo_usb_serialnumber="samsung-kminilte"
+deviceinfo_usb_network_host_addr="02:4b:4d:4c:54:01"
+deviceinfo_kernel_cmdline="console=tty1"

@@ -1,0 +1,4 @@
+# Arch's kernels compress their modules with zstd, which busybox' modprobe can't load (it reads
+# gzip/xz/bzip2 only; finit_module without MODULE_INIT_COMPRESSED_FILE): kmod's modprobe in the
+# first stage, at the cost of kmod, libcrypto, libzstd, liblzma, brotli in it
+/usr/bin/modprobe

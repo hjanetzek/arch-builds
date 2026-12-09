@@ -1,0 +1,2 @@
+# load these in the first stage (as pmaports' device packages do with modules-initfs)
+/etc/mkinitfs/initramfs.load:/usr/lib/modules/initramfs.load

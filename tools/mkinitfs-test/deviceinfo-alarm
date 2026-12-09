@@ -1,0 +1,9 @@
+# arch-builds' mkinitfs smoke test on Arch Linux ARM (aarch64, linux-aarch64)
+deviceinfo_format_version="0"
+deviceinfo_name="ALARM aarch64 (arch-builds mkinitfs test)"
+deviceinfo_manufacturer="QEMU"
+deviceinfo_codename="arch-builds-alarm-aarch64"
+deviceinfo_arch="aarch64"
+deviceinfo_kernel_cmdline="console=ttyAMA0"
+deviceinfo_create_initfs_extra="true"
+deviceinfo_initfs_compression="zstd"
