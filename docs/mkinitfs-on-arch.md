@@ -179,6 +179,21 @@ Tests (scripts in `tools/mkinitfs-test/`, host side `run-*.sh`, container side t
   e2fsck stays in initramfs-extra: the checks only run in the second stage, after the extra is
   unpacked.
 
+- **A mismatched initramfs-extra must not take switch_root away** (the boot-only test's second
+  run, 2026-12-09; candidate for upstream, `0004-init-repair-essential-tools-after-extra.patch`):
+  the init unpacks initramfs-extra over the first stage with `cpio -iu`, replacing busybox'
+  applet links with the extra's binaries. Nura's musl extra under our glibc first stage left
+  `switch_root`, `modprobe`, udev, parted, e2fsck and resize2fs unrunnable ("not found"), and
+  `exec switch_root` killed init: kernel panic, reboot loop (log from pstore/ramoops). Now, after
+  unpacking, switch_root, mount, umount, modprobe, insmod, losetup and blkid are checked without
+  running them (executable, an ELF for this machine with its program interpreter present; a
+  first attempt ran `--help` and found that a wrong-architecture ELF is run as a shell script by
+  ash, and that probing arbitrary tools is risky) and linked to the static busybox again when
+  they can't run. The rest of the second stage fails soft already (udev, resize, fsck: messages).
+  Tested in QEMU with an initramfs-extra whose ELF binaries name a missing interpreter and whose
+  kmod isn't executable: "WARNING: switch_root (/usr/bin/switch_root) can't run here: busybox'
+  instead", the same for modprobe, then switch root into Arch's systemd.
+
 ### boot-deploy
 
 Plain POSIX shell; runs as is on Arch with `bc` and `gawk` (Alpine has those in busybox) and

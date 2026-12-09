@@ -142,6 +142,24 @@ after 10 s) and iskey 3.6.0-1 (now in the first stage); details in
 kernel, ramdisk 2707465 bytes). The second stage of a boot-only test runs Nura's init_2nd.sh
 from Nura's initramfs-extra with our first stage's init_functions.sh.
 
+Second boot-only test (2026-12-09, boot.img 4f539538…): the fsck fix worked ("check skipped"),
+root mounted, "Switching root", then "switch_root: not found" and a kernel panic (reboot loop;
+log from pstore/ramoops in nura-builds `out/hermes/arch-test2-pstore/`): Nura's musl
+initramfs-extra, unpacked over our first stage, had replaced switch_root, modprobe and the other
+tools with binaries that can't run under glibc. Fixed in postmarketos-initramfs 3.12.5-3 (after
+unpacking, the essential tools that can't run are linked to busybox again; QEMU-tested with an
+unusable extra). The user chose the full image as the next test (no third boot-only test).
+
+Image for that test (2026-12-09 16:11, postmarketos-initramfs 3.12.5-3, iskey 3.6.0-1,
+device-xiaomi-hermes 1-3, linux-xiaomi-hermes 7.3.6-1): boot.img sha256
+`8672e7d5ee4a87b375ca1de78cfd98d2ed4edea882f8d824e1ba7d780f3a088b`, xiaomi-hermes.img
+`82364ede6a4e85cc6cf7a99eae1b90b92dd830f92d6f88f7562c1ff96d8ceec0`, the rest in `SHA256SUMS`.
+Checked in it: fstab by label, our initramfs-extra (aarch64 glibc) on pmOS_boot next to the same
+boot.img, sshd/networkd/resolved/hermes-powerkey enabled, `user` in wheel/audio/video/input
+with two authorized keys (0600), no `alarm`, root locked, usb0 network file and
+`/etc/unudhcpd.conf` (172.16.45.1/.2), resolv.conf → resolved, hostname xiaomi-hermes, deviceinfo
+with the USB serial and host MAC, no machine-id.
+
 **2. The whole image (wipes Nura in userdata; only with the user's agreement):** userdata can't be
 rewritten from the system living in it: LK's fastboot (or TWRP/the initramfs debug shell with
 nura-builds-hermes' `tools/hermes-netflash.py xiaomi-hermes.img /dev/mmcblk0p17`, 25 MB/s, no
