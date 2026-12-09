@@ -631,6 +631,11 @@ smoke test), [ci.md](ci.md) "MicroDexed-touch" (the dispatches, what mdt's side 
   `--commit`; `_mdt_alpine` guards the hand adaptation of mdt's Alpine build until mdt has an Arch
   PKGBUILD, then the recipe is generated from it: tested with ours as a stand-in).
 - `mdt-release.yml` and `mdt-testing.yml` (repository mdt-testing), mdt's token
-  `ARCH_DISPATCH_TOKEN` is set; mdt's CI sends the dispatches.
+  `ARCH_DISPATCH_TOKEN` is set; mdt's CI sends the dispatches. Self-sent dispatches with
+  75ca142c3fb1: mdt-release 48356816381 (the recipe at the commit, published already: green
+  without a build), mdt-testing 48356817584 (2.0.13_git20261208122803-1 published to
+  mdt-testing-x86_64 and -aarch64, prereleases).
+- aarch64: the published package installed under qemu runs headless with JACK (SD image, ports
+  connected, control port answers).
 - device-xiaomi-hermes 1-5: hermes-mdt matched the package as it was (comments only).
 
