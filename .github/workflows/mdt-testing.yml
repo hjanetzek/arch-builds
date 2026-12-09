@@ -1,0 +1,136 @@
+# MicroDexed-touch (microdexed-touch) from an exact commit of hjanetzek/mdt (its testing-* branches),
+# built and published into a repository of its own, mdt-testing (releases mdt-testing-<arch>,
+# database mdt-testing.db, the same signing key; created on the first publish, as prereleases):
+# devices that want the testing builds list it above [arch-builds] (docs/ci.md). Started by mdt's
+# CI on pushes to a testing-* branch (repository_dispatch mdt-testing; the token
+# ARCH_DISPATCH_TOKEN lives in mdt) or by hand. As nura-builds' mdt-testing.yml; docs/ci.md.
+#
+#   POST /repos/hjanetzek/arch-builds/dispatches
+#   {"event_type": "mdt-testing", "client_payload": {"ref": "<full SHA>", "arches": "x86_64 aarch64"}}
+#   gh workflow run mdt-testing.yml -f ref=<full SHA> [-f arches=aarch64]
+#
+# arches: "x86_64", "aarch64", both space separated, or "all" (default: both). The recipe
+# (tools/mdt-recipe.sh --testing: version <mdt's pkgver without _git>_git<commit time>-1) is
+# written in the jobs' checkouts, not committed (main's recipe is the release's). Nothing is built
+# when mdt-testing already has this version or a newer one. A newer dispatch cancels this run's
+# build (job concurrency; the run ends cancelled, which mdt's CI shouldn't count as a failure),
+# never its publish. Red when the recipe, the build or the publish fails.
+name: mdt-testing
+run-name: mdt-testing ${{ inputs.ref || github.event.client_payload.ref }}
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: "mdt commit (full 40-hex SHA)"
+        type: string
+        required: true
+      arches:
+        description: "x86_64, aarch64 (space separated) or all"
+        type: string
+        default: all
+  repository_dispatch:
+    types: [mdt-testing]
+
+# (no workflow-level concurrency: it would cancel a publish too; the jobs have their own groups)
+permissions: { contents: read }
+env:
+  REF: ${{ inputs.ref || github.event.client_payload.ref }}
+  GH_TOKEN: ${{ github.token }}
+
+jobs:
+  recipe:
+    runs-on: ubuntu-24.04
+    outputs:
+      build: ${{ steps.recipe.outputs.build }}
+      version: ${{ steps.recipe.outputs.version }}
+      arches: ${{ steps.recipe.outputs.arches }}
+    steps:
+      - uses: actions/checkout@v7
+        with: { persist-credentials: false }
+      - id: recipe
+        env:
+          ARCHES: ${{ inputs.arches || github.event.client_payload.arches || 'all' }}
+        run: |
+          [[ $REF =~ ^[0-9a-f]{40}$ ]] || { echo "ref '$REF' isn't a full commit SHA"; exit 1; }
+          [[ $ARCHES == all ]] && ARCHES="x86_64 aarch64"
+          arches=$(printf '%s\n' $ARCHES | grep -xE 'x86_64|aarch64' | sort -u | tr '\n' ' ' | sed 's/ $//')
+          [[ -n $arches ]] || { echo "no valid architecture in '$ARCHES'"; exit 1; }
+          echo "arches=$(printf '%s\n' $arches | jq -Rnc '[inputs]')" >> "$GITHUB_OUTPUT"
+          cp pkgs/engines/microdexed-touch/PKGBUILD "$RUNNER_TEMP/PKGBUILD"
+          read -r _ ver < <(tools/mdt-recipe.sh --testing "$REF" "$RUNNER_TEMP/PKGBUILD")
+          echo "### microdexed-touch $ver (mdt ${REF:0:12}) for mdt-testing ($arches)" >> "$GITHUB_STEP_SUMMARY"
+          echo "version=$ver" >> "$GITHUB_OUTPUT"
+          # shellcheck disable=SC2086 # the architectures
+          if tools/ci-check-release.sh --release-prefix mdt-testing- microdexed-touch "$ver" $arches 2>/dev/null; then
+            echo "mdt-testing has it (or a newer one) already: nothing to do" | tee -a "$GITHUB_STEP_SUMMARY"
+            echo "build=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "build=true" >> "$GITHUB_OUTPUT"
+          fi
+
+  build:
+    needs: recipe
+    if: ${{ needs.recipe.outputs.build == 'true' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        arch: ${{ fromJSON(needs.recipe.outputs.arches) }}
+    runs-on: ${{ matrix.arch == 'x86_64' && 'ubuntu-24.04' || 'ubuntu-24.04-arm' }}
+    timeout-minutes: 120
+    # a newer dispatch's build replaces this one
+    concurrency: { group: "mdt-testing-build-${{ matrix.arch }}", cancel-in-progress: true }
+    env:
+      ARCH: ${{ matrix.arch }}
+    steps:
+      - uses: actions/checkout@v7
+        with: { persist-credentials: false }
+      - name: Recipe
+        run: tools/mdt-recipe.sh --testing "$REF"
+      - name: Build image
+        run: bash -euc '. tools/lib.sh; ensure_image "$ARCH"'
+      - name: Build
+        run: tools/ci-build.sh "$ARCH" pkgs/engines/microdexed-touch
+      - uses: actions/upload-artifact@v7
+        with:
+          name: packages-${{ matrix.arch }}
+          path: out/${{ matrix.arch }}/*.pkg.tar.zst
+          retention-days: 7
+      - uses: actions/upload-artifact@v7
+        if: success() || failure()
+        with:
+          name: logs-${{ matrix.arch }}
+          path: cache/logs/
+          if-no-files-found: ignore
+          retention-days: 7
+
+  publish:
+    needs: [recipe, build]
+    if: ${{ !cancelled() && needs.recipe.outputs.build == 'true' && needs.build.result != 'cancelled' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        arch: ${{ fromJSON(needs.recipe.outputs.arches) }}
+    runs-on: ubuntu-24.04
+    permissions: { contents: write }
+    concurrency: { group: "publish-mdt-testing-${{ matrix.arch }}", cancel-in-progress: false }
+    steps:
+      - uses: actions/checkout@v7
+        with: { persist-credentials: false }
+      - uses: actions/download-artifact@v8
+        id: dl
+        continue-on-error: true
+        with: { name: "packages-${{ matrix.arch }}", path: new }
+      - name: Publish to mdt-testing-${{ matrix.arch }}
+        if: ${{ steps.dl.outcome == 'success' }}
+        env:
+          ARCH_BUILDS_GPG_KEY: ${{ secrets.ARCH_BUILDS_GPG_KEY }}
+          ARCH: ${{ matrix.arch }}
+          VERSION: ${{ needs.recipe.outputs.version }}
+        run: |
+          # a newer one published meanwhile (by a newer dispatch): not replaced by this older one
+          if tools/ci-check-release.sh --release-prefix mdt-testing- microdexed-touch "$VERSION" "$ARCH" 2>/dev/null; then
+            echo "$ARCH: microdexed-touch $VERSION or newer is published already: skipped" | tee -a "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          tools/ci-publish.sh --repo mdt-testing "$ARCH" new
+          tools/ci-check-release.sh --release-prefix mdt-testing- microdexed-touch "$VERSION" "$ARCH"

@@ -1,0 +1,84 @@
+# MicroDexed-touch (microdexed-touch) from an exact commit of hjanetzek/mdt main, built and published
+# to the releases x86_64 and aarch64 (the arch-builds repository), started by mdt's CI on pushes to
+# its main (repository_dispatch mdt-release; the token ARCH_DISPATCH_TOKEN lives in mdt) or by
+# hand. As nura-builds' mdt-release.yml, its policy (the user, 2026-12-04): a package only when
+# mdt's packaging has a newer pkgver/pkgrel than the recipe (mdt's main gets many commits without
+# a package bump: then green, nothing built). docs/ci.md.
+#
+#   POST /repos/hjanetzek/arch-builds/dispatches
+#   {"event_type": "mdt-release", "client_payload": {"ref": "<full SHA>"}}
+#   gh workflow run mdt-release.yml -f ref=<full SHA>
+#
+# 1. pkgs/engines/microdexed-touch/PKGBUILD at the commit (tools/mdt-recipe.sh --if-newer: the
+#    submodule commits, the checksums, the version from mdt's port/packaging/arch/PKGBUILD, or
+#    until that exists port/packaging/alpine/APKBUILD), committed and pushed to main
+#    (tools/ci-push.sh); not newer than the recipe: green, nothing built. Red when mdt's Alpine
+#    build()/package()/depends changed (the recipe needs adapting by hand: mdt-recipe.sh --adapted)
+# 2. build.yml for microdexed-touch on both architectures with publish, found by its title
+#    ("build: ... (mdt-release <SHA>)") and waited for
+# 3. both releases checked for the new microdexed-touch (a green build isn't a published package)
+# Red when 1 fails, or 2 or 3: mdt's CI watches this run (it finds it by the title).
+name: mdt-release
+run-name: mdt-release ${{ inputs.ref || github.event.client_payload.ref }}
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: "mdt commit (full 40-hex SHA)"
+        type: string
+        required: true
+  repository_dispatch:
+    types: [mdt-release]
+
+# one release at a time, never cancelled (GitHub keeps one pending run per group: a third
+# dispatch replaces the pending one, whose commit the newer one contains)
+concurrency: { group: mdt-release, cancel-in-progress: false }
+permissions: { contents: read }
+
+jobs:
+  release:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 300
+    permissions: { contents: write, actions: write }
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REF: ${{ inputs.ref || github.event.client_payload.ref }}
+      DIR: pkgs/engines/microdexed-touch
+      RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+    steps:
+      - uses: actions/checkout@v7
+        with: { ref: main }
+      - name: Recipe at the commit
+        id: recipe
+        run: |
+          [[ $REF =~ ^[0-9a-f]{40}$ ]] || { echo "ref '$REF' isn't a full commit SHA"; exit 1; }
+          git config user.name "arch-builds mdt-release"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          TRACK_VIA="mdt-release.yml ($RUN_URL)" \
+            tools/ci-push.sh moved.txt tools/mdt-recipe.sh --if-newer --commit "$REF"
+          read -r commit ver < <(bash -c '. "$1"; echo "$_mdt $pkgver-$pkgrel"' - "$DIR/PKGBUILD")
+          if [ "$commit" != "$REF" ]; then
+            echo "### microdexed-touch: mdt ${REF:0:12} has no newer package version than the recipe's $ver (${commit:0:12}): nothing to do" | tee -a "$GITHUB_STEP_SUMMARY"
+            echo "go=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          echo "### microdexed-touch $ver (mdt ${REF:0:12})" >> "$GITHUB_STEP_SUMMARY"
+          { echo "go=true"; echo "version=$ver"; } >> "$GITHUB_OUTPUT"
+          if tools/ci-check-release.sh microdexed-touch "$ver" x86_64 aarch64 2>/dev/null; then
+            echo "already published" | tee -a "$GITHUB_STEP_SUMMARY"
+            echo "build=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "build=true" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Build and publish (build.yml)
+        if: ${{ steps.recipe.outputs.build == 'true' }}
+        run: |
+          tools/ci-run-workflow.sh --retry-cancelled 3 build.yml "mdt-release $REF" \
+            -f packages="$DIR" -f arch=both -f publish=true -f test=false -f reason="mdt-release $REF"
+      - name: Published?
+        if: ${{ steps.recipe.outputs.go == 'true' && !cancelled() }}
+        env:
+          VERSION: ${{ steps.recipe.outputs.version }}
+        run: |
+          tools/ci-check-release.sh microdexed-touch "$VERSION" x86_64 aarch64
+          echo "microdexed-touch $VERSION (mdt $REF) released" | tee -a "$GITHUB_STEP_SUMMARY"
