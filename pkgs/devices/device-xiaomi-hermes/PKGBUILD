@@ -19,7 +19,7 @@
 # Not ported: the downstream kernel (3.10), hermes-mainline-log (bring-up only).
 pkgname=device-xiaomi-hermes
 pkgver=1
-pkgrel=5
+pkgrel=6
 pkgdesc="Xiaomi Redmi Note 2 (mainline): deviceinfo, boot image, USB network, power key, sound"
 arch=('aarch64')
 url="https://github.com/hjanetzek/arch-builds/blob/main/docs/devices/xiaomi-hermes.md"
@@ -33,6 +33,14 @@ depends=('bash'
 	'python'
 	'alsa-ucm-conf'
 	'alsa-utils'
+	# the sound server: PipeWire with its JACK and ALSA layers, so that pacman takes pipewire-jack
+	# (not jack2) for microdexed-touch's jack dependency (hermes-mdt runs it through pw-jack);
+	# rtkit lets PipeWire raise its main thread's priority
+	'pipewire'
+	'pipewire-jack'
+	'pipewire-alsa'
+	'wireplumber'
+	'rtkit'
 	'systemd'
 	'terminus-font'
 	'util-linux')
