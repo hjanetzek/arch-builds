@@ -1,0 +1,23 @@
+--- a/init_functions_2nd.sh
++++ b/init_functions_2nd.sh
+@@ -27,7 +27,10 @@
+ 
+ # udevd is too big
+ setup_udev() {
+-	if ! command -v udevd > /dev/null || ! command -v udevadm > /dev/null; then
++	# arch-builds: systemd's udevd is /usr/lib/systemd/systemd-udevd (a link to udevadm), not in PATH
++	local udevd
++	udevd="$(command -v udevd || command -v /usr/lib/systemd/systemd-udevd)"
++	if [ -z "$udevd" ] || ! command -v udevadm > /dev/null; then
+ 		echo "ERROR: udev not found!"
+ 		return
+ 	fi
+@@ -36,7 +39,7 @@
+ 	# udev-trigger and udev-settle RC services. See also:
+ 	# - https://git.alpinelinux.org/aports/tree/main/eudev/setup-udev
+ 	# - https://git.alpinelinux.org/aports/tree/main/udev-init-scripts/APKBUILD
+-	udevd -d --resolve-names=never
++	"$udevd" -d --resolve-names=never
+ 	udevadm trigger --type=devices --action=add
+ 	udevadm settle
+ }

@@ -1,0 +1,43 @@
+# arch-builds: pmaports' 00-initramfs-extra-base.files with Arch Linux paths and packages.
+# systemd's udev: systemd-udevd is a link to udevadm (0002-init-systemd-udevd.patch runs it)
+/usr/bin/udevadm
+/usr/lib/systemd/systemd-udevd
+/etc/udev/udev.conf
+/usr/lib/udev/rules.d/10-dm.rules
+/usr/lib/udev/rules.d/13-dm-disk.rules
+/usr/lib/udev/rules.d/50-udev-default.rules
+/usr/lib/udev/rules.d/60-evdev.rules
+/usr/lib/udev/rules.d/60-input-id.rules
+/usr/lib/udev/rules.d/60-persistent-input.rules
+/usr/lib/udev/rules.d/60-persistent-storage.rules
+/usr/lib/udev/rules.d/64-btrfs.rules
+/usr/lib/udev/rules.d/70-mouse.rules
+/usr/lib/udev/rules.d/70-touchpad.rules
+/usr/lib/udev/rules.d/80-drivers.rules
+/usr/lib/udev/rules.d/95-dm-notify.rules
+/usr/lib/udev/scsi_id
+# udev loads these with dlopen() (kmod: 80-drivers.rules' modalias loading; blkid: the
+# persistent-storage rules), which mkinitfs' ELF scan doesn't see
+/usr/lib/libkmod.so.2
+/usr/lib/libblkid.so.1
+/usr/bin/btrfs
+/usr/bin/dmsetup
+/usr/bin/e2fsck
+/usr/bin/fsck.vfat
+/usr/bin/fsck.xfs
+# kmod's modprobe (Arch's modules are zstd-compressed)
+/usr/bin/modprobe
+/usr/bin/switch_root
+/usr/bin/xfs_repair
+# buffybox' on-screen keyboard for the debug shell: AUR (buffyboard), optional
+/usr/bin/buffyboard!optional
+/usr/lib/libz.so.1
+/usr/bin/fsck.f2fs
+/usr/bin/parted
+/usr/bin/resize.f2fs
+/usr/bin/resize2fs
+/usr/bin/xfs_growfs
+/usr/share/kbd/consolefonts/ter-128n.psf.gz:/usr/share/consolefonts/ter-128n.psf.gz
+/usr/share/initramfs/init_2nd.sh:/init_2nd.sh
+/usr/share/initramfs/init_functions_2nd.sh:/init_functions_2nd.sh
+/usr/share/libinput/*.quirks

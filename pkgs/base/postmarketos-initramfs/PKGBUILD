@@ -1,0 +1,73 @@
+# Maintainer: arch-builds <https://github.com/hjanetzek/arch-builds>
+# postmarketOS' initramfs (init scripts, file and module lists for postmarketos-mkinitfs) for Arch
+# Linux / Arch Linux ARM: research package (docs/mkinitfs-on-arch.md).
+# init*.sh, mdev.conf, 00-default*.modules, 00-initramfs-base.dirs: pmaports
+# main/postmarketos-initramfs 3.12.5 at pmaports eaa75f6d24052f6422bbcb0db54e2b2fc8211716, copied
+# here (gitlab.postmarketos.org's raw files and archives need a login now), unchanged but for
+# - 0001-init-busybox-extras-optional.patch: Arch has no busybox-extras (busybox-initramfs has
+#   those applets),
+# - 0002-init-systemd-udevd.patch: systemd's udevd is /usr/lib/systemd/systemd-udevd, not in PATH.
+# source_deviceinfo: pmaports main/devicepkg-utils 0.3.3.
+# 00-initramfs-base.files, 00-initramfs-extra-base.files: our own, with Arch's paths (udev from
+# systemd, kmod, util-linux, the glibc interpreter, dlopen()ed libraries, busybox-initramfs instead
+# of Arch's busybox).
+# What's left out: buffyboard (AUR), iskey/beebzzr (not packaged), the FDE unlocker (unl0kr, AUR),
+# plymouth (pmOS' splash hook).
+pkgname=postmarketos-initramfs
+pkgver=3.12.5
+pkgrel=1
+pkgdesc="Base files for the postmarketOS initramfs / initramfs-extra (Arch Linux paths)"
+arch=('any')
+url="https://gitlab.postmarketos.org/postmarketOS/pmaports/-/tree/master/main/postmarketos-initramfs"
+license=('GPL-2.0-or-later' 'MIT')
+depends=('postmarketos-mkinitfs' 'busybox-initramfs' 'unudhcpd' 'util-linux' 'kmod' 'systemd'
+	'device-mapper' 'e2fsprogs' 'btrfs-progs' 'xfsprogs' 'f2fs-tools' 'dosfstools' 'parted' 'zlib'
+	'terminus-font' 'libinput')
+optdepends=('buffyboard: on-screen keyboard for the debug shell (AUR)')
+source=(init.sh init_functions.sh init_2nd.sh init_functions_2nd.sh mdev.conf
+	00-default.modules 00-default-extra.modules 00-initramfs-base.dirs
+	00-initramfs-base.files 00-initramfs-extra-base.files
+	source_deviceinfo
+	0001-init-busybox-extras-optional.patch
+	0002-init-systemd-udevd.patch)
+sha256sums=('ea8b20b0d5a73f07980a8e7e04e8acb05d96bf54f07c24b62f2cb04b1810e1ca'
+            'a002cc69904fbbe9344ba33eb8e70b6ca7eef6823ea45717bac14781df62ed45'
+            '5b7b1d0916c4bf0aacf4cf18170bbf51edfbf4e7633dcdeaa32a4242d277fa0a'
+            '3dbc5d528f4d4c951e77156954c2d01d50cd3ec81c8b3408abd2928fa1e37dd6'
+            '848a63f3b7ef280f6d6dc0a939d7b388c106b74f62c714df5344e4cfbf8f9b62'
+            'de4da6e33d09cfd4dae7e0bc8e3155560ecb203cb231501af2901d9fc82e6327'
+            '6ee81e5b59b71f971b0a482c70fc39d3f23517ded8f7bf284321af92fe9ce5ca'
+            'd399850dab2692d8b52458ffc58df12f29adbe2ae60a8c3378a43d3edfecdac6'
+            '96ad575cdd7c80cf531386e7b8e8846f66a614609e29138239549fd1196fc022'
+            'bf948ef77e5f64e16aa2f160bdfc8df32d96c18c25075a116e200cf0d6cbe7ed'
+            'debf1c4c75632966ec8839fd478e66ca80be57288b7f2099b8015ae95437db8f'
+            '804b86b2b863c7f8bd108592b08b6ec9a4af64675c9bc003172b5e63c05852cd'
+            '402a1215ed7e689097a89bf5ec80247b977e7a28c15906c2675b7564d846d59d')
+
+prepare() {
+	# makepkg links local sources into $srcdir: patch a copy
+	local f
+	for f in init.sh init_functions_2nd.sh; do
+		cp --remove-destination "$(readlink -f $f)" $f
+	done
+	patch -Np1 -i 0001-init-busybox-extras-optional.patch
+	patch -Np1 -i 0002-init-systemd-udevd.patch
+	sed -i "s|<<INITRAMFS_PKG_VERSION>>|$pkgver-$pkgrel (arch-builds)|" init.sh
+}
+
+package() {
+	install -Dm755 init.sh init_2nd.sh -t "$pkgdir"/usr/share/initramfs/
+	install -Dm644 init_functions.sh init_functions_2nd.sh mdev.conf -t "$pkgdir"/usr/share/initramfs/
+	install -Dm644 00-initramfs-base.dirs -t "$pkgdir"/usr/share/mkinitfs/dirs/
+	install -Dm644 00-default.modules -t "$pkgdir"/usr/share/mkinitfs/modules/
+	install -Dm644 00-default-extra.modules -t "$pkgdir"/usr/share/mkinitfs/modules-extra/
+	install -Dm644 00-initramfs-base.files -t "$pkgdir"/usr/share/mkinitfs/files/
+	install -Dm644 00-initramfs-extra-base.files -t "$pkgdir"/usr/share/mkinitfs/files-extra/
+	install -d "$pkgdir"/usr/share/mkinitfs/{hooks,hooks-extra,hooks-cleanup}
+	# devicepkg-utils (MIT): sources /usr/share/deviceinfo/deviceinfo and /etc/deviceinfo
+	install -Dm644 source_deviceinfo -t "$pkgdir"/usr/share/misc/
+	install -Dm644 /dev/stdin "$pkgdir"/usr/share/licenses/$pkgname/MIT-devicepkg-utils <<-'EOT'
+	source_deviceinfo is from postmarketOS' devicepkg-utils (pmaports main/devicepkg-utils),
+	licensed MIT by the postmarketOS developers.
+	EOT
+}

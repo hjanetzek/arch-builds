@@ -1,0 +1,23 @@
+# arch-builds: pmaports' 00-initramfs-base.files with Arch Linux paths and packages.
+# mkinitfs stores /bin, /sbin, /usr/sbin under /usr/bin and /lib under /usr/lib (merged /usr).
+# busybox-initramfs: Arch's busybox runs its own applets before PATH (losetup, modprobe, blkid)
+# and has only the small modprobe; ours is static, so a single file and the destination works
+/usr/lib/postmarketos-initramfs/busybox:/usr/bin/busybox
+/etc/deviceinfo!optional
+/etc/unudhcpd.conf!optional
+/usr/bin/blkid
+/usr/bin/losetup
+/usr/bin/unudhcpd
+# postmarketOS' tools (buffybox' iskey: keys at boot for the debug shell; beebzzr: vibration):
+# not packaged for Arch, so optional
+/usr/bin/iskey!optional
+/usr/bin/beebzzr!optional
+# glibc's x86_64 interpreter is /lib64/ld-linux-x86-64.so.2, which mkinitfs' library scan doesn't
+# add (it finds /usr/lib/ld-linux-x86-64.so.2, a different path in the archive). aarch64/armv7h
+# have theirs in /lib (= /usr/lib in the archive).
+/lib64/ld-linux-x86-64.so.2!optional
+/usr/share/deviceinfo/deviceinfo
+/usr/share/initramfs/init_functions.sh:/init_functions.sh
+/usr/share/initramfs/init.sh:/init
+/usr/share/initramfs/mdev.conf:/etc/mdev.conf
+/usr/share/misc/source_deviceinfo

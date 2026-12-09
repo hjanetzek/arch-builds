@@ -1,0 +1,12 @@
+--- a/init.sh
++++ b/init.sh
+@@ -30,7 +30,8 @@
+ 
+ export PATH=/usr/bin:/bin:/usr/sbin:/sbin
+ /bin/busybox --install -s
+-/bin/busybox-extras --install -s
++# arch-builds: Arch's busybox has the applets Alpine splits into busybox-extras (telnetd)
++[ -x /bin/busybox-extras ] && /bin/busybox-extras --install -s
+ 
+ # Mount everything, set up logging, modules, mdev
+ mount_proc_sys_dev
