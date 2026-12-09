@@ -1,0 +1,110 @@
+# Maintainer: arch-builds <https://github.com/hjanetzek/arch-builds>
+# The Raspberry Pi kernel with PREEMPT_RT for the Raspberry Pi 4 (BCM2711), docs/devices/rpi4.md:
+# kernel.org's v$pkgver plus the series of the kernel fork (https://github.com/hjanetzek/linux,
+# branch $_fork_branch at $_fork_commit): Alpine's rpi patch (the Raspberry Pi tree's difference to
+# the stable release) as one commit and arch/arm64/configs/bcm2711_rt_defconfig (bcm2711_defconfig
+# with Alpine's config changes, PREEMPT_RT, 1000 Hz). The same tree nura-builds packages as
+# linux-rpi-rt.
+# Series mode (tools/kernel-fork-pkgbuild.py): source=() pins the fork CI's series tarball (the
+# release asset series/$_fork_branch, byte-reproducible, never replaced; the 8.7 MB rpi patch
+# stays out of this repository) by its sha512, prepare() applies its patches/; a fork push updates
+# it through kernel-fork.yml.
+# Boot: ALARM's linux-rpi layout for raspberrypi-bootloader's firmware (the FAT partition at /boot):
+# /boot/kernel8.img, the DTBs in /boot (broadcom/ flattened, the firmware picks the board's),
+# /boot/overlays/*.dtbo, config.txt and cmdline.txt (ALARM's aarch64 ones, backup files),
+# /boot/initramfs-linux.img from mkinitcpio (config.txt: "initramfs initramfs-linux.img
+# followkernel"; the preset is linux-rpi's). It replaces linux-rpi (the same files); the Arch
+# kernel image is /usr/lib/modules/<release>/vmlinuz as well (it triggers mkinitcpio's hook).
+# Built with gcc, as Alpine and the fork's defconfig commit made the config.
+pkgbase=linux-rpi4-rt
+pkgname=linux-rpi4-rt
+pkgver=6.18.64
+pkgrel=1
+_fork_branch=linux-raspberrypi-rpi4-6.18.64
+_fork_commit=fce52fd67c1f27c6a2dffe816f47f9969f081250
+_fork_series="https://github.com/hjanetzek/linux/releases/download/series/linux-raspberrypi-rpi4-6.18.64/linux-raspberrypi-rpi4-6.18.64-fce52fd67c1f.tar.gz"
+pkgdesc="Raspberry Pi kernel for the Raspberry Pi 4, PREEMPT_RT"
+arch=('aarch64')
+url="https://github.com/hjanetzek/linux/tree/$_fork_branch"
+license=('GPL-2.0-only')
+depends=('coreutils' 'firmware-raspberrypi' 'initramfs' 'kmod' 'raspberrypi-bootloader')
+optdepends=('linux-firmware: firmware images needed for some devices'
+	'wireless-regdb: to set the correct wireless channels of your country')
+provides=("linux=$pkgver" 'KSMBD-MODULE' 'WIREGUARD-MODULE' 'raspberrypi-overlays')
+conflicts=('linux' 'linux-rpi' 'linux-rpi-16k' 'uboot-raspberrypi')
+backup=('boot/config.txt' 'boot/cmdline.txt')
+install=$pkgname.install
+makedepends=('bc' 'cpio' 'gettext' 'libelf' 'openssl' 'perl' 'python' 'tar' 'xz')
+options=('!strip' '!debug' '!lto')
+_defconfig=bcm2711_rt_defconfig
+source=("https://cdn.kernel.org/pub/linux/kernel/v${pkgver%%.*}.x/linux-$pkgver.tar.xz"
+	"$_fork_series"
+	config.txt
+	cmdline.txt
+	linux.preset)
+sha512sums=('e4031153fcd1ecf04f74dfe00ef210eebdf52897f47dd9ce37d39c6a7e69b962bc87026ac5225d62500d3e0f7cd8dabde0f94c2834e4ad3c30d9022732c407e3'
+	'e301fab20b494349da3734ca94a65c59857d25343b9a583606068048d2271df3542627e2ef5327f64b1667469612e41883eefda2d250ef19017fb809e16bd033'
+	'd70ffdd129309a37eb1d05b515bc31438be2733cd9d1b6557b9b6942e1a164768f78cee2fc5f70057ca5c4e7a4e830e80ffb7bbb07bedaedef5d2413552c8b91'
+	'319dd9101594a2382ba3cc3fd8a10655f566a13758219805ef34957e1ebf2347c2ab13b11eb465adc2ce8bf8f0d94f9bbb97bbc2d05f36ddac6628fbd2fbc4ce'
+	'46c85d7e280588e84a78615022b3ef0371b451097f3591f2c76be02fd20f391cde20d815a0d4af9649094496bea3640d7a24e3588eaa78b163bcb5dbc776dedf')
+_make() {
+	make ARCH=arm64 KBUILD_BUILD_HOST=arch-builds KBUILD_BUILD_USER="$pkgbase" \
+		KBUILD_BUILD_TIMESTAMP="$(date -Ru${SOURCE_DATE_EPOCH:+d @$SOURCE_DATE_EPOCH})" "$@"
+}
+
+prepare() {
+	# the series tarball is the commit's (its series.env)
+	grep -qx "SHA=$_fork_commit" series.env || { echo "series.env isn't $_fork_commit"; return 1; }
+	cd linux-$pkgver
+	local p
+	for p in "$srcdir"/patches/[0-9][0-9][0-9][0-9]-*.patch; do
+		echo "applying ${p##*/}"
+		patch -Np1 -i "$p"
+	done
+	# the release Arch-style: <version>-<pkgrel>-rpi4-rt
+	rm -f localversion*
+	echo "-$pkgrel" > localversion.10-pkgrel
+	echo "${pkgbase#linux}" > localversion.20-pkgname
+	unset LDFLAGS CFLAGS CPPFLAGS CXXFLAGS
+	_make "$_defconfig"
+	grep -qx "CONFIG_PREEMPT_RT=y" .config || { echo "config: PREEMPT_RT not set"; return 1; }
+	grep -qx "CONFIG_HZ=1000" .config || { echo "config: HZ not 1000"; return 1; }
+	_make -s kernelrelease > version
+	echo "kernel release: $(<version)"
+}
+
+build() {
+	cd linux-$pkgver
+	unset LDFLAGS CFLAGS CPPFLAGS CXXFLAGS
+	_make Image modules dtbs
+}
+
+package() {
+	cd linux-$pkgver
+	unset LDFLAGS CFLAGS CPPFLAGS CXXFLAGS
+	local kr modulesdir
+	kr=$(<version)
+	modulesdir="$pkgdir/usr/lib/modules/$kr"
+
+	install -Dm644 arch/arm64/boot/Image "$modulesdir"/vmlinuz
+	# mkinitcpio's hook names the kernel by it
+	echo "$pkgbase" | install -Dm644 /dev/stdin "$modulesdir"/pkgbase
+	# kmod's alpm hook runs depmod
+	_make INSTALL_MOD_PATH="$pkgdir/usr" INSTALL_MOD_STRIP=1 DEPMOD=/doesnt/exist modules_install
+	rm -f "$modulesdir"/build
+	install -Dm644 .config "$modulesdir"/config
+	install -Dm644 System.map "$modulesdir"/System.map
+
+	# the firmware's /boot, as linux-rpi: DTBs flattened (the firmware loads bcm2711-rpi-4-b.dtb
+	# etc. from the top), overlays/, kernel8.img, config.txt, cmdline.txt
+	mkdir -p "$pkgdir"/boot
+	_make INSTALL_DTBS_PATH="$pkgdir/boot" dtbs_install
+	find "$pkgdir"/boot/broadcom -type f -print0 | xargs -0 mv -t "$pkgdir"/boot
+	rmdir "$pkgdir"/boot/broadcom
+	install -Dm644 arch/arm64/boot/dts/overlays/README "$pkgdir"/boot/overlays/README
+	install -m644 arch/arm64/boot/Image "$pkgdir"/boot/kernel8.img
+	install -m644 "$srcdir"/config.txt "$srcdir"/cmdline.txt "$pkgdir"/boot/
+
+	sed "s|%PKGBASE%|$pkgbase|g; s|%KERNVER%|$kr|g" "$srcdir"/linux.preset |
+		install -Dm644 /dev/stdin "$pkgdir/etc/mkinitcpio.d/$pkgbase.preset"
+}
