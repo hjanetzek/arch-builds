@@ -123,3 +123,9 @@ Iterations of phase 1: [iterations.md](iterations.md).
   file.
 - What exists in the AUR (x42, MOD plugins, sooperlooper, python-pyalsaaudio): use as a reference,
   don't depend on the AUR in CI.
+- To decide later (the user): `NoExtract` in the phone images' `pacman.conf` for docs and
+  translations (`usr/share/doc/*`, `usr/share/man/*`, `usr/share/info/*`, `usr/share/gtk-doc/*`,
+  `usr/share/locale/*` except the wanted languages). Arch doesn't split `-doc`/`-lang` (or `-dev`)
+  packages as Alpine does: an Arch install is roughly 10-25 % larger on disk than Nura's, mostly
+  docs and translations rather than headers. Headers (`usr/include/*`) stay unless nothing is ever
+  built on the device (the Pi 2 SDIO bench builds a module against them).
