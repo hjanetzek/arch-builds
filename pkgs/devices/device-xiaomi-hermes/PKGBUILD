@@ -1,0 +1,111 @@
+# Maintainer: arch-builds <https://github.com/hjanetzek/arch-builds>
+# The Xiaomi Redmi Note 2 (hermes, MediaTek MT6795T) on Arch Linux ARM, docs/devices/xiaomi-hermes.md:
+# the mainline kernel, the deviceinfo for postmarketos-mkinitfs/boot-deploy (an Android boot.img v0
+# for LK in /boot/boot.img), the USB network of nura-builds' scheme (172.16.45.1, the PC .2, fixed
+# host-side MAC), the power key / screen timeout service, the sound card's UCM and the
+# MicroDexed-touch session service. From nura-builds' device-xiaomi-hermes r7 (overlays/hermes;
+# its mainline subpackage), OpenRC services as systemd units:
+# - hermes-powerkey.service (enabled by the preset): the power key toggles the screen, 5 min
+#   timeout (burn-in protection), held 3 s reboot, 8 s power off; logind ignores the key
+# - hermes-mdt@<user>.service (not enabled): MDT on DRM with PipeWire's JACK; microdexed-touch
+#   isn't packaged for Arch yet, so pipewire-jack etc. are optional
+# - the USB network after the initramfs: systemd-networkd (DHCP server for the PC, the PC as the
+#   default route) instead of unudhcpd's OpenRC service; the initramfs reads /etc/unudhcpd.conf
+# - the console font: the image sets FONT=ter-132b in /etc/vconsole.conf (a user file)
+# Not ported: the downstream kernel (3.10), hermes-mainline-log (bring-up only).
+pkgname=device-xiaomi-hermes
+pkgver=1
+pkgrel=1
+pkgdesc="Xiaomi Redmi Note 2 (mainline): deviceinfo, boot image, USB network, power key, sound"
+arch=('aarch64')
+url="https://github.com/hjanetzek/arch-builds/blob/main/docs/devices/xiaomi-hermes.md"
+license=('MIT')
+depends=('linux-xiaomi-hermes'
+	'postmarketos-mkinitfs'
+	'postmarketos-initramfs'
+	'boot-deploy'
+	'android-tools'
+	'alsa-ucm-conf'
+	'alsa-utils'
+	'systemd'
+	'terminus-font'
+	'util-linux')
+optdepends=('microdexed-touch: the MDT session (hermes-mdt@.service)'
+	'pipewire-jack: the MDT session'
+	'wireplumber: the MDT session'
+	'python: the MDT session (hermes-mdt-keys)')
+backup=('etc/unudhcpd.conf'
+	'etc/default/hermes-mdt'
+	'etc/default/hermes-powerkey')
+install=device-xiaomi-hermes.install
+source=(deviceinfo
+	unudhcpd.conf
+	50-xiaomi-hermes-usb0.network
+	50-xiaomi-hermes-usb0-nm.conf
+	80-xiaomi-hermes.preset
+	boot-deploy-cmdline-hook.sh
+	hermes-printk.conf
+	ucm-mt6795-mt6331.conf
+	ucm-mt6795-mt6331-HiFi.conf
+	hermes-powerkey.sh
+	hermes-powerkey.service
+	hermes-powerkey.default
+	hermes-powerkey-logind.conf
+	screen-on.sh
+	hermes-mdt.sh
+	hermes-mdt-keys.py
+	hermes-mdt@.service
+	hermes-mdt-setup.sh
+	hermes-mdt.default)
+sha512sums=('2f66216aa801596ab0dab859de0903b3c705756df225040751dc30a48584dd9794a9e306b8493dbd03f4e5a8cf6b13bf03c23af7c7d45b9af242558a161882cd'
+	'9c7475df4c951c5a47f60e66a15fbf4349c57a2eff72a7413d557e4b0fd354bdc487dec3635d3a3b48bc3385c92010584806b99af92dc75c7ae5483736c9ba8f'
+	'a922eb4fe8f7e00fd502185829ea1c987a953dc80462aa92be415aee410f23cd1436e087adb642da8d5544c519969760ab94b939a1e94f6a3f4abe1809f01caf'
+	'17139da10b41e2285fc0f30ae4e62479038a22f235e4e03ff5053727ce2c9d283b8f6463e482bfabeb01c39fce835c84f3b00cd2eee878264169b6b087dd126f'
+	'15ae253443b01a0bf453e073a99a4f4a97d02226e8be6bf628d6ba897313e0cc08708177bd2b392d0aaf9fcd0773039af1b4a61c06ad88c874620df8f03caec6'
+	'cf9782ba03cc8a2679050753d987e4d14b0e05fb46ca611aca18295c2433c6d2d467b1997e49e1fc5532e333d9a4d49c1816b4c1ec49c49aa53d0c73314df2b9'
+	'4d3c7cece9c731c89a9c2f3ffc1f93f5073155e02e2a6c54dbada3a3413c5b6f71e19cf1c7509e2c749528f122cabde805f38db03c73f7033b44b92ca7a9fd57'
+	'34f320a8094f36752c345e85b552de3ed9a42464a34f21b213be76c2db03469e0bc286a5595ccdde5a9a9fbaf65a58245b728a858df7254005655d344c86e87d'
+	'd038dbff47da5eb847ee95f0ed959f3ccfb73b7cf3b9858a12dd0fbf7739b528edf2da0957e0d48ffa17a7ec547d4bb11fa3f42a14dd29da348b28821c99de20'
+	'9bca2d5c4d673a829f0d6a60323c22778afd9e1e5aaf8dfedd73ed2cd341b8bea9fefe8ca5677a50ba03ced19ff76f79a91a4c0233ac4def1c4f0e3ab5d5439e'
+	'c22506c0d4f3b5175aeb0b510f51a9eebe6150f7ddd2b5f198092ad2eafab02c8a74b47d1de0f7fef43d22efaf6c990a7590f8410d94a5d492acf41f667931ec'
+	'82c0ddcf370b5b23ccec159ceeced415a4b91c0307be0a542327373296d2af22b37f64ea65a3426c9c9cb6c76f1d634d934e6007f729496ec4b5cf0856d0ef1a'
+	'93f05f0874842e837525cfac50c10236df275e264f119ca0ba428810e548bf61144afe543635ed63780854ee7a1a978c2d15e270a8f850406f72ddb4e7741d6d'
+	'97d8e66b8b3d39e91ac3313883c78f65d636e83ac2fbc3b107059eae08e6ce8937cb7f29a9d698003fad9612de436f6bdd219d78bb5a279b6f907e9e061f5b03'
+	'2b08e749382fcc2742c85dc74eef4e3aba91c0fa9cad3d66b689b5ab43b2f1cd4bea01f57ec8fa5df5962724b49c19eebdf5c60c690e403bf3d42407af1a7948'
+	'5d5a9e4c431ef7e41fa5f75e61d551635737cd809ea8d9b40941c74fe48a39eeba25e44ed336a971e3739fed218d6c0d6f66a4658d92b00d14bfccbe7cc50124'
+	'bc86ead14137b90f58ac3e1dc351b05d3cfc7d65510d7e20dd609f5510978acaac602e41778ba6f581c037b1d816f19be1d11ebb63a6f44405042756d9033344'
+	'b645ce2063e46737c0d157d5543927459d8ad41885d69a4f21ecfd4bd7d0e1a954118aa958618047088cae25de030180a2a4887f6351286e7520c5abf1c7e100'
+	'23c5e57adb6f0a8ed85daeb147d6c9c713ac35c687dc5b299d8cc80baa21c2bae835d886c202a0d10d6425973e03e9a4fd734b0b1400abf94ce8658aa997b629')
+
+package() {
+	install -Dm644 deviceinfo "$pkgdir"/usr/share/deviceinfo/deviceinfo
+	install -Dm644 unudhcpd.conf "$pkgdir"/etc/unudhcpd.conf
+	install -Dm644 50-xiaomi-hermes-usb0.network -t "$pkgdir"/usr/lib/systemd/network/
+	install -Dm644 50-xiaomi-hermes-usb0-nm.conf \
+		"$pkgdir"/usr/lib/NetworkManager/conf.d/50-xiaomi-hermes-usb0.conf
+	install -Dm644 80-xiaomi-hermes.preset -t "$pkgdir"/usr/lib/systemd/system-preset/
+	install -Dm755 boot-deploy-cmdline-hook.sh \
+		"$pkgdir"/usr/share/boot-deploy/hooks/50-xiaomi-hermes-cmdline
+	install -Dm644 hermes-printk.conf "$pkgdir"/usr/lib/sysctl.d/50-xiaomi-hermes-printk.conf
+
+	# ALSA UCM for the sound card (MT6795 AFE + MT6331 codec, card mt6795-mt6331)
+	install -Dm644 ucm-mt6795-mt6331.conf \
+		"$pkgdir"/usr/share/alsa/ucm2/conf.d/mt6795-mt6331/mt6795-mt6331.conf
+	install -Dm644 ucm-mt6795-mt6331-HiFi.conf \
+		"$pkgdir"/usr/share/alsa/ucm2/MediaTek/mt6795-mt6331/HiFi.conf
+
+	# the power key and the screen timeout
+	install -Dm755 hermes-powerkey.sh "$pkgdir"/usr/bin/hermes-powerkey
+	install -Dm644 hermes-powerkey.service -t "$pkgdir"/usr/lib/systemd/system/
+	install -Dm644 hermes-powerkey.default "$pkgdir"/etc/default/hermes-powerkey
+	install -Dm644 hermes-powerkey-logind.conf \
+		"$pkgdir"/usr/lib/systemd/logind.conf.d/50-hermes-powerkey.conf
+	install -Dm755 screen-on.sh "$pkgdir"/usr/lib/xiaomi-hermes/screen-on
+
+	# the MicroDexed-touch session
+	install -Dm755 hermes-mdt.sh "$pkgdir"/usr/bin/hermes-mdt
+	install -Dm755 hermes-mdt-keys.py "$pkgdir"/usr/bin/hermes-mdt-keys
+	install -Dm644 hermes-mdt@.service -t "$pkgdir"/usr/lib/systemd/system/
+	install -Dm755 hermes-mdt-setup.sh "$pkgdir"/usr/lib/xiaomi-hermes/hermes-mdt-setup
+	install -Dm644 hermes-mdt.default "$pkgdir"/etc/default/hermes-mdt
+}

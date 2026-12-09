@@ -1,0 +1,7 @@
+# Xiaomi Redmi Note 2: hermes-powerkey.service's settings (seconds)
+# the screen goes off this long after it was switched on (burn-in protection)
+#TIMEOUT=300
+# the key held this long: reboot
+#REBOOT_PRESS=3
+# held this long: power off
+#POWEROFF_PRESS=8

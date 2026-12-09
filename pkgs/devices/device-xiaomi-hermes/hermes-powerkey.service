@@ -1,0 +1,18 @@
+# device-xiaomi-hermes: the power key switches the screen off and on, the screen goes off after
+# 5 minutes (burn-in protection; TIMEOUT=, REBOOT_PRESS=, POWEROFF_PRESS= in
+# /etc/default/hermes-powerkey); held: reboot (3 s), power off (8 s) (/usr/bin/hermes-powerkey).
+# logind ignores the key (/usr/lib/systemd/logind.conf.d/50-hermes-powerkey.conf).
+[Unit]
+Description=Xiaomi Redmi Note 2: power key and screen timeout
+After=systemd-udevd.service
+
+[Service]
+EnvironmentFile=-/etc/default/hermes-powerkey
+ExecStart=/usr/bin/hermes-powerkey
+# the screen and the touchscreen back on when stopped
+ExecStopPost=/usr/lib/xiaomi-hermes/screen-on
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

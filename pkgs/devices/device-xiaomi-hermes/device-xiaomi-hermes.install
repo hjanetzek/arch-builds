@@ -1,0 +1,11 @@
+# the services as the preset says (hermes-powerkey: the screen timeout is the burn-in protection;
+# systemd-networkd for the USB network); an admin's own systemctl enable/disable wins later
+post_install() {
+	systemctl preset hermes-powerkey.service systemd-networkd.service >/dev/null 2>&1 || true
+	echo ">> xiaomi-hermes: /boot/boot.img is made by mkinitfs/boot-deploy; flash it to the boot"
+	echo "   partition yourself (nothing does it on kernel updates): docs/devices/xiaomi-hermes.md"
+}
+
+post_upgrade() {
+	:
+}

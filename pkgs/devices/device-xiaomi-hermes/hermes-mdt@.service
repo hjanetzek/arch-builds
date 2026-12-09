@@ -1,0 +1,32 @@
+# device-xiaomi-hermes: MicroDexed-touch as the phone's session (/usr/bin/hermes-mdt, on the display
+# with MDT's DRM backend, PipeWire's JACK, the keys relayed by hermes-mdt-keys) as the user %i, not
+# enabled by default: "systemctl enable --now hermes-mdt@user". Needs microdexed-touch (not packaged
+# for Arch yet), pipewire, pipewire-jack, wireplumber, python. Settings: /etc/default/hermes-mdt.
+# From nura-builds' OpenRC service; the user needs the groups audio, video and input.
+[Unit]
+Description=MicroDexed-touch session (DRM, PipeWire/JACK) as %i
+After=hermes-powerkey.service systemd-user-sessions.service
+ConditionPathExists=/usr/bin/microdexed-touch
+
+[Service]
+User=%i
+EnvironmentFile=-/etc/default/hermes-mdt
+RuntimeDirectory=hermes-mdt
+RuntimeDirectoryMode=0700
+Environment=XDG_RUNTIME_DIR=/run/hermes-mdt
+WorkingDirectory=~
+# PipeWire and MDT's audio threads: real-time priority and locked memory
+LimitRTPRIO=95
+LimitMEMLOCK=infinity
+# as root: the CPU governor and the backlight for the session, restored afterwards
+ExecStartPre=+/usr/lib/xiaomi-hermes/hermes-mdt-setup start
+ExecStart=/usr/bin/hermes-mdt
+ExecStopPost=+/usr/lib/xiaomi-hermes/hermes-mdt-setup stop
+# MDT ignores SIGTERM: killed after 5 s, with PipeWire, WirePlumber and the key relay (the cgroup)
+TimeoutStopSec=5
+Restart=on-failure
+RestartSec=5
+StartLimitBurst=5
+
+[Install]
+WantedBy=multi-user.target

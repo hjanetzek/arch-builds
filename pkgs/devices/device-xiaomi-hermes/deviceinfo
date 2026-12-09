@@ -1,0 +1,57 @@
+# Reference: <https://postmarketos.org/deviceinfo>
+# Please use double quotes only. You can source this file in shell scripts.
+# arch-builds (docs/devices/xiaomi-hermes.md): the Xiaomi Redmi Note 2 with the mainline kernel
+# linux-xiaomi-hermes, read by postmarketos-mkinitfs, postmarketos-initramfs and boot-deploy.
+# From nura-builds' device-xiaomi-hermes (overlays/hermes), mainline only. The kernel package's
+# vmlinuz is the boot image's kernel already: boot shim + Image, gzipped, the DTB appended (no
+# append_dtb here).
+
+deviceinfo_format_version="0"
+deviceinfo_name="Xiaomi Redmi Note 2"
+deviceinfo_manufacturer="Xiaomi"
+deviceinfo_codename="xiaomi-hermes"
+deviceinfo_year="2015"
+deviceinfo_arch="aarch64"
+
+# Device related
+deviceinfo_chassis="handset"
+deviceinfo_external_storage="true"
+deviceinfo_screen_width="1080"
+deviceinfo_screen_height="1920"
+
+# Bootloader related: MediaTek LK (2018, unlocked, fastboot: flash/erase/getvar/continue but no
+# "boot", sparse images up to 128 MB per download, RAW/DONT_CARE chunks only). The boot partition
+# holds a plain Android boot image v0 as the stock one: kernel at 0x40080000 (LK boots a 64-bit
+# kernel only there), ramdisk 0x44000000, second 0x40f00000, tags 0x4e000000, page 2048.
+deviceinfo_flash_method="fastboot"
+deviceinfo_generate_bootimg="true"
+deviceinfo_flash_offset_base="0x40000000"
+deviceinfo_flash_offset_kernel="0x00080000"
+deviceinfo_flash_offset_ramdisk="0x04000000"
+deviceinfo_flash_offset_second="0x00f00000"
+deviceinfo_flash_offset_tags="0x0e000000"
+deviceinfo_flash_pagesize="2048"
+deviceinfo_flash_sparse="true"
+deviceinfo_flash_fastboot_partition_kernel="boot"
+# the rootfs image to userdata (26 GB); system (2 GB) stays Android's
+deviceinfo_flash_fastboot_partition_rootfs="userdata"
+# The boot image's command line: LK's 64-bit switch only. The kernel's own command line is built
+# in (CMDLINE_FORCE) and ignores this one. LK puts ~420 characters of its own in front of it and
+# crashes when the total overflows its buffer (before the kernel; TWRP then fails too, LK reads
+# boot's header on every start): pmbootstrap's ~170 characters did, the stock 73 don't. So no
+# kernel-cmdline.d here (anything another package drops there would land in the header), and
+# /etc/fstab names / and /boot by LABEL=, which keeps boot-deploy from adding pmos_root_uuid=
+# and pmos_boot_uuid= (the init finds pmOS_boot/pmOS_root by their labels). boot-deploy still
+# adds pmos_rootfsopts= from fstab: 47 characters in all. The hook
+# /usr/share/boot-deploy/hooks/50-xiaomi-hermes-cmdline warns above 73.
+deviceinfo_kernel_cmdline="bootopt=64S3,32N2,64N2"
+# gzip as nura-builds' working images (the mainline kernel has the other decompressors too)
+deviceinfo_initfs_compression="gzip"
+deviceinfo_create_initfs_extra="true"
+
+# nura-builds' USB networking of its own, so several phones can be on one PC: this phone's gadget
+# has a fixed MAC on the PC's side (a stable interface name enx024e52484501 there) and its own
+# serial number; the addresses are in /etc/unudhcpd.conf (172.16.45.1 the phone, 172.16.45.2 the
+# PC; 172.16.42 pmOS' default, .43 S III Neo, .44 S5 mini, .45 Redmi Note 2)
+deviceinfo_usb_serialnumber="xiaomi-hermes"
+deviceinfo_usb_network_host_addr="02:4e:52:48:45:01"

@@ -1,0 +1,15 @@
+# Xiaomi Redmi Note 2: MicroDexed-touch as the session (hermes-mdt@<user>.service), read by the
+# service (systemd EnvironmentFile: plain VAR=value lines) and its setup script
+# the CPU governor while the session runs (restored when the service stops)
+#MDT_GOVERNOR=performance
+# the backlight while the session runs (0-255; mainline charges slowly: a bright panel and full load
+# drain the battery even on USB)
+#MDT_BRIGHTNESS=64
+# MDT's options (default "--audio --display drm --rotate $MDT_ROTATE"; "--headless --audio": no display)
+#MDT_ARGS=--audio --display drm --rotate 90
+# the panel rotation of MDT's landscape UI (90: as tested; 270, 0, 180)
+#MDT_ROTATE=90
+# the period/quantum in frames (default 128 = 2.7 ms, MDT's audio block; 256 works too)
+#JACK_PERIOD=128
+# MDT's audio threads
+#MDT_THREADS=3

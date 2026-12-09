@@ -1,0 +1,29 @@
+# device-xiaomi-hermes: the USB network after the initramfs (the gadget it set up stays: usb0, NCM),
+# with the initramfs' addresses (/etc/unudhcpd.conf): the phone 172.16.45.1, the PC 172.16.45.2
+# (DHCP from here, as unudhcpd in the initramfs). The PC as the default route and DNS server
+# 1.1.1.1: the mainline kernel has no Wi-Fi, so the PC's NAT (masquerading 172.16.45.0/24) is the
+# way out. systemd-networkd only (the image enables it); NetworkManager leaves usb0 alone
+# (/usr/lib/NetworkManager/conf.d/50-xiaomi-hermes-usb0.conf).
+[Match]
+Name=usb0
+
+[Link]
+RequiredForOnline=no
+
+[Network]
+Address=172.16.45.1/24
+DNS=1.1.1.1
+DHCPServer=yes
+KeepConfiguration=static
+LinkLocalAddressing=no
+IPv6AcceptRA=no
+
+[Route]
+Gateway=172.16.45.2
+Metric=1000
+
+[DHCPServer]
+PoolOffset=2
+PoolSize=1
+EmitDNS=no
+EmitRouter=no
