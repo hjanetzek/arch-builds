@@ -1,24 +1,25 @@
 # A kernel fork branch's new state into its kernel PKGBUILD, built and published (docs/ci.md,
 # docs/devices/xiaomi-hermes.md): started by the fork's CI (github.com/hjanetzek/linux, nura-ci
-# strand, kernel.yml) after it published the branch's series, as it dispatches nura-builds'
-# kernel-fork.yml, or by hand.
+# strand, kernel.yml, job "arch-builds") after it published the branch's series, or by hand.
 #
 #   POST /repos/hjanetzek/arch-builds/dispatches
 #   {"event_type": "kernel-fork", "client_payload": {"branch": "linux-xiaomi-hermes-7.3.6",
-#    "sha": "<40 hex>", "series": "<URL of the .tar.gz>"}}
-#   gh workflow run kernel-fork.yml -f branch=... -f sha=... -f series=...
+#    "sha": "<40 hex>", "series": "<URL of the .tar.gz>", "recipe": "pkgs/devices/linux-xiaomi-hermes",
+#    "nura_branch": "main", "pkgver": "7.3.6"}}
+#   gh workflow run kernel-fork.yml -f branch=... -f sha=... -f series=... [-f recipe=...] [-f pkgver=...]
 #
-# The payload may carry nura-builds' other fields (recipe, nura_branch, workflow, artifact): they
-# are ignored; "arch_recipe" names the recipe directory here (default: the recipe whose
-# _fork_branch is the branch's device, linux-xiaomi-hermes-*: pkgs/devices/linux-xiaomi-hermes).
-# 1. the series (only from the fork's releases; its series.env must name the SHA) into the recipe:
-#    tools/kernel-fork-recipe.sh (pkgver from the branch name, pkgrel 1 for a new release, +1 for a
-#    new commit), committed and pushed to main (tools/ci-push.sh); the recipe at the SHA already:
-#    no commit, the build only if the release lacks the version; at a descendant of it (a late
-#    dispatch): green, nothing built
+# recipe: the PKGBUILD directory (default: the recipe whose _fork_branch is the branch's device);
+# nura_branch: the branch to commit to (only main here); pkgver: default the branch's last part.
+# The run's title is "kernel-fork <branch> <sha>": the fork's job finds the run by it and takes
+# its result.
+# 1. the series (only from the fork's releases; its series.env must say SHA=<sha>) into the
+#    recipe: tools/kernel-fork-recipe.sh (pkgrel 1 for a new pkgver, +1 for a new commit),
+#    committed and pushed to main (tools/ci-push.sh); the recipe at the SHA already: no commit,
+#    built only if the release lacks the version; at a descendant of it (a late dispatch): green,
+#    nothing built
 # 2. build.yml for the recipe (aarch64, publish), found by its title and waited for
-# 3. the release aarch64 checked for the kernel at the new version
-# Red when 1-3 fail: the fork's CI watches this run (it finds it by the title).
+# 3. the release aarch64 checked for the package at the new version
+# Red when 1-3 fail.
 name: kernel-fork
 run-name: kernel-fork ${{ inputs.branch || github.event.client_payload.branch }} ${{ inputs.sha || github.event.client_payload.sha }}
 on:
@@ -29,7 +30,9 @@ on:
       branch: { description: "fork branch (linux-<device>-<version>)", required: true, type: string }
       sha: { description: "its commit (40 hex)", required: true, type: string }
       series: { description: "URL of the series .tar.gz (the fork's release asset)", required: true, type: string }
-      arch_recipe: { description: "recipe directory (default: found by the branch's device)", required: false, type: string }
+      recipe: { description: "recipe directory (default: found by the branch's device)", required: false, type: string }
+      nura_branch: { description: "branch to commit to (main)", required: false, type: string, default: main }
+      pkgver: { description: "pkgver (default: the branch's last part)", required: false, type: string }
 
 # one recipe update at a time, queued (each commit must land)
 concurrency: { group: kernel-fork, cancel-in-progress: false }
@@ -45,7 +48,9 @@ jobs:
       BRANCH: ${{ inputs.branch || github.event.client_payload.branch }}
       SHA: ${{ inputs.sha || github.event.client_payload.sha }}
       SERIES: ${{ inputs.series || github.event.client_payload.series }}
-      RECIPE: ${{ inputs.arch_recipe || github.event.client_payload.arch_recipe }}
+      RECIPE: ${{ inputs.recipe || github.event.client_payload.recipe }}
+      TARGET: ${{ inputs.nura_branch || github.event.client_payload.nura_branch || 'main' }}
+      PKGVER: ${{ inputs.pkgver || github.event.client_payload.pkgver }}
       RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
     steps:
       - uses: actions/checkout@v7
@@ -60,9 +65,14 @@ jobs:
             *) echo "series not from the fork's releases: $SERIES"; exit 1 ;;
           esac
           [[ -z $RECIPE || $RECIPE =~ ^pkgs/[a-z0-9-]+/[a-z0-9-]+$ ]] || { echo "bad recipe '$RECIPE'"; exit 1; }
+          [[ -z $PKGVER || $PKGVER =~ ^[0-9][0-9a-z.]*$ ]] || { echo "bad pkgver '$PKGVER'"; exit 1; }
+          [ "$TARGET" = main ] || { echo "commits go to main here, not '$TARGET'"; exit 1; }
           curl -fsSL --retry 3 -o "$RUNNER_TEMP/series.tar.gz" "$SERIES"
+          tar -xzOf "$RUNNER_TEMP/series.tar.gz" --wildcards '*series.env' | grep -qx "SHA=$SHA" \
+            || { echo "the series isn't $SHA"; exit 1; }
           git config user.name "arch-builds kernel-fork"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          export PKGVER
           TRACK_VIA="kernel-fork.yml ($RUN_URL)" \
             tools/ci-push.sh out.txt tools/kernel-fork-recipe.sh "$BRANCH" "$SHA" "$RUNNER_TEMP/series.tar.gz" $RECIPE
           cat out.txt >> "$GITHUB_OUTPUT"

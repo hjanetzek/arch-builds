@@ -6,7 +6,7 @@
 #
 # RECIPE_DIR default: the recipe whose _fork_branch is this device's (BRANCH without its version:
 # linux-xiaomi-hermes-7.3.7 finds the recipe at linux-xiaomi-hermes-7.3.6). Runs
-# tools/kernel-fork-pkgbuild.py --bump (pkgver from BRANCH, pkgrel 1 for a new release, +1 for a
+# tools/kernel-fork-pkgbuild.py --bump (pkgver from BRANCH or $PKGVER, pkgrel 1 for a new release, +1 for a
 # new commit) and commits "<pkgname> <pkgver>-<pkgrel>: fork <BRANCH> <sha12> (kernel-fork)". The
 # recipe at SHA already, or at a descendant of it: no commit. Prints "recipe=DIR" and "version=V" on stdout.
 set -euo pipefail
@@ -31,7 +31,7 @@ if [[ -n $old && $old != "$sha" && $old != 0000000000000000000000000000000000000
 	fi
 fi
 rc=0
-tools/kernel-fork-pkgbuild.py "$recipe" --branch "$branch" --commit "$sha" ${series:+--series "$series"} --bump >&2 || rc=$?
+tools/kernel-fork-pkgbuild.py "$recipe" --branch "$branch" --commit "$sha" ${series:+--series "$series"} ${PKGVER:+--pkgver "$PKGVER"} --bump >&2 || rc=$?
 read -r name ver < <(bash -c '. "$1/PKGBUILD"; echo "$pkgbase $pkgver-$pkgrel"' - "$recipe")
 echo "recipe=$recipe"
 echo "version=$ver"

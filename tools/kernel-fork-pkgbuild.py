@@ -9,7 +9,7 @@ device kernels live in github.com/hjanetzek/linux, one branch per device and ker
 that series as numbered patch files in the recipe directory.
 
   tools/kernel-fork-pkgbuild.py RECIPE_DIR [--branch BRANCH] [--commit SHA] [--series FILE]
-                                [--bump] [--fork OWNER/REPO]
+                                [--bump] [--pkgver V] [--fork OWNER/REPO]
 
 What it does to RECIPE_DIR/PKGBUILD:
 - the series of BRANCH (default: the PKGBUILD's _fork_branch) at SHA (default: the branch's tip
@@ -18,7 +18,7 @@ What it does to RECIPE_DIR/PKGBUILD:
 - removes the recipe's old NNNN-*.patch files and copies the new ones;
 - source=(): the .patch entries replaced by the new series, where the old ones were (or after the
   first entry, the tarball); other entries stay;
-- _fork_branch=, _fork_commit=; pkgver= from the branch name (the part after the last "-");
+- _fork_branch=, _fork_commit=; pkgver= from --pkgver or the branch name (the part after the last "-");
 - with --bump, pkgrel=: 1 for a new pkgver, +1 for a new commit, unchanged commit: exit 3;
 - sha512sums=(): local files hashed, downloads keep their old sum (matched by file name) or are
   downloaded once and hashed (a new kernel release), SKIP stays SKIP.
@@ -116,6 +116,7 @@ def main():
     ap.add_argument("--series", help="a local series tarball instead of the release asset")
     ap.add_argument("--fork", default=FORK)
     ap.add_argument("--bump", action="store_true")
+    ap.add_argument("--pkgver", help="pkgver (default: from the branch name)")
     a = ap.parse_args()
 
     recipe = os.path.abspath(a.recipe)
@@ -128,9 +129,9 @@ def main():
     if not branch:
         sys.exit("no --branch and no _fork_branch in the PKGBUILD")
     m = re.match(r"^.*-(\d+\.\d+(?:\.\d+)?)$", branch)
-    if not m:
-        sys.exit(f"{branch}: no kernel version at the end of the branch name")
-    pkgver = m.group(1)
+    if not m and not a.pkgver:
+        sys.exit(f"{branch}: no kernel version at the end of the branch name (--pkgver)")
+    pkgver = a.pkgver or m.group(1)
 
     commit = a.commit
     remote = subprocess.run(["git", "ls-remote", f"https://github.com/{a.fork}",
