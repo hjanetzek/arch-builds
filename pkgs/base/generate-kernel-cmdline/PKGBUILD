@@ -1,0 +1,36 @@
+# Maintainer: arch-builds <https://github.com/hjanetzek/arch-builds>
+# postmarketOS' kernel command line generator (/usr/lib/kernel-cmdline.d, /etc/kernel-cmdline.d),
+# which boot-deploy runs when the deviceinfo has no deviceinfo_kernel_cmdline. Research package
+# (docs/mkinitfs-on-arch.md). No check(): the tests need the .ci/lib submodule (pmOS' CI scripts), not
+# in the tag's checkout.
+pkgname=generate-kernel-cmdline
+pkgver=1.0
+pkgrel=1
+pkgdesc="Kernel command line generator using UAPI.6-compliant configuration"
+arch=('x86_64' 'aarch64' 'armv7h')
+url="https://gitlab.postmarketos.org/postmarketOS/generate-kernel-cmdline"
+license=('GPL-3.0-or-later')
+depends=('glibc' 'gcc-libs')
+makedepends=('cargo' 'git' 'go-md2man')
+source=("git+https://gitlab.postmarketos.org/postmarketOS/generate-kernel-cmdline.git#tag=$pkgver")
+sha512sums=('0041b8aa4fc19a2dd7ac24e3c6ca95cc88e93fe7068304172eec653705c88908183925fb3255dae840d2ea42e6fcf617fa99a1d12d2f645008e76591f0b49179')
+
+prepare() {
+	cd generate-kernel-cmdline
+	export RUSTUP_TOOLCHAIN=stable
+	cargo fetch --locked --target "$(rustc -vV | sed -n 's/host: //p')"
+}
+
+build() {
+	cd generate-kernel-cmdline
+	export RUSTUP_TOOLCHAIN=stable CARGO_TARGET_DIR=target
+	cargo build --frozen --release
+	go-md2man -in docs/generate-kernel-cmdline.5.md -out docs/generate-kernel-cmdline.5
+}
+
+package() {
+	cd generate-kernel-cmdline
+	install -Dm755 target/release/generate-kernel-cmdline -t "$pkgdir"/usr/bin/
+	install -Dm644 docs/generate-kernel-cmdline.5 -t "$pkgdir"/usr/share/man/man5/
+	install -d "$pkgdir"/usr/lib/kernel-cmdline.d "$pkgdir"/etc/kernel-cmdline.d
+}
