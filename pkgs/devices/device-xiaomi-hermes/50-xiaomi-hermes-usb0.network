@@ -3,18 +3,20 @@
 # (DHCP from here, as unudhcpd in the initramfs). The PC as the default route and DNS server
 # 1.1.1.1: the mainline kernel has no Wi-Fi, so the PC's NAT (masquerading 172.16.45.0/24) is the
 # way out. systemd-networkd only (the image enables it); NetworkManager leaves usb0 alone
-# (/usr/lib/NetworkManager/conf.d/50-xiaomi-hermes-usb0.conf).
+# (/usr/lib/NetworkManager/conf.d/50-xiaomi-hermes-usb0.conf). networkd drops the initramfs' own
+# address (busybox ifconfig: 172.16.45.1/16) when it takes usb0 over (KeepConfiguration=no, the
+# default), so only the /24 stays. usb0 up counts as "online" (RequiredForOnline=routable;
+# systemd-networkd-wait-online waits at most 10 s, see its drop-in).
 [Match]
 Name=usb0
 
 [Link]
-RequiredForOnline=no
+RequiredForOnline=routable
 
 [Network]
 Address=172.16.45.1/24
 DNS=1.1.1.1
 DHCPServer=yes
-KeepConfiguration=static
 LinkLocalAddressing=no
 IPv6AcceptRA=no
 

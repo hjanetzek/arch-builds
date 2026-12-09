@@ -13,10 +13,12 @@
 #   default route) instead of unudhcpd's OpenRC service; the initramfs reads /etc/unudhcpd.conf
 # - python: android-tools' mkbootimg is a Python script (ALARM's android-tools doesn't depend on it)
 # - the console font: the image sets FONT=ter-132b in /etc/vconsole.conf (a user file)
+# - networking: usb0 counts as online, systemd-networkd-wait-online waits 10 s at most; the
+#   clock never before the package's build time (/usr/lib/clock-epoch)
 # Not ported: the downstream kernel (3.10), hermes-mainline-log (bring-up only).
 pkgname=device-xiaomi-hermes
 pkgver=1
-pkgrel=3
+pkgrel=4
 pkgdesc="Xiaomi Redmi Note 2 (mainline): deviceinfo, boot image, USB network, power key, sound"
 arch=('aarch64')
 url="https://github.com/hjanetzek/arch-builds/blob/main/docs/devices/xiaomi-hermes.md"
@@ -59,10 +61,11 @@ source=(deviceinfo
 	hermes-mdt@.service
 	hermes-mdt-setup.sh
 	hermes-mdt.default
-	LICENSE)
+	LICENSE
+	wait-online.conf)
 sha512sums=('2f66216aa801596ab0dab859de0903b3c705756df225040751dc30a48584dd9794a9e306b8493dbd03f4e5a8cf6b13bf03c23af7c7d45b9af242558a161882cd'
 	'9c7475df4c951c5a47f60e66a15fbf4349c57a2eff72a7413d557e4b0fd354bdc487dec3635d3a3b48bc3385c92010584806b99af92dc75c7ae5483736c9ba8f'
-	'a922eb4fe8f7e00fd502185829ea1c987a953dc80462aa92be415aee410f23cd1436e087adb642da8d5544c519969760ab94b939a1e94f6a3f4abe1809f01caf'
+	'f022e2a2517bd0dc6dc6a69ccc0e43d91823b869aff8d6f4c08e63f99863b864befb3db15cbf63746857aef86de864cac940ed30e2f7dec91087d6646c1bc2d3'
 	'17139da10b41e2285fc0f30ae4e62479038a22f235e4e03ff5053727ce2c9d283b8f6463e482bfabeb01c39fce835c84f3b00cd2eee878264169b6b087dd126f'
 	'15ae253443b01a0bf453e073a99a4f4a97d02226e8be6bf628d6ba897313e0cc08708177bd2b392d0aaf9fcd0773039af1b4a61c06ad88c874620df8f03caec6'
 	'0049642f0f798e69f293ad3281aa7c971f668557ff08c590b7f67a9a72e840312d232ca8c52bef3427c7bd39b4d6d077595042aed342e615a6b6a4b5c132151f'
@@ -79,7 +82,8 @@ sha512sums=('2f66216aa801596ab0dab859de0903b3c705756df225040751dc30a48584dd9794a
 	'bc86ead14137b90f58ac3e1dc351b05d3cfc7d65510d7e20dd609f5510978acaac602e41778ba6f581c037b1d816f19be1d11ebb63a6f44405042756d9033344'
 	'b645ce2063e46737c0d157d5543927459d8ad41885d69a4f21ecfd4bd7d0e1a954118aa958618047088cae25de030180a2a4887f6351286e7520c5abf1c7e100'
 	'23c5e57adb6f0a8ed85daeb147d6c9c713ac35c687dc5b299d8cc80baa21c2bae835d886c202a0d10d6425973e03e9a4fd734b0b1400abf94ce8658aa997b629'
-	'de0bda53f38e0e77a19879165b48487d76b08d502f139700b4b64160b0ac745d82c4afd050381e33c1d006341ade15e5966f05a1f7ec04b015eec83b5ce1e2c5')
+	'de0bda53f38e0e77a19879165b48487d76b08d502f139700b4b64160b0ac745d82c4afd050381e33c1d006341ade15e5966f05a1f7ec04b015eec83b5ce1e2c5'
+	'5c8578ac5dff8d5a4d644f5b46e18f04cc552475da11b9ce9b12f36c5bf30d6de2e1eeed4d337cee41bf2e9dfa9a64d8e36d20f6ab1aacf348f9c13426dcadf6')
 
 package() {
 	install -Dm644 deviceinfo "$pkgdir"/usr/share/deviceinfo/deviceinfo
@@ -91,6 +95,12 @@ package() {
 	install -Dm755 boot-deploy-cmdline-hook.sh \
 		"$pkgdir"/usr/share/boot-deploy/hooks/50-xiaomi-hermes-cmdline
 	install -Dm644 hermes-printk.conf "$pkgdir"/usr/lib/sysctl.d/50-xiaomi-hermes-printk.conf
+	install -Dm644 wait-online.conf \
+		"$pkgdir"/usr/lib/systemd/system/systemd-networkd-wait-online.service.d/50-xiaomi-hermes.conf
+	# the clock: the RTC loses its time when the battery runs flat; systemd sets the clock to at
+	# least this file's mtime (the package's build time) at boot, timesyncd's
+	# /var/lib/systemd/timesync/clock to the last synced/shutdown time
+	install -Dm644 /dev/null "$pkgdir"/usr/lib/clock-epoch
 
 	# ALSA UCM for the sound card (MT6795 AFE + MT6331 codec, card mt6795-mt6331)
 	install -Dm644 ucm-mt6795-mt6331.conf \
