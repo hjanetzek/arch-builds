@@ -48,24 +48,26 @@ Built by `tools/image-rpi.sh raspberrypi-2` (settings: `tools/image-rpi/raspberr
 - **config.txt**: ALARM's, then after its `[all]`:
 
   ```
-  dtoverlay=sdio,bus_width=1,gpios_22_25
-  dtoverlay=sdio-maxfreq,freq=1000000
+  dtoverlay=sdio,bus_width=1,gpios_22_25,poll_once=off
+  dtoverlay=sdio-maxfreq,freq=1000000,pio
   enable_uart=1
   ```
 
   `sdio` is linux-rpi's overlay (`/boot/overlays/README`: selects bcm2835-sdhost for the SD card
   and puts the Arasan controller on GPIO 22-27; `gpios_22_25` = 1-bit on 22-25). `sdio-maxfreq`
-  is the expander session's clock cap for `&mmc` (parameter `freq`, Hz, sets `max-frequency`):
+  is the expander session's clock cap for `&mmc` (parameter `freq`, Hz, sets `max-frequency`;
+  `pio` switches bcm2835-mmc from DMA to PIO: on the Pi 2 with linux-rpi 6.18 its DMA corrupted
+  SDIO data in both directions, verified with a logic analyzer on the Pico):
   `tools/image-rpi/overlays/sdio-maxfreq-overlay.dts`, copied from cynthian's branch `expander`,
-  `expander/bench/pi2/sdio-maxfreq-overlay.dts` at **8dade05dd4b7** (their copy is the
+  `expander/bench/pi2/sdio-maxfreq-overlay.dts` at **fe1df51b** (their copy is the
   reference), compiled in the build with `dtc -@ -I dts -O dtb -o
   /boot/overlays/sdio-maxfreq.dtbo`; the source is also in
   `/usr/local/share/arch-builds/overlays/`. The expander session replaces the `.dtbo` with its
   own build as it changes; keep its line right after the `sdio` line.
 
-  **Card detection:** the `sdio` overlay's `poll_once` is on by default: the host looks for a
-  card once at boot. A Pico that isn't answering CMD5 by then stays unseen until a reboot; power
-  the Pico first, or add `poll_once=off` to the `sdio` line (polls every second).
+  **Card detection:** the `sdio` overlay's `poll_once` is on by default (the host looks for a
+  card once at boot); the bench sets `poll_once=off`, so the host polls every second and a Pico that
+  comes up after the Pi is still found.
 
 ## Wiring (from the expander session)
 
