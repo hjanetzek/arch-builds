@@ -19,10 +19,10 @@
 pkgbase=linux-rpi4-rt
 pkgname=linux-rpi4-rt
 pkgver=6.18.64
-pkgrel=1
+pkgrel=2
 _fork_branch=linux-raspberrypi-rpi4-6.18.64
-_fork_commit=fce52fd67c1f27c6a2dffe816f47f9969f081250
-_fork_series="https://github.com/hjanetzek/linux/releases/download/series/linux-raspberrypi-rpi4-6.18.64/linux-raspberrypi-rpi4-6.18.64-fce52fd67c1f.tar.gz"
+_fork_commit=174dccbd678aef8d4f568e4dc6fcf982aa2af618
+_fork_series="https://github.com/hjanetzek/linux/releases/download/series/linux-raspberrypi-rpi4-6.18.64/linux-raspberrypi-rpi4-6.18.64-174dccbd678a.tar.gz"
 pkgdesc="Raspberry Pi kernel for the Raspberry Pi 4, PREEMPT_RT"
 arch=('aarch64')
 url="https://github.com/hjanetzek/linux/tree/$_fork_branch"
@@ -43,7 +43,7 @@ source=("https://cdn.kernel.org/pub/linux/kernel/v${pkgver%%.*}.x/linux-$pkgver.
 	cmdline.txt
 	linux.preset)
 sha512sums=('e4031153fcd1ecf04f74dfe00ef210eebdf52897f47dd9ce37d39c6a7e69b962bc87026ac5225d62500d3e0f7cd8dabde0f94c2834e4ad3c30d9022732c407e3'
-	'e301fab20b494349da3734ca94a65c59857d25343b9a583606068048d2271df3542627e2ef5327f64b1667469612e41883eefda2d250ef19017fb809e16bd033'
+	'a361c600e49fb9c3af948963f74da55bb6ccf8e1dd3e0c05ca594386c669a0da3cbacc467a3242d3bc9177083dd6606c941b434960cacdcf2320b2bccfe15f96'
 	'd70ffdd129309a37eb1d05b515bc31438be2733cd9d1b6557b9b6942e1a164768f78cee2fc5f70057ca5c4e7a4e830e80ffb7bbb07bedaedef5d2413552c8b91'
 	'319dd9101594a2382ba3cc3fd8a10655f566a13758219805ef34957e1ebf2347c2ab13b11eb465adc2ce8bf8f0d94f9bbb97bbc2d05f36ddac6628fbd2fbc4ce'
 	'46c85d7e280588e84a78615022b3ef0371b451097f3591f2c76be02fd20f391cde20d815a0d4af9649094496bea3640d7a24e3588eaa78b163bcb5dbc776dedf')
