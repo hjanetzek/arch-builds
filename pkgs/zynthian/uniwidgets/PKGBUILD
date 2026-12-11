@@ -1,5 +1,5 @@
 # Maintainer: arch-builds <https://github.com/hjanetzek/arch-builds>
-# As nura-builds aports/zynthian/uniwidgets (0.1.0-r0).
+# As nura-builds aports/zynthian/uniwidgets (0.1.1-r0).
 # uniwidgets: one widget declaration for zynthian's Tk and Qt UIs and a standalone runner, a shim
 # for Tk widgets in Qt. Pure Python and QML: the Python package (with its QML files), uw-check and
 # uniwidgets-run, and the widget declarations of some plugins as LV2 bundles
@@ -7,51 +7,33 @@
 #
 # Built, installed and checked with uniwidgets' Makefile (its README, "Installing / packaging"):
 # python -m build --wheel --no-isolation, python -m installer, the bundles and the licence copied.
-# The submodules widgets/{dmtry3,nicolaz71,eka} (third-party Tk widgets, not installed: only the
-# tests load them) are sources of their own: GitHub's archive doesn't contain them.
+# PySide6 and Qt Quick are optional: the Tk path doesn't need them (zynthian-ui depends on them itself).
 pkgname=uniwidgets
-pkgver=0.1.0
+pkgver=0.1.1
 pkgrel=1
 pkgdesc="One widget declaration for zynthian's Tk and Qt UIs and a standalone runner"
 arch=('any')
 url="https://github.com/hjanetzek/uniwidgets"
 license=('GPL-3.0-or-later')
-depends=('python' 'pyside6' 'qt6-declarative')
+depends=('python')
 makedepends=('python-build' 'python-installer' 'python-setuptools' 'python-wheel')
-checkdepends=('python-pytest' 'tk')  # tk: uw-check's test loads a declaration that imports tkinter
-optdepends=('python-lilv: uw-check reads plugin TTLs through lilv'
+# tk: uw-check's test loads a declaration that imports tkinter; PySide6: the Qt tests (skip without it)
+checkdepends=('python-pytest' 'tk' 'pyside6' 'qt6-declarative')
+optdepends=('pyside6: the Qt parts (the Qt UI of zynthian, uniwidgets-run)'
+            'qt6-declarative: the Qt parts (QML)'
+            'python-lilv: uw-check reads plugin TTLs through lilv'
             'zynthian-jalv: the LV2 host zynthian runs the plugins in')
-_dmtry3=4683952768982d6aecb69cf3865a080d79c89a1a
-_nicolaz71=fa456e01a4f20f20694e03bb4237e37417802a93
-_eka=8fe7f8170a04afdde1fb32ea3fb22fd2e5f51258
-source=("$pkgname-$pkgver.tar.gz::https://github.com/hjanetzek/uniwidgets/archive/v$pkgver.tar.gz"
-        "zynthian-ui-synths-$_dmtry3.tar.gz::https://github.com/dmtry3/zynthian-ui-synths/archive/$_dmtry3.tar.gz"
-        "zynthian-widgets-$_nicolaz71.tar.gz::https://github.com/Nicolaz71/zynthian-widgets/archive/$_nicolaz71.tar.gz"
-        "zynthian-eka-$_eka.tar.gz::https://github.com/dmtry3/zynthian-eka/archive/$_eka.tar.gz")
-sha512sums=('4bcc90cf6182fc0dc84ed8a9010d8c1a676a0fbb5945f026768a50e67c53b91d45101643c7096ed001365415ae3df25021bf23e520caab1ebfd4ee6d6e1f57cf'
-            '1f8df4dfc89cea62c284ca42730931a6296768280b6c5d93887e1b41c955a6d5aa2151bfa0f3737d683f5a0e53501cea982f0f02929a13c4a356a4962b7eadb5'
-            '186d37e43a647bd7664719991bc2d57d9832a28e8f0a16d167ca36dded2a8a80a687fef06b89aa7232d6ba4d8f6d5370dbbd5ab91824496d6524d3c9582581d5'
-            'b056f679f739f0668d1c44696e327ea1c67e96f3fb2e1ec0112089f9bc08ee376ff7a8fcf92bba81aed5beb70cd27d57fccae70863c8fd87bda67209c6f1d0aa')
-
-prepare() {
-	cd "$pkgname-$pkgver/widgets"
-	rmdir dmtry3 nicolaz71 eka
-	mv "$srcdir/zynthian-ui-synths-$_dmtry3" dmtry3
-	mv "$srcdir/zynthian-widgets-$_nicolaz71" nicolaz71
-	mv "$srcdir/zynthian-eka-$_eka" eka
-}
+source=("$pkgname-$pkgver.tar.gz::https://github.com/hjanetzek/uniwidgets/archive/v$pkgver.tar.gz")
+sha512sums=('1b0206e53d89e74d5d3271c739901850b6bd25849121362ae3e5b1745ab239876ee1e89ec47546eb96eb34242e5cf2c617b3038675d0b54d1fc3ce06fd4644a3')
 
 build() {
 	cd "$pkgname-$pkgver"
 	make PYTHON=python
 }
 
-# Two tests need the plugins' installed TTLs (Calf Multi Chorus, YK Chorus in /usr/lib/lv2) and fail
-# instead of skipping without them: left out
 check() {
 	cd "$pkgname-$pkgver"
-	PYTEST_ADDOPTS="--deselect tests/test_widgets_headless.py::test_dmtry3_page_rewrite_selects_the_widgets_page --deselect tests/test_widgets_headless.py::test_encoder_rebinding_through_set_zcontroller" \
-		make PYTHON=python check
+	make PYTHON=python check
 }
 
 package() {
