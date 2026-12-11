@@ -10,7 +10,7 @@
 # PySide6 and Qt Quick are optional: the Tk path doesn't need them (zynthian-ui depends on them itself).
 pkgname=uniwidgets
 pkgver=0.1.1
-pkgrel=1
+pkgrel=2
 pkgdesc="One widget declaration for zynthian's Tk and Qt UIs and a standalone runner"
 arch=('any')
 url="https://github.com/hjanetzek/uniwidgets"
@@ -22,7 +22,8 @@ checkdepends=('python-pytest' 'tk' 'pyside6' 'qt6-declarative')
 optdepends=('pyside6: the Qt parts (the Qt UI of zynthian, uniwidgets-run)'
             'qt6-declarative: the Qt parts (QML)'
             'python-lilv: uw-check reads plugin TTLs through lilv'
-            'zynthian-jalv: the LV2 host zynthian runs the plugins in')
+            'zynthian-jalv: the LV2 host zynthian runs the plugins in'
+            'python-pillow: third-party Tk widgets that use PIL images, on the Qt shim')
 source=("$pkgname-$pkgver.tar.gz::https://github.com/hjanetzek/uniwidgets/archive/v$pkgver.tar.gz")
 sha512sums=('1b0206e53d89e74d5d3271c739901850b6bd25849121362ae3e5b1745ab239876ee1e89ec47546eb96eb34242e5cf2c617b3038675d0b54d1fc3ce06fd4644a3')
 
