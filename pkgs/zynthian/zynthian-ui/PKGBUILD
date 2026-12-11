@@ -23,7 +23,7 @@ pkgname=zynthian-ui
 _commit=cf2572b64c26e8f579b663b488b596c388f4061e
 _pyliblo3_commit=029b83a03b4f24d905f818591903411753901273
 pkgver=2610_git20261205215128
-pkgrel=1
+pkgrel=2
 pkgdesc="zynthian synthesizer platform: user interface and engine manager"
 arch=('x86_64' 'aarch64' 'armv7h')
 url="https://github.com/hjanetzek/zynthian-ui"
@@ -37,7 +37,7 @@ depends=('glibc' 'libgcc' 'libstdc++'
          'python-yaml'
          'alsa-lib' 'jack' 'liblo' 'libsamplerate' 'libsndfile' 'rubberband' 'sox' 'vlc'
          'sooperlooper' 'zynthian-data' 'zynthian-help' 'zynthian-sys-config' 'zyncoder'
-         'zynthian-jalv')
+         'zynthian-jalv' 'uniwidgets')
 makedepends=('cmake' 'cython' 'nlohmann-json' 'python-pip' 'python-setuptools' 'python-wheel')
 # the engines zynthian runs as programs, where Arch has them (nura-builds' kiosk package depends on
 # its own builds; arch-builds' session package will decide, phase 2)
