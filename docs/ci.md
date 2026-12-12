@@ -171,9 +171,10 @@ Testing and release builds of the same commit have the same version.
 ## MicroDexed-touch (mdt-release.yml, mdt-testing.yml)
 
 `pkgs/engines/microdexed-touch` comes from github.com/hjanetzek/mdt: mdt main plus its submodules
-(teensy-audio, arduino_midi_library, circle-stdlib's libs/circle) as GitHub archives at the
-commits mdt records (docs/engines.md). `tools/mdt-recipe.sh SHA` moves it to a commit: the
-submodule commits (GitHub's API), the checksums, the version.
+teensy-audio and arduino_midi_library as GitHub archives at the commits mdt records
+(docs/engines.md; circle-stdlib isn't fetched: since 848ac000 the Linux build doesn't use Circle).
+`tools/mdt-recipe.sh SHA` moves it to a commit: the submodule commits (GitHub's API), the
+checksums, and the rest from mdt's PKGBUILD (below).
 
 - **Release** (`mdt-release <SHA>`, from mdt's CI on pushes to main): built only when mdt's
   packaging has a newer pkgver/pkgrel than the recipe (vercmp), as nura-builds' mdt-release;
@@ -188,17 +189,14 @@ submodule commits (GitHub's API), the checksums, the version.
   [mdt-testing]
   Server = https://github.com/hjanetzek/arch-builds/releases/download/mdt-testing-$arch
   ```
-- **Where build()/package() come from.** mdt has no Arch PKGBUILD yet: the recipe is adapted by
-  hand from mdt's `port/packaging/alpine/APKBUILD`, and only the version is read from it.
-  `_mdt_alpine` in the recipe is the sha256 of what the recipe was adapted from (that APKBUILD's
-  depends, makedepends, build() and package(), as bash prints them); when a dispatched commit
-  changes them, mdt-recipe.sh fails and the run is red until someone adapts the recipe and runs
-  `tools/mdt-recipe.sh --adapted SHA`. Once mdt has `port/packaging/arch/PKGBUILD` (ours as the
-  base: build()/package() working in `$srcdir/mdt`, the tree with the submodules; its own
-  `source=` can be a placeholder), mdt-recipe.sh generates the recipe from it as
-  anton-ctrl-recipe.sh does: its pkgver/pkgrel, pkgdesc, url, arch, license, depends,
-  makedepends, optdepends, options, install file, build(), package(); ours: sources, checksums,
-  prepare(). mdt's CI then owns the build; nothing changes here.
+- **Where the recipe comes from.** mdt's `port/packaging/arch/PKGBUILD` at the commit (made from
+  ours; mdt 279400289e2f on): mdt-recipe.sh generates the recipe from it as anton-ctrl-recipe.sh
+  does: its pkgver/pkgrel, pkgdesc, url, arch, license, depends, makedepends, optdepends,
+  options, install file, prepare(), build(), package(); ours: `_mdt`/`_teensy`/`_amidi`,
+  `source=` (the three archives), checksums. mdt's prepare() may use only those three (it fails
+  otherwise: a commit before 848ac000, whose prepare() wants Circle, or a new submodule); commits
+  without that file (before 279400289e2f) are refused. Until r121 the recipe was adapted by hand
+  from mdt's Alpine APKBUILD (`_mdt_alpine`, `--adapted`: gone).
 - **mdt's side**: the token `ARCH_DISPATCH_TOKEN` (arch-builds: Contents read/write, Actions
   read; set), dispatches after its tests pass (`mdt-release` on main, `mdt-testing` on testing-*
   with the full SHA), watching the run by its title; a bumped pkgver/pkgrel in its packaging when

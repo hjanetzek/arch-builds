@@ -10,10 +10,10 @@
 #   gh workflow run mdt-release.yml -f ref=<full SHA>
 #
 # 1. pkgs/engines/microdexed-touch/PKGBUILD at the commit (tools/mdt-recipe.sh --if-newer: the
-#    submodule commits, the checksums, the version from mdt's port/packaging/arch/PKGBUILD, or
-#    until that exists port/packaging/alpine/APKBUILD), committed and pushed to main
-#    (tools/ci-push.sh); not newer than the recipe: green, nothing built. Red when mdt's Alpine
-#    build()/package()/depends changed (the recipe needs adapting by hand: mdt-recipe.sh --adapted)
+#    submodule commits, the checksums, the rest from mdt's port/packaging/arch/PKGBUILD),
+#    committed and pushed to main (tools/ci-push.sh); not newer than the recipe: green, nothing
+#    built. Red when mdt's PKGBUILD can't be used (missing, or its prepare() wants sources the
+#    tool doesn't provide)
 # 2. build.yml for microdexed-touch on both architectures with publish, found by its title
 #    ("build: ... (mdt-release <SHA>)") and waited for
 # 3. both releases checked for the new microdexed-touch (a green build isn't a published package)

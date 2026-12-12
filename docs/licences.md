@@ -213,7 +213,7 @@ python-pyalsaaudio, zynthian-jalv (files installed); everything under the GPL/LG
 licences). Not changed: hello-arch-builds and hello-arch-builds-dep (0BSD without a file: test
 packages, in no set and not published).
 
-### microdexed-touch: GPL-3.0-or-later, Apache-2.0, MIT, LicenseRef-FatFs
+### microdexed-touch: GPL-3.0-or-later, Apache-2.0, MIT (LicenseRef-FatFs until r121)
 
 - mdt's README: "MicroDexed-touch (GPL-3.0), Circle (GPL-3.0), the Teensy Audio library (MIT),
   Synth_Dexed and others"; MicroDexed-touch/readme.md: GPL v3, msfa stays Apache 2.0
@@ -223,3 +223,6 @@ packages, in no set and not published).
   `Audio.h`; no LICENSE file), arduino_midi_library (MIT, `LICENSE`), Circle's `addon/fatfs`
   (ChaN's FatFs licence, 1-clause BSD in effect, but its own wording: `LicenseRef-FatFs`).
 - r121: installs MIT-teensy-audio (the header), MIT-arduino_midi_library, LicenseRef-FatFs.
+- From mdt 848ac000 (r122) the Linux build doesn't use Circle (its SD card is a directory, not a
+  FAT image: no FatFs compiled in): LicenseRef-FatFs and its file are gone, the licence is
+  GPL-3.0-or-later, Apache-2.0, MIT (mdt's port/packaging/arch/PKGBUILD).
