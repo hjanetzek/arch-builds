@@ -9,7 +9,8 @@ a GPU driver: hermes), audio through JACK (its client `microdexed-touch`, `out_l
 connected to the playback ports) or SDL2, MIDI and HID controllers through the ALSA sequencer and
 hidraw, a UDP control port on 127.0.0.1:5000. Until r121 copied from nura-builds' `aports/engines/microdexed-touch` (which
 follows mdt's `port/packaging/alpine/APKBUILD`); from r122 generated from mdt's own
-`port/packaging/arch/PKGBUILD` (made from ours) by `tools/mdt-recipe.sh` (ci.md "MicroDexed-touch").
+`port/packaging/arch/PKGBUILD` (made from ours) by `tools/mdt-recipe.sh` (ci.md
+"MicroDexed-touch").
 
 **Sources:** mdt main at `_mdt` and its submodules as GitHub archives at the commits mdt records:
 teensy-audio (hjanetzek), arduino_midi_library (FortySevenEffects); `prepare()` (mdt's) puts them
