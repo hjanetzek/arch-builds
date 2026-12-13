@@ -43,5 +43,20 @@
 		"QUALITY": 0,
 		"COMPLEX": 0,
 		"EDIT": 0
+	},
+	"JV/FM1Player": {
+		"ID": "dbe6fa8d57",
+		"NAME": "FM1Player",
+		"TITLE": "FM1Player",
+		"TYPE": "MIDI Synth",
+		"CAT": "Synth",
+		"ENABLED": true,
+		"INDEX": 9999,
+		"URL": "urn:fm1player:lv2",
+		"UI": null,
+		"DESCR": "Plays FM-1 firmware cores (ChoralRoot, CoralFlower, Felucca, FMini, GR!MM, Echofield, Mutable Dreams, Vector37, ZEN-1) with the FM-1's screen and panel.",
+		"QUALITY": 0,
+		"COMPLEX": 0,
+		"EDIT": 0
 	}
 }
