@@ -20,10 +20,10 @@
 pkgname=zynthian-ui-tomita
 # >>> zynthian-upstream-sync (tools/zynthian-upstream-sync.sh writes this block: don't edit)
 # the series of nura-builds aports/zynthian-upstream/zynthian-ui-tomita, nura-builds commit (branch main):
-_nura_commit=c7a56d26b6802a834b0877f4789f1c5341367e5a
+_nura_commit=a753f319a0f6398dcee67d8834c3943206ea0204
 _commit=606ecf3b6c8ac598b77e57fbd6cc54ff297ca8f5
 pkgver=0_git20261213
-pkgrel=1
+pkgrel=2
 _tarball_sha512sum=23901b11cad6d207b622cf75f374027c612f11cb44373facd78da81942cdfe8730460df2edc0f8a0708a0c951ac3221e945e677677fcf76e7af0f5b74122878b
 _patches=(
 	0001-Make-all-directories-configurable-through-environmen.patch
@@ -57,6 +57,7 @@ _patches=(
 	0029-zynlibs-printf-formats-for-32-bit-size_t-uint64_t-th.patch
 	0030-desktop-zynthian-widget-bundles-on-LV2_PATH-lv2-widg.patch
 	0031-audio2midi-engine-native-library-and-help-page-throu.patch
+	0032-Content-packs-beside-a-read-only-zynthian-data-ZYNTH.patch
 	)
 _patch_sha512sums=(
 	'4156c93953703e534be555322cc11924574ddaaf90fa90a667176e4424309a6475078b7492c7e909be19b27cfea52c3b07622b1e75a6edb4b447d2f3f912de06'
@@ -90,6 +91,7 @@ _patch_sha512sums=(
 	'ca5521c7661824566e1d10d53c50ee7535d5f50adab93d67b151226a8ec13997e5dc776971da61ac732fa4b7666b55434d008cc60d65df84eb30d581c394d86d'
 	'f000da6f15063e4840d665de9d21bb0974d18296d2a02a1f55029f3a4d9be8814d5477cc3db7dcdd78b9bb2b8e229859a22f51322ca1b96f6734b98c7fe22dd9'
 	'9aa2b7978003a2e19d88affd38df69a624c42ff26c996154b50420c2872a3f292cf30edd60f21c73635432f60244eb09e1c2c82bac033d36477a901dd4606715'
+	'27410c75dfa6f61f09c2bb6fbac267d3cdb71a40e549f4a3d21c00d2b6f6463229bb36cf97aed119941895de18ee3dd32644510cb1d2401415b159e1b17dc81c'
 	)
 # <<< zynthian-upstream-sync
 _pyliblo3_commit=029b83a03b4f24d905f818591903411753901273

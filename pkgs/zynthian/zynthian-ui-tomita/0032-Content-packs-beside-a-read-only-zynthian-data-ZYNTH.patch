@@ -1,0 +1,200 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Hannes Janetzek <hannes.janetzek@gmail.com>
+Date: Sun, 8 Nov 2026 16:21:08 +0100
+Subject: [PATCH] Content packs beside a read-only zynthian-data:
+ ZYNTHIAN_PACKS_DATA_DIR
+
+zynthian-packages' scripts install into zynthian-data; where that is read-only (Nura's
+/usr/share/zynthian) they go to a writable directory with its layout (desktop env:
+/var/lib/zynthian/zynthian-data when zynthian-data isn't writable). It is system data: the
+System banks of sfizz, fluidsynth, linuxsampler and the audio player list both
+(zynthian_paths.system_data_paths), LV2_PATH has its presets/lv2, and snapshot paths
+under /zynthian/zynthian-data fall back to it when the file isn't in zynthian-data. On
+ZynthianOS it is zynthian-data itself: nothing changes.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+(cherry picked from commit 3ef07fd2de2eb9e3dafc6101e1fcbb356a4c5c1a; desktop/zynthian_desktop_env.sh
+by hand: the LV2_PATH lines differ)
+---
+ desktop/zynthian_desktop_env.sh         | 17 +++++++++++++++--
+ zynconf/zynthian_paths.py               | 25 ++++++++++++++++++++++++-
+ zyngine/zynthian_engine_audioplayer.py  |  5 ++---
+ zyngine/zynthian_engine_fluidsynth.py   |  4 ++--
+ zyngine/zynthian_engine_linuxsampler.py |  5 ++---
+ zyngine/zynthian_engine_sfizz.py        |  4 ++--
+ 6 files changed, 47 insertions(+), 13 deletions(-)
+
+diff --git a/desktop/zynthian_desktop_env.sh b/desktop/zynthian_desktop_env.sh
+index a9e746f7..af54f30a 100755
+--- a/desktop/zynthian_desktop_env.sh
++++ b/desktop/zynthian_desktop_env.sh
+@@ -58,11 +58,24 @@ _zd_lv2_system="/usr/lib/lv2:/usr/local/lib/lv2"
+ if [ -d "/usr/lib/$(uname -m)-linux-gnu/lv2" ]; then
+ 	_zd_lv2_system="$_zd_lv2_system:/usr/lib/$(uname -m)-linux-gnu/lv2"
+ fi
++# Content packs (zynthian-packages): system data with zynthian-data's layout, installed by webconf.
++# In zynthian-data where it is writable (a checkout); beside a read-only one (distribution packages:
++# the directory zynthian-packages creates, group audio)
++if [ -z "$ZYNTHIAN_PACKS_DATA_DIR" ]; then
++	if [ ! -w "$ZYNTHIAN_DATA_DIR" ] && [ -d /var/lib/zynthian/zynthian-data ]; then
++		ZYNTHIAN_PACKS_DATA_DIR=/var/lib/zynthian/zynthian-data
++	else
++		ZYNTHIAN_PACKS_DATA_DIR="$ZYNTHIAN_DATA_DIR"
++	fi
++fi
++export ZYNTHIAN_PACKS_DATA_DIR
++_zd_lv2_packs=""
++[ "$ZYNTHIAN_PACKS_DATA_DIR" != "$ZYNTHIAN_DATA_DIR" ] && _zd_lv2_packs=":$ZYNTHIAN_PACKS_DATA_DIR/presets/lv2"
+ # In ZynthianOS's order: the user's plugins, preset bundles (lv2-presets), zynthian widget bundles
+ # (lv2-widgets: user and external widgets as zyngui:widget extension bundles, upstream a1527c99);
+ # zynthian-ui's own bundles (the zyngui:widget ontology and the extension bundles adding the
+ # built-in widgets to plugins); the presets
+-export LV2_PATH="${LV2_PATH:-$_zd_lv2_system:$ZYNTHIAN_LV2_DIR:$ZYNTHIAN_PLUGINS_DIR/lv2-presets:$ZYNTHIAN_PLUGINS_DIR/lv2-widgets:$ZYNTHIAN_UI_DIR/lv2:$ZYNTHIAN_DATA_DIR/presets/lv2:$ZYNTHIAN_MY_DATA_DIR/presets/lv2}"
++export LV2_PATH="${LV2_PATH:-$_zd_lv2_system:$ZYNTHIAN_LV2_DIR:$ZYNTHIAN_PLUGINS_DIR/lv2-presets:$ZYNTHIAN_PLUGINS_DIR/lv2-widgets:$ZYNTHIAN_UI_DIR/lv2:$ZYNTHIAN_DATA_DIR/presets/lv2$_zd_lv2_packs:$ZYNTHIAN_MY_DATA_DIR/presets/lv2}"
+ # The widget directories and zynthian-ui's bundles also when LV2_PATH was set before (the
+ # session's environment)
+ for _zd_lv2 in "$ZYNTHIAN_PLUGINS_DIR/lv2-presets" "$ZYNTHIAN_PLUGINS_DIR/lv2-widgets" "$ZYNTHIAN_UI_DIR/lv2"; do
+@@ -72,4 +85,4 @@ for _zd_lv2 in "$ZYNTHIAN_PLUGINS_DIR/lv2-presets" "$ZYNTHIAN_PLUGINS_DIR/lv2-wi
+ 	esac
+ done
+ 
+-unset _zd_ui_dir _zd_config_home _zd_data_home _zd_lv2_system _zd_lv2
++unset _zd_ui_dir _zd_config_home _zd_data_home _zd_lv2_system _zd_lv2 _zd_lv2_packs
+diff --git a/zynconf/zynthian_paths.py b/zynconf/zynthian_paths.py
+index dac7058a..7167a869 100644
+--- a/zynconf/zynthian_paths.py
++++ b/zynconf/zynthian_paths.py
+@@ -43,6 +43,10 @@ sys_dir = _env("ZYNTHIAN_SYS_DIR", f"{zynthian_dir}/zynthian-sys")
+ config_dir = _env("ZYNTHIAN_CONFIG_DIR", f"{zynthian_dir}/config")
+ data_dir = _env("ZYNTHIAN_DATA_DIR", f"{zynthian_dir}/zynthian-data")
+ my_data_dir = _env("ZYNTHIAN_MY_DATA_DIR", f"{zynthian_dir}/zynthian-my-data")
++# Content packs (soundfonts, samples, IRs from zynthian-packages): system data with zynthian-data's
++# layout. On ZynthianOS zynthian-data itself; where zynthian-data is read-only (distribution
++# packages, e.g. /usr/share/zynthian) a writable directory beside it.
++packs_data_dir = _env("ZYNTHIAN_PACKS_DATA_DIR", data_dir)
+ ex_data_dir = _env("ZYNTHIAN_EX_DATA_DIR", "/media/root")
+ sw_dir = _env("ZYNTHIAN_SW_DIR", f"{zynthian_dir}/zynthian-sw")
+ plugins_dir = _env("ZYNTHIAN_PLUGINS_DIR", f"{zynthian_dir}/zynthian-plugins")
+@@ -58,6 +62,14 @@ lv2_dir = _env("ZYNTHIAN_LV2_DIR", f"{plugins_dir}/lv2")
+ lib_dir = os.environ.get("ZYNTHIAN_LIB_DIR", "")
+ 
+ 
++def system_data_paths(subdir):
++    """subdir of the system data: zynthian-data's, then the content packs' when they are elsewhere"""
++    paths = [f"{data_dir}/{subdir}"]
++    if os.path.realpath(packs_data_dir) != os.path.realpath(data_dir):
++        paths.append(f"{packs_data_dir}/{subdir}")
++    return paths
++
++
+ def native_lib(fname, build_dir):
+     """Path of native library fname: from ZYNTHIAN_LIB_DIR if it's there, else from build_dir"""
+     if lib_dir:
+@@ -80,11 +92,22 @@ def remap_os_paths(obj):
+     if not mapping:
+         return obj
+ 
++    packs = packs_data_dir.rstrip("/") + "/"
++    if os.path.realpath(packs) == os.path.realpath(data_dir):
++        packs = None
++
+     def remap(value):
+         if isinstance(value, str):
+             for a, b in mapping:
+                 if value.startswith(a):
+-                    return b + value[len(a):]
++                    path = b + value[len(a):]
++                    # zynthian-data paths of content packs (factory snapshots' soundfonts): there
++                    # when the packs are installed beside a read-only zynthian-data
++                    if packs and a == "/zynthian/zynthian-data/" and not os.path.exists(path):
++                        alt = packs + value[len(a):]
++                        if os.path.exists(alt):
++                            return alt
++                    return path
+             return value
+         if isinstance(value, dict):
+             return {remap(k): remap(v) for k, v in value.items()}
+diff --git a/zyngine/zynthian_engine_audioplayer.py b/zyngine/zynthian_engine_audioplayer.py
+index 9a2f2b59..53d4b60c 100644
+--- a/zyngine/zynthian_engine_audioplayer.py
++++ b/zyngine/zynthian_engine_audioplayer.py
+@@ -56,9 +56,8 @@ class zynthian_engine_audioplayer(zynthian_engine):
+     root_bank_dirs = [
+         ('User Audio', zynthian_engine.my_data_dir + "/files/Audio"),
+         ('User Samples', zynthian_engine.my_data_dir + "/files/Samples"),
+-        ('System Audio', zynthian_engine.data_dir + "/files/Audio"),
+-        ('System Samples', zynthian_engine.data_dir + "/files/Samples")
+-    ]
++    ] + [('System Audio', d) for d in zynthian_paths.system_data_paths("files/Audio")] \
++      + [('System Samples', d) for d in zynthian_paths.system_data_paths("files/Samples")]
+ 
+     # ---------------------------------------------------------------------------
+     # Initialization
+diff --git a/zyngine/zynthian_engine_fluidsynth.py b/zyngine/zynthian_engine_fluidsynth.py
+index f8e091d4..b1bdbdb2 100644
+--- a/zyngine/zynthian_engine_fluidsynth.py
++++ b/zyngine/zynthian_engine_fluidsynth.py
+@@ -31,6 +31,7 @@ from subprocess import check_output
+ 
+ import zynconf
+ import zynautoconnect
++from zynconf import zynthian_paths
+ from zyncoder.zyncore import lib_zyncore
+ from zyngine.zynthian_engine import zynthian_engine
+ from zyngine.zynthian_controller import zynthian_controller
+@@ -83,8 +84,7 @@ class zynthian_engine_fluidsynth(zynthian_engine):
+     preset_fexts = ["sf2", "sf3"]
+     root_bank_dirs = [
+         ('User', zynthian_engine.my_data_dir + "/soundfonts/sf2"),
+-        ('System', zynthian_engine.data_dir + "/soundfonts/sf2")
+-    ]
++    ] + [('System', d) for d in zynthian_paths.system_data_paths("soundfonts/sf2")]
+ 
+     # ---------------------------------------------------------------------------
+     # Initialization
+diff --git a/zyngine/zynthian_engine_linuxsampler.py b/zyngine/zynthian_engine_linuxsampler.py
+index ec4ae06e..7232f955 100644
+--- a/zyngine/zynthian_engine_linuxsampler.py
++++ b/zyngine/zynthian_engine_linuxsampler.py
+@@ -32,7 +32,7 @@ from os.path import isfile
+ from Levenshtein import distance
+ from subprocess import check_output
+ 
+-from zynconf import ServerPort
++from zynconf import ServerPort, zynthian_paths
+ from zyncoder.zyncore import lib_zyncore
+ from zyngine.zynthian_engine_sfz import zynthian_engine_sfz
+ 
+@@ -67,9 +67,8 @@ class zynthian_engine_linuxsampler(zynthian_engine_sfz):
+     root_bank_dirs = [
+         ('User GIG', zynthian_engine_sfz.my_data_dir + "/soundfonts/gig"),
+         #('User SFZ', zynthian_engine_sfz.my_data_dir + "/soundfonts/sfz"),
+-        ('System GIG', zynthian_engine_sfz.data_dir + "/soundfonts/gig"),
+         #('System SFZ', zynthian_engine_sfz.data_dir + "/soundfonts/sfz")
+-    ]
++    ] + [('System GIG', d) for d in zynthian_paths.system_data_paths("soundfonts/gig")]
+ 
+     # ---------------------------------------------------------------------------
+     # Initialization
+diff --git a/zyngine/zynthian_engine_sfizz.py b/zyngine/zynthian_engine_sfizz.py
+index d395d047..2d2db026 100644
+--- a/zyngine/zynthian_engine_sfizz.py
++++ b/zyngine/zynthian_engine_sfizz.py
+@@ -31,6 +31,7 @@ from subprocess import check_output
+ import yaml
+ from pathlib import Path
+ 
++from zynconf import zynthian_paths
+ from zyngine.zynthian_engine_sfz import zynthian_engine_sfz
+ 
+ # ------------------------------------------------------------------------------
+@@ -47,8 +48,7 @@ class zynthian_engine_sfizz(zynthian_engine_sfz):
+     preset_fexts = ["sfz", "dspreset"]
+     root_bank_dirs = [
+         ('User', zynthian_engine_sfz.my_data_dir + "/soundfonts/sfz"),
+-        ('System', zynthian_engine_sfz.data_dir + "/soundfonts/sfz")
+-    ]
++    ] + [('System', d) for d in zynthian_paths.system_data_paths("soundfonts/sfz")]
+ 
+     # ---------------------------------------------------------------------------
+     # Initialization
