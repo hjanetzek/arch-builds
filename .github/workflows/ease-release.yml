@@ -1,0 +1,280 @@
+# A zynthian-ease release (or its dry run), cut in hjanetzek/zynthian-ease (releases/release.yml,
+# its release.yml workflow) and built here from exactly the commits it resolved; docs/ci.md
+# "zynthian-ease releases", nura-builds' docs/release-manifest.md.
+#
+# 1. the request: zynthian-ease's repository_dispatch `ease-release` (client_payload below), or by
+#    hand with the same JSON (report_to empty: no report)
+# 2. the tracked recipes (tools/track-branches.sh's BRANCHES: zynthian-ui, zyncoder,
+#    zynthian-webconf, zynthian-packages, zynthian-jalv) moved to the requested commits
+#    (track-branches.sh --ref), one commit each: pushed to main (tools/ci-push.sh), or in a dry run
+#    to the temporary branch ease-dry-run/<key> (deleted at the end)
+# 3. every component checked against the recipes (release-manifest.py pins): each one's recipe
+#    must now pin exactly the requested commit. The other components (uniwidgets, fm1player-lv2,
+#    the mdt-lv2 plugins, anton-ctrl) aren't moved: a recipe at another commit fails the run
+#    (move it by a commit first). A tracked recipe that is past the requested commit can't go
+#    back either (versions only go up).
+# 4. build.yml for the components whose recipe version isn't published yet (both architectures;
+#    publish unless dry run; a dry run builds on its branch), then the published check and the
+#    factory snapshot test (real runs that built something)
+# 5. the build manifest (release-manifest.py generate): recipes at the commit of step 2, the
+#    packages of the published databases (a dry run's moved components: the published, older
+#    versions, with a note), no images; <key>.json in the release ease-manifests
+# 6. the report to zynthian-ease (repository_dispatch `ease-built`, secret EASE_REPORT_TOKEN), also
+#    when the run failed or was cancelled. Nothing is tagged here: zynthian-ease does it.
+#
+#   client_payload: {"release": "ease-2026-12-14", "key": "ease-2026-12-14" (dry runs:
+#     "ease-2026-12-14.dry-<zynthian-ease run id>"), "dry_run": false, "spec": "<zynthian-ease commit>",
+#     "report_to": "hjanetzek/zynthian-ease",
+#     "components": {"zynthian-ui": {"repo": "hjanetzek/zynthian-ui", "ref": "main", "commit": "<sha>"}, ...},
+#     "builder": {"name": "arch", "arches": ["x86_64", "aarch64"], "images": {}}}
+#   gh workflow run ease-release.yml -f payload="$(cat payload.json)"
+name: ease-release
+run-name: "ease-release ${{ github.event.client_payload.key || 'by hand' }}${{ github.event.client_payload.dry_run && ' (dry run)' || '' }}"
+
+on:
+  repository_dispatch:
+    types: [ease-release]
+  workflow_dispatch:
+    inputs:
+      payload: { description: "the request as JSON (zynthian-ease's client_payload; report_to empty: no report)", required: true }
+
+# one release at a time, queued, never cancelled by another
+concurrency: { group: ease-release, cancel-in-progress: false }
+permissions: { contents: read }
+
+jobs:
+  release:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 350
+    # contents: write: the recipe commits (main or the dry run's branch), the manifest's release;
+    # actions: write: build.yml and test-snapshots.yml
+    permissions: { contents: write, actions: write }
+    env:
+      GH_TOKEN: ${{ github.token }}
+      RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+    steps:
+      - uses: actions/checkout@v7
+        with: { ref: main, fetch-depth: 0 }
+
+      - name: Request
+        id: req
+        env:
+          EVENT_PAYLOAD: ${{ toJSON(github.event.client_payload) }}
+          INPUT_PAYLOAD: ${{ inputs.payload }}
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ]; then
+            printf '%s' "$INPUT_PAYLOAD" > request.json
+          else
+            printf '%s' "$EVENT_PAYLOAD" > request.json
+          fi
+          jq -e '
+            def name: type == "string" and test("^ease-[0-9]{4}-[0-9]{2}-[0-9]{2}(-[0-9]+)?$");
+            (.release | name) and
+            (.key | type == "string" and test("^ease-[0-9]{4}-[0-9]{2}-[0-9]{2}(-[0-9]+)?([.]dry-[0-9]+)?$")) and
+            (.dry_run | type == "boolean") and (.dry_run or .key == .release) and
+            ((.report_to // "") | test("^([A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+)?$")) and
+            ((.spec // "") | test("^([0-9a-f]{40})?$")) and
+            (.components | type == "object" and length > 0) and
+            (.components | to_entries | all(
+              (.key | test("^[a-z0-9][a-z0-9._+-]*$")) and
+              (.value.commit | type == "string" and test("^[0-9a-f]{40}$")) and
+              (.value.repo | type == "string" and test("^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$")))) and
+            ((.builder.name // "arch") | test("^[a-z0-9-]+$")) and
+            ((.builder.arches // ["x86_64"]) | length > 0 and all(IN("x86_64", "aarch64")))
+          ' request.json >/dev/null || { echo "::error::the request isn't valid"; jq . request.json || cat request.json; exit 1; }
+          jq -e '(.builder.images // {}) | length == 0' request.json >/dev/null ||
+            echo "::warning::images were asked for: arch-builds builds no images in releases (ignored)"
+          jq '.components' request.json > components.json
+          arches=$(jq -r '.builder.arches // ["x86_64", "aarch64"] | join(" ")' request.json)
+          arch=both
+          [ "$(wc -w <<<"$arches")" = 2 ] || arch=$arches
+          {
+            echo "key=$(jq -r .key request.json)"
+            echo "release=$(jq -r .release request.json)"
+            echo "dry=$(jq -r .dry_run request.json)"
+            echo "report_to=$(jq -r '.report_to // ""' request.json)"
+            echo "builder=$(jq -r '.builder.name // "arch"' request.json)"
+            echo "spec=$(jq -r '.spec // ""' request.json)"
+            echo "arches=$arches"
+            echo "arch=$arch"
+          } | tee -a "$GITHUB_OUTPUT"
+          {
+            echo "### $(jq -r .key request.json)$(jq -r 'if .dry_run then " (dry run: nothing is published)" else "" end' request.json)"
+            jq -r '.components | to_entries[] | "- \(.key): \(.value.repo) \(.value.ref // "") \(.value.commit[0:12])"' request.json
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      # The tracked recipes to the requested commits: moves.txt "name commit" for the components
+      # in track-branches.sh's BRANCHES (same repository); main (real) or ease-dry-run/<key>
+      - name: Recipes at the commits
+        id: recipes
+        env:
+          KEY: ${{ steps.req.outputs.key }}
+          DRY: ${{ steps.req.outputs.dry }}
+          TRACK_VIA: "ease-release.yml (${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }})"
+        run: |
+          git config user.name "arch-builds ease-release"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          : > moves.txt
+          while read -r dir repo _; do
+            [ -n "$dir" ] || continue
+            jq -r --arg n "${dir##*/}" --arg r "$repo" '.[$n] | select(. != null and .repo == $r) | "\($n) \(.commit)"' components.json >> moves.txt
+          done < <(sed -n '/^BRANCHES="/,/^"/p' tools/track-branches.sh | sed '1d;$d')
+          echo "tracked recipes: $(awk '{print $1}' moves.txt | xargs)"
+          # shellcheck disable=SC2016 # expanded by the inner bash
+          move='while read -r n c; do tools/track-branches.sh --commit --only "$n" --ref "$c" || exit 1; done < moves.txt'
+          if [ "$DRY" = false ]; then
+            tools/ci-push.sh moved.txt bash -c "$move"
+            ref=main
+          else
+            git fetch -q origin main
+            git reset -q --hard origin/main
+            before=$(git rev-parse HEAD)
+            bash -c "$move" | tee moved.txt
+            ref=main
+            if [ "$(git rev-parse HEAD)" != "$before" ]; then
+              ref=ease-dry-run/$KEY
+              git push -q origin "HEAD:refs/heads/$ref"
+              echo "branch=$ref" >> "$GITHUB_OUTPUT"
+            fi
+          fi
+          echo "ref=$ref" >> "$GITHUB_OUTPUT"
+          echo "commit=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+          {
+            echo "recipes: $ref at $(git rev-parse --short HEAD)"
+            sed 's/^/- moved: /' moved.txt
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Components
+        run: |
+          python3 tools/release-manifest.py pins --recipes pkgs --components components.json | tee -a "$GITHUB_STEP_SUMMARY" || {
+            echo "::error::a recipe isn't at the requested commit (a tracked one: past it, versions only go up; the others: move them by a commit first)"
+            exit 1
+          }
+
+      # What isn't published at the recipe's version yet (ci-check-release.sh: that version or newer)
+      - name: Plan
+        id: plan
+        env:
+          ARCHES: ${{ steps.req.outputs.arches }}
+        run: |
+          dirs=
+          for n in $(jq -r 'keys[]' components.json); do
+            d=$(find pkgs -mindepth 2 -maxdepth 2 -type d -name "$n" | head -n 1)
+            # (pins found the recipe, so it is there)
+            read -r pkg ver < <(bash -c '. "$1/PKGBUILD"; echo "${pkgname[0]} ${epoch:+$epoch:}$pkgver-$pkgrel"' - "$d")
+            # shellcheck disable=SC2086 # the architectures
+            if tools/ci-check-release.sh "$pkg" "$ver" $ARCHES >/dev/null 2>&1; then
+              echo "- $n: $pkg $ver published" >> "$GITHUB_STEP_SUMMARY"
+            else
+              echo "- $n: $pkg $ver to build" >> "$GITHUB_STEP_SUMMARY"
+              dirs="$dirs $d"
+            fi
+          done
+          echo "dirs=${dirs# }" >> "$GITHUB_OUTPUT"
+
+      - name: Build (build.yml)
+        if: steps.plan.outputs.dirs != ''
+        env:
+          DIRS: ${{ steps.plan.outputs.dirs }}
+          KEY: ${{ steps.req.outputs.key }}
+          DRY: ${{ steps.req.outputs.dry }}
+          ARCH: ${{ steps.req.outputs.arch }}
+          CI_REF: ${{ steps.recipes.outputs.ref }}
+        run: |
+          publish=true
+          [ "$DRY" = false ] || publish=false
+          tools/ci-run-workflow.sh --retry-cancelled 3 --id-file build-id.txt build.yml "ease-release $KEY" \
+            -f packages="$DIRS" -f arch="$ARCH" -f publish="$publish" -f test=false -f reason="ease-release $KEY"
+
+      - name: Published?
+        if: steps.plan.outputs.dirs != '' && steps.req.outputs.dry == 'false'
+        env:
+          DIRS: ${{ steps.plan.outputs.dirs }}
+          ARCHES: ${{ steps.req.outputs.arches }}
+        run: |
+          for d in $DIRS; do
+            read -r pkg ver < <(bash -c '. "$1/PKGBUILD"; echo "${pkgname[0]} ${epoch:+$epoch:}$pkgver-$pkgrel"' - "$d")
+            # shellcheck disable=SC2086 # the architectures
+            tools/ci-check-release.sh "$pkg" "$ver" $ARCHES
+          done
+
+      - name: Factory snapshot test (test-snapshots.yml)
+        if: steps.plan.outputs.dirs != '' && steps.req.outputs.dry == 'false'
+        env:
+          KEY: ${{ steps.req.outputs.key }}
+        run: |
+          tools/ci-run-workflow.sh test-snapshots.yml "ease-release $KEY" -f ui=zynthian-ui -f reason="ease-release $KEY"
+
+      # The build manifest (nura-builds' docs/release-manifest.md): recipes at the commit of the
+      # recipe step, the packages of both published databases; <key>.json in ease-manifests
+      - name: Manifest
+        id: manifest
+        env:
+          KEY: ${{ steps.req.outputs.key }}
+          RELEASE: ${{ steps.req.outputs.release }}
+          DRY: ${{ steps.req.outputs.dry }}
+          SPEC: ${{ steps.req.outputs.spec }}
+          ARCHES: ${{ steps.req.outputs.arches }}
+          COMMIT: ${{ steps.recipes.outputs.commit }}
+          DIRS: ${{ steps.plan.outputs.dirs }}
+        run: |
+          git checkout -q "$COMMIT" -- pkgs
+          args=(--recipes pkgs --builder-commit "$COMMIT" --run "$RUN" --release "$RELEASE" -o "$KEY.json")
+          for a in $ARCHES; do
+            gh release download "$a" -p arch-builds.db.tar.gz -O "arch-builds-$a.db.tar.gz"
+            args+=(--index "$a=arch-builds-$a.db.tar.gz")
+          done
+          [ -z "$SPEC" ] || args+=(--trigger "zynthian-ease=$SPEC")
+          [ "$DRY" = false ] || args+=(--dry-run)
+          python3 tools/release-manifest.py generate "${args[@]}"
+          if [ "$DRY" = true ] && [ -n "$DIRS" ]; then
+            jq --arg d "$DIRS" '.notes += ["dry run: built, not published (the packages listed are the published ones): \($d)"]' \
+              "$KEY.json" > m.json && mv m.json "$KEY.json"
+          fi
+          gh release view ease-manifests >/dev/null 2>&1 ||
+            gh release create ease-manifests --prerelease --latest=false --title "zynthian-ease build manifests (Arch)" \
+              --notes "What arch-builds built for each zynthian-ease release (ease-release.yml): <release>.json, dry runs <release>.dry-<run>.json. The releases themselves: hjanetzek/zynthian-ease releases/. Format: nura-builds' docs/release-manifest.md."
+          gh release upload ease-manifests "$KEY.json" --clobber
+          url=${{ github.server_url }}/${{ github.repository }}/releases/download/ease-manifests/$KEY.json
+          echo "url=$url" >> "$GITHUB_OUTPUT"
+          {
+            echo "manifest: $url"
+            jq -r '.notes[] | "- note: \(.)"' "$KEY.json"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Cancel the build
+        if: cancelled()
+        run: |
+          [ ! -s build-id.txt ] || gh run cancel "$(cat build-id.txt)" || true
+
+      - name: Remove the dry run's branch
+        if: always() && steps.recipes.outputs.branch != ''
+        env:
+          BRANCH: ${{ steps.recipes.outputs.branch }}
+        run: git push -q origin --delete "$BRANCH"
+
+      # zynthian-ease's release-report.yml: success, failure or cancelled, with the manifest's URL.
+      # The secret EASE_REPORT_TOKEN: fine-grained, Contents read/write on hjanetzek/zynthian-ease.
+      - name: Report to zynthian-ease
+        if: always() && steps.req.outputs.report_to != ''
+        env:
+          EASE_REPORT_TOKEN: ${{ secrets.EASE_REPORT_TOKEN }}
+          STATUS: ${{ job.status }}
+          REPORT_TO: ${{ steps.req.outputs.report_to }}
+          KEY: ${{ steps.req.outputs.key }}
+          RELEASE: ${{ steps.req.outputs.release }}
+          DRY: ${{ steps.req.outputs.dry }}
+          BUILDER: ${{ steps.req.outputs.builder }}
+          MANIFEST: ${{ steps.manifest.outputs.url }}
+        run: |
+          if [ -z "$EASE_REPORT_TOKEN" ]; then
+            echo "::error::no secret EASE_REPORT_TOKEN: $REPORT_TO doesn't learn that $KEY is $STATUS here"
+            exit 1
+          fi
+          jq -n --arg release "$RELEASE" --arg key "$KEY" --arg builder "$BUILDER" --arg status "$STATUS" \
+            --arg manifest "$MANIFEST" --arg run "$RUN" --argjson dry "$DRY" \
+            '{event_type: "ease-built", client_payload: {release: $release, key: $key, builder: $builder,
+              status: $status, manifest_url: $manifest, run_url: $run, dry_run: $dry}}' > report.json
+          cat report.json
+          GH_TOKEN=$EASE_REPORT_TOKEN gh api -X POST "repos/$REPORT_TO/dispatches" --input report.json
+          echo "reported $STATUS to $REPORT_TO" >> "$GITHUB_STEP_SUMMARY"
