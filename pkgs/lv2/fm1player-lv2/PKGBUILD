@@ -18,7 +18,7 @@
 # Licence: GPL-3.0-only as a whole (NOTICE: each built core is GPL-3.0-only); the firmwares' parts
 # keep their own (MIT, MPL-2.0, Apache-2.0, OFL-1.1, CC0: NOTICE in the bundle lists them).
 pkgname=fm1player-lv2
-_commit=d01b3e69bfeb6f40241f7616dfb42b930e373caa
+_commit=d702447f0cddeddaf377009807e16f38507202d4
 # the firmwares, at the commits firmware-sources.txt pins (and their submodules')
 _fm1vst=177e27a7643284833f06b37435faf7a611ecf065
 _choralroot=7d97982a7db3dad2da456a3e4d4478548b6571d9
@@ -33,7 +33,7 @@ _mutabledreams=faf56b957b42998dbf12b4b20c58f5ba93f62d58
 _vector37=08742a4198f99e2db2846b00b70ed6808239c447
 _zen1=ec9295233ea64ddac224b58b4d07216706c1b8ee
 pkgver=0.2.2_git20261213
-pkgrel=2
+pkgrel=3
 pkgdesc="FM1Player: FM-1 firmware cores (ChoralRoot, Felucca, GR!MM, ZEN-1, ...) as an LV2 instrument"
 arch=('x86_64' 'aarch64')
 url="https://github.com/hjanetzek/fm1player-zynthian"
@@ -58,7 +58,7 @@ source=("fm1player-zynthian-$_commit.tar.gz::https://github.com/hjanetzek/fm1pla
         "mutable-dreams-$_mutabledreams.tar.gz::https://github.com/kidbee85-beep/mutable-dreams/archive/$_mutabledreams.tar.gz"
         "Vector37-$_vector37.tar.gz::https://github.com/genkigenki/Vector37/archive/$_vector37.tar.gz"
         "zen-1-$_zen1.tar.gz::https://github.com/aceyprime/zen-1/archive/$_zen1.tar.gz")
-sha512sums=('f1068a512768245d15e3751e0192f8ca964f5ba6093f9e2512e2ed5319055199fc38a4ed95853af9f3fa6ddc2d2e2098a85249655de048bae75b4ba55bd56499'
+sha512sums=('129a05d1f26cfbdd02623b886e31c047f94456eb0e1b04bc26f6c3ed2ccccf5e6db0a585bc4e0f07bd79a4828988547980ebca08b1a87eb87a7006a40467cd15'
             'd838e0a514eb4f79ea2ae17c6f6adc3092d0d6fa38326cdb790c814224c01dce09a00bda7c0672817d6d175e90652c8d5cf0d70d7ca9e5bb8c822f12d7205c09'
             'b373122e8a97af112763f8ce7b7353fd92ebf207c8a42189ec833cfe13bd3921a0aaf22f5d7effcf3816594fe48146dd36966c2178e55f12d2dae9edddfb3616'
             'ef37751a612ac8e5884c6e533795436dfbf95d0df10a9dc8b1ed23e2e923fc9c9a9cc3480b39e58b027a8d6b68bad475d26a6defef070969111afb34bac562b3'
