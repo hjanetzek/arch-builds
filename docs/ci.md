@@ -5,7 +5,7 @@
 | `build.yml` | pushes to main touching `pkgs/`, `sets/`; `track.yml`; the dispatch workflows; by hand | plan (or a given list), build on x86_64 and aarch64, publish to the releases `x86_64`/`aarch64`, then (pushes, `test: true`) the snapshot test |
 | `test-snapshots.yml` | `build.yml`, the zynthian dispatch workflows, by hand | the factory snapshot test against the published repository |
 | `track.yml` | every 3 hours, by hand | moves the recipes of the forks' branches to their tips (`tools/track-branches.sh`), starts `build.yml` |
-| `zynthian-release.yml` | zynthian-ui's CI (repository_dispatch), by hand | zynthian-ui from an exact commit of main |
+| `zynthian-release.yml` | zynthian-ui's CI (repository_dispatch), by hand | zynthian-ui from an exact commit of main; then the release manifest (below) |
 | `zynthian-testing.yml` | zynthian-ui's CI, by hand | zynthian-ui-testing from an exact commit of testing |
 | `anton-ctrl-release.yml` | anton-ctrl's CI, by hand | anton-ctrl from an exact commit of main |
 | `anton-ctrl-testing.yml` | anton-ctrl's CI, by hand | anton-ctrl from an exact commit (testing) into the repository anton-ctrl-testing |
@@ -112,6 +112,25 @@ zynthian-ui-testing (marked `dispatch` in `tools/track-branches.sh`) it leaves a
 three hours (`TRACK_GRACE`) to the dispatch, and skips a tip whose version isn't newer than the
 recipe's, so it doesn't build what a dispatch built. When zynthian-ui's CI doesn't dispatch (its
 tests failed, the token expired), the poll builds the branch after three to six hours, as before.
+
+## Release manifests (zynthian-release.yml)
+
+After a zynthian-ui release (built, published, snapshot test passed), `zynthian-release.yml` writes
+what it was built from: `tools/release-manifest.py generate` (a copy of nura-builds'
+`scripts/release-manifest.py`; format: nura-builds' `docs/release-manifest.md`). It covers every
+recipe in `pkgs/` at main's commit with packages in the releases (source repository, commit,
+tag/branch, owned or not) and the packages with their Arch versions from `arch-builds.db` of
+`x86_64` and `aarch64`. The manifest goes to the release `ease-manifests` as
+`arch-YYYY-MM-DD[-N].json`, with `latest.json` as a copy of the newest. A run that builds nothing
+("the recipe is past it") writes none.
+
+**No tags from arch-builds.** nura-builds' release run gets the same dispatch (the same
+zynthian-ui commit) and tags the owned source repositories `ease-YYYY-MM-DD[-N]`. Tagging here too
+would give a second name for the same release. The two manifests of a release share
+`trigger.commit` (the zynthian-ui commit). The other components can differ: track.yml follows the
+forks' branches here, while nura-builds pins them on its own. Comparing the components' commits
+shows where. A common name for both comes with the release trigger in zynthian-ease (nura-builds'
+docs/release-channels.md, a design).
 
 ## Kernel updates from the kernel fork (kernel-fork.yml)
 

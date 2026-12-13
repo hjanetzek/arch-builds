@@ -15,6 +15,10 @@
 #    workflow), found by its title ("build: ... (zynthian-ui-release <SHA>)") and waited for
 # 3. both releases checked for the new zynthian-ui (a green build isn't a published package)
 # 4. the factory snapshot test (test-snapshots.yml, ui zynthian-ui), waited for
+# 5. the release manifest (nura-builds' docs/release-manifest.md, here docs/ci.md): what the
+#    release was built from (recipes of main, the packages of both releases), as
+#    arch-YYYY-MM-DD[-N].json and latest.json in the release ease-manifests. No tags: nura-builds
+#    tags the owned repositories (same zynthian-ui commit: the manifests' trigger.commit).
 # Red when any of 2-4 fails: zynthian-ui's CI watches this run (it finds it by the title).
 name: zynthian-release
 run-name: zynthian-ui-release ${{ inputs.ref || github.event.client_payload.ref }}
@@ -87,3 +91,36 @@ jobs:
           tools/ci-run-workflow.sh test-snapshots.yml "zynthian-ui-release $REF" \
             -f ui=zynthian-ui -f reason="zynthian-ui-release $REF"
           echo "zynthian-ui $REF released and tested" | tee -a "$GITHUB_STEP_SUMMARY"
+
+      # The release manifest (tools/release-manifest.py, a copy of nura-builds'): the recipes of
+      # main as it is now (the published packages came from it), the packages of both releases
+      - name: Release manifest
+        if: ${{ steps.recipe.outputs.go == 'true' }}
+        env:
+          RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          git fetch -q origin main
+          git checkout -q origin/main -- pkgs
+          commit=$(git rev-parse origin/main)
+          base=arch-$(date -u +%Y-%m-%d)
+          taken=$(gh release view ease-manifests --json assets --jq '.assets[].name' 2>/dev/null || true)
+          name=$base n=1
+          while grep -qxF "$name.json" <<<"$taken"; do n=$((n + 1)); name=$base-$n; done
+          for a in x86_64 aarch64; do
+            gh release download "$a" -p arch-builds.db.tar.gz -O "arch-builds-$a.db.tar.gz"
+          done
+          python3 tools/release-manifest.py generate --recipes pkgs --builder-commit "$commit" \
+            --index x86_64=arch-builds-x86_64.db.tar.gz --index aarch64=arch-builds-aarch64.db.tar.gz \
+            --run "$RUN" --release "$name" --trigger "zynthian-ui=$REF" -o "$name.json"
+          # no tags from here (nura-builds makes them): the manifest's list says what nura-builds tags
+          jq 'del(.tags)' "$name.json" > m.json && mv m.json "$name.json"
+          cp "$name.json" latest.json
+          gh release view ease-manifests >/dev/null 2>&1 ||
+            gh release create ease-manifests --prerelease --latest=false --title "zynthian-ease release manifests (Arch)" \
+              --notes "What each zynthian-ui release of arch-builds was built from (zynthian-release.yml): arch-YYYY-MM-DD[-N].json, latest.json the newest. Format: nura-builds' docs/release-manifest.md; nura-builds' manifest of the same release has the same trigger.commit."
+          gh release upload ease-manifests "$name.json" latest.json --clobber
+          {
+            echo "### Manifest $name"
+            echo "${{ github.server_url }}/${{ github.repository }}/releases/download/ease-manifests/$name.json"
+            jq -r '.notes[] | "- note: \(.)"' "$name.json"
+          } >> "$GITHUB_STEP_SUMMARY"
