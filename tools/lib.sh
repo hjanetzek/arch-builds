@@ -160,5 +160,11 @@ if [[ -f /repo/arch-builds.db ]]; then
 	[[ ! -e /repo/arch-builds.files ]] || ln -sf /repo/arch-builds.files /localrepo/arch-builds-local.files
 	sed -i "0,/^\[\(arch-builds\|core\)\]/s||[arch-builds-local]\nSigLevel = Optional TrustAll\nServer = file:///localrepo\n\n&|" /etc/pacman.conf
 fi
-pacman -Syu --noconfirm
+# retried: the published database can be unreachable for a moment while a publish replaces it
+for try in 1 2 3 4 5; do
+	pacman -Syu --noconfirm && break
+	[[ $try != 5 ]] || exit 1
+	echo ">> pacman -Syu failed, retrying in 20 s ($try/5)" >&2
+	sleep 20
+done
 '

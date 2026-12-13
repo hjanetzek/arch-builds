@@ -13,11 +13,22 @@ set -uo pipefail
 
 (($# >= 2)) || die "usage: $0 ARCH PKGDIR..."
 arch=$1; shift
+# The published database: 200 = use it, 404 = no release yet (build without it); anything else is
+# retried (GitHub answers oddly while the asset is being replaced: a publish running at the same time,
+# e.g. track.yml; HTTP 618 in ease-release 49162291268) and then fails the build instead of building
+# without the published packages (their dependents wouldn't resolve)
 published=
-if curl -fsSLI -o /dev/null "${PUBLISHED_URL//\$arch/$arch}/arch-builds.db"; then
-	published=--published
-	echo ">> using the published repository (release $arch)" >&2
-fi
+db_url="${PUBLISHED_URL//\$arch/$arch}/arch-builds.db"
+for try in 1 2 3 4 5 6; do
+	code=$(curl -sSIL -o /dev/null -w '%{http_code}' "$db_url" 2>/dev/null) || code=000
+	case $code in
+	200) published=--published; echo ">> using the published repository (release $arch)" >&2; break ;;
+	404) echo ">> no published repository (release $arch): building without it" >&2; break ;;
+	esac
+	((try < 6)) || die "the published database answers HTTP $code: $db_url"
+	echo ">> the published database answers HTTP $code, retrying in 20 s ($try/6)" >&2
+	sleep 20
+done
 
 summary="| package | $arch | minutes |"$'\n'"|---|---|---|"$'\n'
 failed=()

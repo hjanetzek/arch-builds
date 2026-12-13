@@ -81,8 +81,9 @@ jobs:
           for a in x86_64 aarch64; do
             if [ "$words" = plan ]; then
               base=https://github.com/$REPO/releases/download/$a
-              curl -fsSL -o "$a.db" "$base/arch-builds.db" || rm -f "$a.db"
-              curl -fsSL -o "$a.manifest.json" "$base/manifest.json" || rm -f "$a.manifest.json"
+              # retried: the assets can be unreachable for a moment while a publish replaces them
+              curl -fsSL --retry 5 --retry-delay 20 --retry-all-errors -o "$a.db" "$base/arch-builds.db" || rm -f "$a.db"
+              curl -fsSL --retry 5 --retry-delay 20 --retry-all-errors -o "$a.manifest.json" "$base/manifest.json" || rm -f "$a.manifest.json"
               list=$(tools/ci-plan.py --plan --arch "$a" --db "$a.db" --manifest "$a.manifest.json" \
                 --summary "$GITHUB_STEP_SUMMARY" | tr '\n' ' ')
             else
