@@ -1,7 +1,8 @@
 #!/bin/bash
-# Start a workflow of this repository (workflow_dispatch, on main), find its run and wait for it
-# (CI: zynthian-release.yml starts build.yml and test-snapshots.yml, zynthian-testing.yml
-# test-snapshots.yml). Exits 0 when the run succeeded, 1 otherwise.
+# Start a workflow of this repository (workflow_dispatch, on main or CI_REF), find its run and
+# wait for it (CI: zynthian-release.yml and ease-release.yml start build.yml and
+# test-snapshots.yml, zynthian-testing.yml test-snapshots.yml). Exits 0 when the run succeeded, 1
+# otherwise.
 #
 #   tools/ci-run-workflow.sh [--retry-cancelled N] [--id-file FILE] WORKFLOW MATCH [-f KEY=VALUE...]
 #
@@ -10,6 +11,8 @@
 # through an input, e.g. build.yml's reason). --retry-cancelled N: start it again (up to N times)
 # when the run ends cancelled (build.yml: a pending run is replaced by a newer pending one).
 # --id-file: the run's id is written there (to cancel it when the caller is cancelled).
+# CI_REF: the branch the workflow runs on (default main; ease-release.yml's dry runs: their
+# temporary branch ease-dry-run/<key>).
 set -euo pipefail
 retries=0 idfile=/dev/null
 while (($#)); do
@@ -37,7 +40,7 @@ ghr() {
 last=0
 for ((attempt = 0; attempt <= retries; attempt++)); do
 	start=$(date -u -d '-2 min' +%Y-%m-%dT%H:%M:%SZ)
-	out=$(gh workflow run "$wf" -R "$repo" --ref main "$@" 2>&1)
+	out=$(gh workflow run "$wf" -R "$repo" --ref "${CI_REF:-main}" "$@" 2>&1)
 	echo "$out" >&2
 	id=$(grep -oE 'actions/runs/[0-9]+' <<<"$out" | head -n 1 | cut -d/ -f3 || true)
 	for ((i = 0; i < 40; i++)); do

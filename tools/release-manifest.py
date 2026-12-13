@@ -10,12 +10,15 @@ Subcommands:
             package lists image.sh writes beside them (<target>-<device>.packages.txt)
   resolve   the target's source repositories resolved to commits (NAME=SHA words for the build,
             nura-builds: ZYNTHIAN_UI_REF=<sha> ...)
-  tag       create the manifest's tags (lightweight, GitHub API) in owned repositories; never
-            moves a tag: one at another commit is a warning and skipped
+  pins      a zynthian-ease release's components (ease-release.yml) checked against the recipes:
+            a target checkout is built at the requested commit (--checkout-refs), a recipe must
+            pin exactly the requested commit (exit 1 otherwise: moving recipes isn't automated)
+
+The ease-* tags are zynthian-ease's job (its tools/ease-release.py), not the builders'.
 
 A copy of nura-builds' scripts/release-manifest.py (format and reasons: nura-builds'
 docs/release-manifest.md); keep the two alike. arch-builds uses generate (recipes in pkgs/, the
-pacman databases), not resolve or tag: nura-builds tags the owned repositories.
+pacman databases) and pins (ease-release.yml), not resolve.
 """
 
 import argparse
@@ -29,22 +32,13 @@ import re
 import subprocess
 import sys
 import tarfile
-import urllib.error
-import urllib.request
 import zlib
 
 SCHEMA = 1
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
-# Owners whose repositories are ours (owned: tagged at releases); host/owner
+# Owners whose repositories are ours (owned; zynthian-ease tags a set of them at releases); host/owner
 OWNED = {"github.com/hjanetzek", "codeberg.org/hjanetzek"}
-# The owned repositories tagged at releases (the zynthian-ease stack; the user's choice,
-# 2026-12-13): only these get ease-* tags, the other owned repositories (linux, mdt, teensy-audio,
-# circle, amyx, amyx-bazzline, drivenbymoss-rust, ...) are recorded in the manifest only.
-# nura-builds itself (the builder) is tagged too. EASE_TAG_TOKEN needs exactly these.
-TAGGED = {"hjanetzek/" + r for r in (
-    "zynthian-ui", "zyncoder", "zynthian-webconf", "zynthian-packages", "uniwidgets",
-    "jalv", "mdt-lv2", "anton-ctrl", "fm1player-zynthian")}
 HEX40 = re.compile(r"[0-9a-f]{40}")
 
 
@@ -404,34 +398,16 @@ def generate(a):
     m["arches"] = sorted(indexes)
     m["components"] = components
     m["images"] = json.load(open(a.images)) if a.images else []
-    if a.release:
-        m["tags"] = plan_tags(a.release, builder_url, a.builder_commit, components)
+    if a.dry_run:
+        # a zynthian-ease dry run: built, not published (the packages: the published index with
+        # the run's packages on top)
+        m["dry_run"] = True
     m["notes"] = notes
     out = open(a.output, "w") if a.output and a.output != "-" else sys.stdout
     json.dump(m, out, indent=1)
     out.write("\n")
     for n in notes:
         warn(n)
-
-
-def plan_tags(release, builder_url, builder_commit, components):
-    """the tags of a release: <release> in each repository of TAGGED (and the builder) at its
-    commit; a repository
-    with several commits in the release gets <release>-<component> for each"""
-    at = {}     # repo -> {commit: [component names]}
-    if builder_commit:
-        at.setdefault(builder_url, {}).setdefault(builder_commit, []).append("builder")
-    for c in components:
-        for e in [c] + c.get("sources", []):
-            if e.get("owned") and e.get("commit") and github_slug(e.get("repo")) in TAGGED:
-                at.setdefault(e["repo"], {}).setdefault(e["commit"], []).append(c["name"])
-    tags = []
-    for repo, commits in sorted(at.items()):
-        for commit, names in sorted(commits.items()):
-            tag = release if len(commits) == 1 else f"{release}-{sorted(names)[0]}"
-            tags.append({"repo": github_slug(repo), "commit": commit, "tag": tag,
-                         "components": sorted(set(names))})
-    return tags
 
 
 # ---------------------------------------------------------------------------------------------
@@ -493,60 +469,62 @@ def resolve(a):
 
 
 # ---------------------------------------------------------------------------------------------
-# tag
+# pins
 
-def api(method, path, token, body=None):
-    req = urllib.request.Request(f"https://api.github.com/{path}", method=method,
-                                 data=json.dumps(body).encode() if body is not None else None,
-                                 headers={"Authorization": f"Bearer {token}",
-                                          "Accept": "application/vnd.github+json",
-                                          "X-GitHub-Api-Version": "2022-11-28"})
-    try:
-        with urllib.request.urlopen(req, timeout=60) as r:
-            return r.status, json.load(r)
-    except urllib.error.HTTPError as e:
-        try:
-            return e.code, json.load(e)
-        except Exception:
-            return e.code, {}
+def repo_url(repo):
+    """https://github.com/<owner>/<repo> of "owner/repo" or a URL"""
+    repo = repo.rstrip("/").removesuffix(".git")
+    return repo if "://" in repo else f"https://github.com/{repo}"
 
 
-def tag(a):
-    token = os.environ.get(a.token_env, "")
-    m = json.load(open(a.manifest))
-    todo = [t for t in m.get("tags", [])
-            if (not a.only or t["repo"] in a.only) and t["repo"] not in (a.skip or [])]
-    if not token:
-        warn(f"{a.token_env} is not set: no tags in " + ", ".join(t["repo"] for t in todo))
-        print(f"::warning::{a.token_env} is not set: the owned repositories weren't tagged")
-        return
-    failed = 0
-    for t in todo:
-        repo, commit, name = t["repo"], t["commit"], t["tag"]
-        st, ref = api("GET", f"repos/{repo}/git/ref/tags/{name}", token)
-        if st == 200:
-            sha = ref["object"]["sha"]
-            if ref["object"]["type"] == "tag":
-                _, tobj = api("GET", f"repos/{repo}/git/tags/{sha}", token)
-                sha = tobj.get("object", {}).get("sha", sha)
-            if sha == commit:
-                print(f"{repo} {name}: already at {commit[:12]}")
+def pins(a):
+    """a release's components ({name: {repo, commit, ref}}): the target's checkouts are built at
+    the commit (written to --checkout-refs as NAME=SHA lines for resolve --ref); every other
+    component needs a recipe of that name whose source in the component's repository is pinned
+    at exactly that commit (a tag is resolved). Exit 1 when one isn't."""
+    comps = json.load(open(a.components))
+    checkouts = {}
+    if a.target:
+        checkouts = {name: url for name, url, _, _ in read_target(a.target)[0]}
+    recipes = {r["name"]: r for r in read_recipes(a.recipes)}
+    problems, refs, todo = [], [], []
+    for name, c in sorted(comps.items()):
+        repo, want, wref = repo_url(c.get("repo", "")), c.get("commit") or "", c.get("ref")
+        if not HEX40.fullmatch(want):
+            problems.append(f"{name}: no commit in the request ({want!r})")
+            continue
+        if name in checkouts:
+            if repo_url(checkouts[name]) != repo:
+                problems.append(f"{name}: the target checks out {checkouts[name]}, the release names {repo}")
             else:
-                print(f"::warning::{repo}: tag {name} exists at {sha[:12]}, not {commit[:12]}: left as it is")
-                failed += 1
+                refs.append(f"{name}={want}")
+                print(f"{name}: checkout of {repo} at {want[:12]} ({wref or 'commit'})")
             continue
-        if st != 404:
-            print(f"::warning::{repo}: can't read tag {name} (HTTP {st}: {ref.get('message', '')}): skipped")
-            failed += 1
+        r = recipes.get(name)
+        if not r:
+            problems.append(f"{name}: no recipe of that name in {', '.join(a.recipes)}")
             continue
-        st, res = api("POST", f"repos/{repo}/git/refs", token, {"ref": f"refs/tags/{name}", "sha": commit})
-        if st == 201:
-            print(f"{repo} {name}: created at {commit[:12]}")
+        prim = next((p for p in component_sources(r) if repo_url(p[0]) == repo), None)
+        if not prim:
+            problems.append(f"{name}: the recipe {r['path']} doesn't build from {repo}")
+            continue
+        todo.append((name, r, prim, want, wref))
+    resolved = resolve_all([t[2] for t in todo])
+    for name, r, (url, ref), want, wref in todo:
+        have = ref if HEX40.fullmatch(ref) else resolved.get((url, ref))
+        if have == want:
+            print(f"{name}: {r['path']} {r['version']} pins {want[:12]} ({ref if ref != have else 'commit'}), as asked")
         else:
-            print(f"::warning::{repo}: tag {name} at {commit[:12]} not created "
-                  f"(HTTP {st}: {res.get('message', '')})")
-            failed += 1
-    if failed and a.strict:
+            shown = ref if ref == have or not have else f"{ref} = {have}"
+            problems.append(f"{name}: the recipe {r['path']} ({r['version']}) builds {shown or '?'}, the release "
+                            f"wants {want} ({wref or 'commit'}): move the recipe to it first (a commit here; "
+                            "ease-release doesn't move recipes)")
+    if a.checkout_refs:
+        with open(a.checkout_refs, "w") as f:
+            f.writelines(x + "\n" for x in refs)
+    for p_ in problems:
+        print(f"::error::{p_}")
+    if problems:
         sys.exit(1)
 
 
@@ -565,8 +543,9 @@ def main():
     g.add_argument("--builder-commit", default=os.environ.get("GITHUB_SHA"))
     g.add_argument("--run", help="the run's URL")
     g.add_argument("--runs", help="JSON list of the build runs ({arch, run, commit})")
-    g.add_argument("--release", help="the release name (ease-YYYY-MM-DD[-N]); tags only with it")
+    g.add_argument("--release", help="the zynthian-ease release name (ease-YYYY-MM-DD[-N])")
     g.add_argument("--trigger", metavar="COMPONENT=SHA")
+    g.add_argument("--dry-run", action="store_true", help="a dry run's manifest (\"dry_run\": true)")
     g.add_argument("--no-resolve", action="store_true", help="don't resolve tags/branches (no network)")
     g.add_argument("-o", "--output")
     i = sub.add_parser("images")
@@ -577,17 +556,16 @@ def main():
     r.add_argument("--target", required=True)
     r.add_argument("--ref", action="append", metavar="NAME=REF")
     r.add_argument("--sources-out", metavar="FILE", help="also as a sources.txt (name url ref commit)")
-    t = sub.add_parser("tag")
-    t.add_argument("manifest")
-    t.add_argument("--token-env", default="GH_TOKEN")
-    t.add_argument("--only", action="append", metavar="OWNER/REPO")
-    t.add_argument("--skip", action="append", metavar="OWNER/REPO")
-    t.add_argument("--strict", action="store_true", help="exit 1 when a tag couldn't be made")
+    n = sub.add_parser("pins")
+    n.add_argument("--components", required=True, metavar="JSON", help="{name: {repo, commit, ref}}")
+    n.add_argument("--recipes", nargs="+", default=["aports", "devices"], help="recipe directories")
+    n.add_argument("--target", help="targets/<target>.sh: its checkouts are built at the commit")
+    n.add_argument("--checkout-refs", metavar="FILE", help="the checkouts' NAME=SHA lines")
     a = p.parse_args()
     if a.cmd == "generate" and not a.builder_commit:
         a.builder_commit = subprocess.run(["git", "-C", ROOT, "rev-parse", "HEAD"], capture_output=True,
                                           text=True).stdout.strip() or None
-    {"generate": generate, "images": images, "resolve": resolve, "tag": tag}[a.cmd](a)
+    {"generate": generate, "images": images, "resolve": resolve, "pins": pins}[a.cmd](a)
 
 
 if __name__ == "__main__":
