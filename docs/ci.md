@@ -5,7 +5,8 @@
 | `build.yml` | pushes to main touching `pkgs/`, `sets/`; `track.yml`; the dispatch workflows; by hand | plan (or a given list), build on x86_64 and aarch64, publish to the releases `x86_64`/`aarch64`, then (pushes, `test: true`) the snapshot test |
 | `test-snapshots.yml` | `build.yml`, the zynthian dispatch workflows, by hand | the factory snapshot test against the published repository |
 | `track.yml` | every 3 hours, by hand | moves the recipes of the forks' branches to their tips (`tools/track-branches.sh`), starts `build.yml` |
-| `zynthian-release.yml` | zynthian-ui's CI (repository_dispatch), by hand | zynthian-ui from an exact commit of main; then the release manifest (below) |
+| `zynthian-release.yml` | zynthian-ui's CI (repository_dispatch), by hand | zynthian-ui from an exact commit of main (built and published; not a release) |
+| `ease-release.yml` | zynthian-ease's release (repository_dispatch `ease-release`), by hand | a zynthian-ease release or dry run: the requested commits built, the manifest, the report back (below) |
 | `zynthian-testing.yml` | zynthian-ui's CI, by hand | zynthian-ui-testing from an exact commit of testing |
 | `anton-ctrl-release.yml` | anton-ctrl's CI, by hand | anton-ctrl from an exact commit of main |
 | `anton-ctrl-testing.yml` | anton-ctrl's CI, by hand | anton-ctrl from an exact commit (testing) into the repository anton-ctrl-testing |
@@ -94,8 +95,8 @@ CI doesn't count that as a failure).
 
 ### Concurrency
 
-- Release workflows: one group per workflow (`zynthian-release`, `anton-ctrl-release`,
-  `mdt-release`), never
+- Release workflows: one group per workflow (`zynthian-release`, `ease-release`,
+  `anton-ctrl-release`, `mdt-release`), never
   cancelled; dispatches queue. GitHub keeps one pending run per group: a third dispatch while one
   runs and one waits replaces the waiting one (cancelled); the newer commit contains it.
 - Testing workflows: no workflow-level group (it would cancel a publish too). Their build jobs
@@ -113,24 +114,53 @@ three hours (`TRACK_GRACE`) to the dispatch, and skips a tip whose version isn't
 recipe's, so it doesn't build what a dispatch built. When zynthian-ui's CI doesn't dispatch (its
 tests failed, the token expired), the poll builds the branch after three to six hours, as before.
 
-## Release manifests (zynthian-release.yml)
+## zynthian-ease releases (ease-release.yml)
 
-After a zynthian-ui release (built, published, snapshot test passed), `zynthian-release.yml` writes
-what it was built from: `tools/release-manifest.py generate` (a copy of nura-builds'
-`scripts/release-manifest.py`; format: nura-builds' `docs/release-manifest.md`). It covers every
-recipe in `pkgs/` at main's commit with packages in the releases (source repository, commit,
-tag/branch, owned or not) and the packages with their Arch versions from `arch-builds.db` of
-`x86_64` and `aarch64`. The manifest goes to the release `ease-manifests` as
-`arch-YYYY-MM-DD[-N].json`, with `latest.json` as a copy of the newest. A run that builds nothing
-("the recipe is past it") writes none.
+Releases are cut in hjanetzek/zynthian-ease (`releases/release.yml`; how, the secrets, the merged
+release file: its `releases/README.md`). Its workflow resolves every component to a commit and
+dispatches `ease-release` to nura-builds and here with `{release, key, dry_run, spec, report_to,
+components: {name: {repo, ref, commit}}, builder: {name, arches, images}}`. `ease-release.yml`:
 
-**No tags from arch-builds.** nura-builds' release run gets the same dispatch (the same
-zynthian-ui commit) and tags the owned source repositories `ease-YYYY-MM-DD[-N]`. Tagging here too
-would give a second name for the same release. The two manifests of a release share
-`trigger.commit` (the zynthian-ui commit). The other components can differ: track.yml follows the
-forks' branches here, while nura-builds pins them on its own. Comparing the components' commits
-shows where. A common name for both comes with the release trigger in zynthian-ease (nura-builds'
-docs/release-channels.md, a design).
+1. **Moves the tracked recipes** (`tools/track-branches.sh`'s `BRANCHES`: zynthian-ui, zyncoder,
+   zynthian-webconf, zynthian-packages, zynthian-jalv) to the requested commits with
+   `track-branches.sh --ref`, one commit each. A real release pushes them to `main`
+   (`tools/ci-push.sh`). A dry run pushes them to the temporary branch `ease-dry-run/<key>`,
+   which the run deletes at the end. A requested commit whose version isn't newer than the
+   recipe's (for zynthian-ui: an older commit) isn't moved: versions only go up.
+2. **Checks every component** (`tools/release-manifest.py pins`): its recipe (directory name =
+   component name) must now pin exactly the requested commit, with a tag resolved. The others
+   (uniwidgets, fm1player-lv2, edrumsynth-lv2, mdt-va-lv2, anton-ctrl) aren't moved. A recipe at
+   another commit fails the run before building: move it by a commit first. Moving them
+   automatically is the next step.
+3. **Builds** the components whose recipe version isn't published yet (`ci-check-release.sh`):
+   `build.yml` with `reason "ease-release <key>"`, on the dry run's branch if there is one
+   (`CI_REF` in `tools/ci-run-workflow.sh`), with `publish` unless it is a dry run. A real release
+   that built something then runs the published check and the factory snapshot test.
+4. **The manifest** (`tools/release-manifest.py generate`, a copy of nura-builds'
+   `scripts/release-manifest.py`; format: nura-builds' `docs/release-manifest.md`): every recipe in
+   `pkgs/` at the commit of step 1 with packages in the releases, and the packages with their
+   Arch versions from `arch-builds.db` of `x86_64` and `aarch64`. A dry run's moved components
+   are listed with their published (older) packages and a note. The manifest goes to the release
+   `ease-manifests` as `<key>.json`: `ease-YYYY-MM-DD[-N].json`, or for a dry run
+   `<name>.dry-<run id>.json`.
+5. **Reports back** to zynthian-ease (repository_dispatch `ease-built`: `{release, key, builder,
+   status, manifest_url, run_url, dry_run}`), also when the run failed or was cancelled. The
+   secret is **`EASE_REPORT_TOKEN`**: a fine-grained PAT, owner hjanetzek, with **Contents: read
+   and write** on `hjanetzek/zynthian-ease`. Without it the run ends red.
+
+**No tags from here.** zynthian-ease tags the source repositories and arch-builds itself
+(`ease-YYYY-MM-DD[-N]` at the recipe commit of step 1) once both builders reported success. Images
+in the request are ignored (warning): arch-builds builds none in releases. Builds that aren't
+releases continue as before: zynthian-ui `main` pushes (`zynthian-release.yml`) and `track.yml`
+still build and publish into the same repository. `zynthian-release.yml` no longer writes a
+manifest. The older `arch-2026-12-13.json` / `latest.json` in `ease-manifests` came from it, and
+`latest.json` isn't updated any more.
+
+By hand, to test this builder alone (empty `report_to`: no report):
+
+```sh
+gh workflow run ease-release.yml -R hjanetzek/arch-builds -f payload="$(cat payload.json)"
+```
 
 ## Kernel updates from the kernel fork (kernel-fork.yml)
 
