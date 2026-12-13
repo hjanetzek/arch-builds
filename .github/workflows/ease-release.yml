@@ -41,6 +41,10 @@ on:
 # one release at a time, queued, never cancelled by another
 concurrency: { group: ease-release, cancel-in-progress: false }
 permissions: { contents: read }
+# bash -eo pipefail (GitHub's default shell has no pipefail: a failed command before a pipe
+# didn't fail the step, dry run of 2026-12-13)
+defaults:
+  run: { shell: bash }
 
 jobs:
   release:
@@ -129,7 +133,8 @@ jobs:
             git fetch -q origin main
             git reset -q --hard origin/main
             before=$(git rev-parse HEAD)
-            bash -c "$move" | tee moved.txt
+            bash -c "$move" > moved.txt
+            cat moved.txt
             ref=main
             if [ "$(git rev-parse HEAD)" != "$before" ]; then
               ref=ease-dry-run/$KEY
@@ -137,6 +142,16 @@ jobs:
               echo "branch=$ref" >> "$GITHUB_OUTPUT"
             fi
           fi
+          # every tracked recipe at its requested commit now (track-branches.sh skips a commit whose
+          # version isn't newer than the recipe's: versions only go up)
+          bad=0
+          while read -r n c; do
+            have=$(bash -c '. "$1"; echo "$_commit"' - "$(find pkgs -mindepth 2 -maxdepth 2 -type d -name "$n" -print -quit)/PKGBUILD")
+            [ "$have" = "$c" ] ||
+              { echo "::error::$n: the recipe is at $have after the move, the release wants $c (older than the recipe? see the log)"; bad=1; }
+          done < moves.txt
+          # (a dry run's branch: removed by "Remove the dry run's branch")
+          [ $bad = 0 ]
           echo "ref=$ref" >> "$GITHUB_OUTPUT"
           echo "commit=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
           {
@@ -146,10 +161,15 @@ jobs:
 
       - name: Components
         run: |
-          python3 tools/release-manifest.py pins --recipes pkgs --components components.json | tee -a "$GITHUB_STEP_SUMMARY" || {
+          # every component, the tracked ones too (moved by the step before)
+          if ! python3 tools/release-manifest.py pins --recipes pkgs --components components.json > pins.txt; then
+            cat pins.txt
+            cat pins.txt >> "$GITHUB_STEP_SUMMARY"
             echo "::error::a recipe isn't at the requested commit (a tracked one: past it, versions only go up; the others: move them by a commit first)"
             exit 1
-          }
+          fi
+          cat pins.txt
+          cat pins.txt >> "$GITHUB_STEP_SUMMARY"
 
       # What isn't published at the recipe's version yet (ci-check-release.sh: that version or newer)
       - name: Plan
@@ -159,7 +179,7 @@ jobs:
         run: |
           dirs=
           for n in $(jq -r 'keys[]' components.json); do
-            d=$(find pkgs -mindepth 2 -maxdepth 2 -type d -name "$n" | head -n 1)
+            d=$(find pkgs -mindepth 2 -maxdepth 2 -type d -name "$n" -print -quit)
             # (pins found the recipe, so it is there)
             read -r pkg ver < <(bash -c '. "$1/PKGBUILD"; echo "${pkgname[0]} ${epoch:+$epoch:}$pkgver-$pkgrel"' - "$d")
             # shellcheck disable=SC2086 # the architectures
