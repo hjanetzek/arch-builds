@@ -9,8 +9,8 @@
 # python -m build --wheel --no-isolation, python -m installer, the bundles and the licence copied.
 # PySide6 and Qt Quick are optional: the Tk path doesn't need them (zynthian-ui depends on them itself).
 pkgname=uniwidgets
-pkgver=0.1.1
-pkgrel=2
+pkgver=0.2.0
+pkgrel=1
 pkgdesc="One widget declaration for zynthian's Tk and Qt UIs and a standalone runner"
 arch=('any')
 url="https://github.com/hjanetzek/uniwidgets"
@@ -25,7 +25,7 @@ optdepends=('pyside6: the Qt parts (the Qt UI of zynthian, uniwidgets-run)'
             'zynthian-jalv: the LV2 host zynthian runs the plugins in'
             'python-pillow: third-party Tk widgets that use PIL images, on the Qt shim')
 source=("$pkgname-$pkgver.tar.gz::https://github.com/hjanetzek/uniwidgets/archive/v$pkgver.tar.gz")
-sha512sums=('1b0206e53d89e74d5d3271c739901850b6bd25849121362ae3e5b1745ab239876ee1e89ec47546eb96eb34242e5cf2c617b3038675d0b54d1fc3ce06fd4644a3')
+sha512sums=('d0d2934f15a818134229ce19c34ac7081a50065ad14fef1327433218213fff0c16693a477ee2132c5aa11b7629d4a4af7bcf3d1b6fca86e26627839dfa5c86be')
 
 build() {
 	cd "$pkgname-$pkgver"
