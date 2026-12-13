@@ -1,7 +1,8 @@
 #!/bin/bash
 # Follow the branches of hjanetzek's forks that zynthian's packages are built from: when a
 # branch's tip isn't the recipe's _commit any more, set _commit to it, pkgver's date part to the
-# commit's (committer) date, and the tarball's checksum (the first of sha512sums, which has to be
+# commit's (committer) date, and the tarball's checksum (the first of sha512sums, sha256sums or
+# b2sums, whichever the recipe has, which has to be
 # the tarball of _commit); one commit per recipe with --commit. The CI job:
 # .github/workflows/track.yml (it pushes the commits and starts the build).
 #
@@ -15,7 +16,7 @@
 # an older commit), pkgver stays and pkgrel goes up: versions only ever go up, so pacman upgrades.
 # A new pkgver starts at pkgrel 1.
 #
-# Needs git, curl, sha512sum and gh (the commit dates: GitHub's API; GH_TOKEN in CI).
+# Needs git, curl, sha512sum/sha256sum/b2sum and gh (the commit dates: GitHub's API; GH_TOKEN in CI).
 set -euo pipefail
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 cd "$ROOT"
@@ -129,18 +130,26 @@ while read -r dir repo branch flags; do
 	fi
 
 	# the tarball and its checksum, in place of the old commit's (the first source)
-	src0=$(pkgvar "$f" '${source[0]}') sum0=$(pkgvar "$f" '${sha512sums[0]}')
+	# the recipe's checksum array (zynthian-webconf has sha256sums) and its tool
+	sums='' tool='' len=''
+	for a in sha512sums:sha512sum:128 sha256sums:sha256sum:64 b2sums:b2sum:128; do
+		[[ -n $(pkgvar "$f" "\${${a%%:*}[0]}") ]] || continue
+		IFS=: read -r sums tool len <<<"$a"
+		break
+	done
+	[[ -n $sums ]] || die "$f: no sha512sums, sha256sums or b2sums"
+	src0=$(pkgvar "$f" '${source[0]}') sum0=$(pkgvar "$f" "\${${sums}[0]}")
 	[[ $src0 == *"/archive/$old.tar.gz" ]] ||
 		die "$f: the first source ($src0) isn't the tarball of _commit"
-	[[ $sum0 =~ ^[0-9a-f]{128}$ ]] && (($(grep -c "$sum0" "$f") == 1)) ||
+	[[ $sum0 =~ ^[0-9a-f]{$len}$ ]] && (($(grep -c "$sum0" "$f") == 1)) ||
 		die "$f: can't find the first checksum once"
 	curl -fsSL --retry 3 -o "$tmp/src.tar.gz" "https://github.com/$repo/archive/$tip.tar.gz"
 	tar -tzf "$tmp/src.tar.gz" >/dev/null || die "$repo $tip: the tarball doesn't unpack"
-	sum=$(sha512sum "$tmp/src.tar.gz" | cut -d' ' -f1)
+	sum=$($tool "$tmp/src.tar.gz" | cut -d' ' -f1)
 
 	sed -i -e "s/^_commit=$old\$/_commit=$tip/" -e "s/^pkgver=$pkgver\$/pkgver=$newver/" \
 		-e "s/^pkgrel=$pkgrel\$/pkgrel=$newrel/" -e "s/$sum0/$sum/" "$f"
-	[[ $(pkgvar "$f" '$_commit $pkgver-$pkgrel ${sha512sums[0]}') == "$tip $newver-$newrel $sum" ]] ||
+	[[ $(pkgvar "$f" '$_commit $pkgver-$pkgrel '"\${${sums}[0]}") == "$tip $newver-$newrel $sum" ]] ||
 		die "$f: the update didn't apply"
 	change=
 	[[ $tip != "$old" ]] || change=", the same commit, pkgver now with its time"
