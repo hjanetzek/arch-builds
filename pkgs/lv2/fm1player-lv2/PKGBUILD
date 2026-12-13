@@ -1,43 +1,74 @@
 # Maintainer: arch-builds <https://github.com/hjanetzek/arch-builds>
-# FM1Player: an LV2 instrument (URI urn:fm1player:lv2, zynthian engine key "JV/FM1Player") that runs
-# FM-1 firmware cores (*.fm1core: FM1VST's C core ABI): ChoralRoot, CoralFlower, Felucca, FMini,
-# GR!MM (FM1VST's core recipes), Echofield, Mutable Dreams (fm1-base apps built natively), Vector37
-# and ZEN-1. The firmware's 240x240 screen and the FM-1's panel as a zynthian widget (a uniwidgets
-# declaration; the screen-only Tk widget needs PIL).
+# FM1Player: an LV2 instrument that runs FM-1 firmware cores (*.fm1core: FM1VST's C core ABI), all
+# sixteen of its build.sh (build.sh --list): ChoralRoot, CoralFlower, Felucca, FMini, GR!MM, Frodhes,
+# GHOULBOX, JIANT FM, Mini-Tone, OberVave, Skiff, Echofield, Mighty Arp, Mutable Dreams, Vector37
+# and ZEN-1, each built by build_cores.sh from FM1VST's own core recipes. Two plugin URIs in one
+# bundle: urn:fm1player:lv2 (zynthian engine key "JV/FM1Player"; ports clock 67 and latency 68,
+# time:Position on midi_in) and urn:fm1player:felucca (fm1player_felucca.ttl). The firmware's 240x240
+# screen and the FM-1's panel as a zynthian widget (a uniwidgets declaration; the screen-only Tk
+# widget needs PIL).
 #
 # Built from the fork github.com/hjanetzek/fm1player-zynthian, branch device-panel (upstream
 # ronsum/fm1player-zynthian 0.2.2 plus the device panel and the packaging hooks), with its build.sh:
-# build_cores.sh, build_extra_cores.sh, make bundle. firmware-sources.txt pins each firmware tree
-# (core, path, repository, commit; submodules included): here every tree is a source archive at
-# its pinned commit, linked at its path in prepare() (which fails if a pinned commit isn't among
-# the sources), and FM1_NO_FETCH=1 builds from them without git. The cores get their commits from
-# the pin file (FM1_COMMIT_<id>), make bundle writes SOURCES.txt from it into the bundle.
+# build_cores.sh, make bundle. firmware-sources.txt pins each firmware tree (core, path, repository,
+# commit; FM1VST itself, submodules included, nested ones after their parents; one repository may
+# be pinned at several paths and commits: felucca-bsp, fm1-base, Felucca-Engines): here every tree
+# is a source archive at its pinned commit (a variable per pin line, named after its core and
+# role), linked at its path in prepare() in the file's order (which fails if a pinned commit isn't
+# among the sources), and FM1_NO_FETCH=1 builds from them without git (FM1VST's generator steps ask
+# git rev-parse --absolute-git-dir and fall back without one). The cores get their commits from the
+# pin file (FM1_COMMIT_<id>), make bundle writes SOURCES.txt from it into the bundle.
+#
+# ChoralRoot (0.46): included by the user's decision of 2026-12-14. Its CZ and PROPHET engines
+# compile in Casio's CZ-1 preset tones and Sequential's Prophet-5/10 factory programs as sound data;
+# the rights to those stay with Casio and Sequential (NOTICE; ChoralRootFM1's LICENSING.md). To drop
+# it: build() names the other fifteen cores, e.g.
+#   FM1_NO_FETCH=1 sh build.sh $(sh build.sh --list | sed 's/choralroot//')
+# (the bundle, its TTL's Firmware port and the tests follow what cores/ holds); the ChoralRootFM1
+# archive may stay a source (prepare() links every pin line), or goes with its pin line skipped there.
 #
 # GPL corresponding source: the firmware sources are this recipe's source list (the archives at
 # the commits firmware-sources.txt and SOURCES.txt in the bundle list).
-# Licence: GPL-3.0-only as a whole (NOTICE: each built core is GPL-3.0-only); the firmwares' parts
-# keep their own (MIT, MPL-2.0, Apache-2.0, OFL-1.1, CC0: NOTICE in the bundle lists them).
+# Licence: GPL-3.0-only as a whole (NOTICE: each built core is GPL-3.0-only; Echofield's app is MIT
+# and Mighty Arp's MPL-2.0, combined with FM1VST's GPL-3.0-only glue); the firmwares' parts keep
+# their own: MIT (DaisySP, Mutable Instruments code, Fukiai, ...), MPL-2.0 (fm1-base, felucca-bsp,
+# Mighty Arp), Apache-2.0 (msfa), BSD-2-Clause (JIANT's CMU dictionary subset), GPL-2.0-or-later
+# (Mini-Tone's reSID), GPL-3.0-or-later (Grids' drum map), OFL-1.1 (fonts), CC0-1.0 (samples),
+# CC-BY-4.0 (GR!MM's VocalSet wavetables), a public-domain image (ZEN-1); NOTICE in the bundle.
 pkgname=fm1player-lv2
-_commit=d702447f0cddeddaf377009807e16f38507202d4
-# the firmwares, at the commits firmware-sources.txt pins (and their submodules')
-_fm1vst=177e27a7643284833f06b37435faf7a611ecf065
-_choralroot=7d97982a7db3dad2da456a3e4d4478548b6571d9
-_coralflower=b5ceb997be330c8a420958eb8f4e0f4b3ca084c2
-_felucca=a53ecf428c29c780108fd70a31b71a32a6b5c313
-_engines=c46e0086f69bdc26df1cd144dca9e683cc4531dd
-_fmini=ab0f5c83d9c3b8cf10fd2f9ef3dc760a06c3abb3
-_grimm=815ca6be81d973445851238dbaf12b4536d1e6d8
-_echofield=0047107189fe335c389cdbf878c764c632bc3d02
-_fm1base=35a034849a5551be08e5c7de45295295fb6abb74
-_mutabledreams=faf56b957b42998dbf12b4b20c58f5ba93f62d58
+_commit=904b46106a1b35d1eccf88092566760c2cc16f93
+# the firmware trees, at the commits firmware-sources.txt pins (one per line, in its order)
+_fm1vst=43705192adf9b882b44ff0fdf2e6d95670820b25
+_choralroot=47a2d8048fb43b35a667135836bce46da7310ad9
+_coralflower=46790b943bdb5e4143212d83dc495c832eefdbb8
+_felucca=a099e112dafc1654127ad5c9e560257dd0d31159
+_felucca_bsp=9670b5d34082700d0a7413eb6264abe1756c0ece
+_felucca_engines=9a304aac5b2c29b14f38b8c7777f2dea5531bb92
+_fmini=02f5c53b09e85c132fba01132935218a5a737cff
+_fmini_engines=c46e0086f69bdc26df1cd144dca9e683cc4531dd
+_grimm=2f516c3de64ca6fe433d2b8d9a37134f9489e8a1
+_frodhes=c82f71edf343551b9d8f9b794c9724ac45099ac3
+_ghoulbox=3b61f24384bcbe32b95c49c8e898c6a56ad92758
+_jiant=5db7ffcd2185030ca776404c990c58f2ed54f822
+_minitone=6803c6c29e3402fcc0c4af7c2050df987d9b66b5
+_obervave=59e2b13d4814e62b77c77c8c7950454c93ef38ae
+_skiff=392c1dfab4d8d2700e0d24f1ef61cc071d2529ab
+_echofield=31ef0a0d43b837918f4cacd907aed2b917e3f90b
+_echofield_base=35a034849a5551be08e5c7de45295295fb6abb74
+_echofield_bsp=41a6e86d921f842243bd01a48111832f7e55b4e2
+_mightyarp=1283d872b3fd3e88b701b9f53fa9cd4db4c24162
+_mightyarp_base=b0976f295ccaeaf77a8053a5a785a9cc21f5345f
+_mightyarp_bsp=5b0879bfadc69a17dbebb917fb6b86d516f19c44
+_mutabledreams=ad083fd5ea5907646b953834255b4c72c27fee3e
 _vector37=08742a4198f99e2db2846b00b70ed6808239c447
 _zen1=ec9295233ea64ddac224b58b4d07216706c1b8ee
 pkgver=0.2.2_git20261213
-pkgrel=3
+pkgrel=4
 pkgdesc="FM1Player: FM-1 firmware cores (ChoralRoot, Felucca, GR!MM, ZEN-1, ...) as an LV2 instrument"
 arch=('x86_64' 'aarch64')
 url="https://github.com/hjanetzek/fm1player-zynthian"
-license=('GPL-3.0-only')
+license=('GPL-3.0-only' 'MIT' 'MPL-2.0' 'Apache-2.0' 'BSD-2-Clause' 'GPL-2.0-or-later' 'OFL-1.1' 'CC0-1.0'
+         'CC-BY-4.0')
 # zynthian-jalv 4af575c (1.12.1_git20261212): the jalv the device panel needs; python-pillow: the
 # screen-only Tk widget
 depends=('glibc' 'zynthian-jalv>=1.12.1_git20261212' 'uniwidgets>=0.2.0' 'python-pillow')
@@ -50,32 +81,58 @@ source=("fm1player-zynthian-$_commit.tar.gz::https://github.com/hjanetzek/fm1pla
         "ChoralRootFM1-$_choralroot.tar.gz::https://github.com/Quixotic7/ChoralRootFM1/archive/$_choralroot.tar.gz"
         "CoralFlower-$_coralflower.tar.gz::https://github.com/FicusFicusov/CoralFlower/archive/$_coralflower.tar.gz"
         "Felucca-$_felucca.tar.gz::https://github.com/hugelton/Felucca/archive/$_felucca.tar.gz"
-        "Felucca-Engines-$_engines.tar.gz::https://github.com/hugelton/Felucca-Engines/archive/$_engines.tar.gz"
+        "felucca-bsp-$_felucca_bsp.tar.gz::https://github.com/hugelton/felucca-bsp/archive/$_felucca_bsp.tar.gz"
+        "Felucca-Engines-$_felucca_engines.tar.gz::https://github.com/hugelton/Felucca-Engines/archive/$_felucca_engines.tar.gz"
         "fmini-1-$_fmini.tar.gz::https://github.com/ruppert/fmini-1/archive/$_fmini.tar.gz"
+        "Felucca-Engines-$_fmini_engines.tar.gz::https://github.com/hugelton/Felucca-Engines/archive/$_fmini_engines.tar.gz"
         "grimm-$_grimm.tar.gz::https://github.com/GRiMMBIENT/grimm/archive/$_grimm.tar.gz"
+        "frodhes-$_frodhes.tar.gz::https://github.com/leonardoMirabal/frodhes/archive/$_frodhes.tar.gz"
+        "ghoulbox-fm1-dungeon-synth-$_ghoulbox.tar.gz::https://github.com/jasonpersinger/ghoulbox-fm1-dungeon-synth/archive/$_ghoulbox.tar.gz"
+        "JIANT-$_jiant.tar.gz::https://github.com/juanjiant-bit/JIANT/archive/$_jiant.tar.gz"
+        "Mini-Tone-$_minitone.tar.gz::https://github.com/eldontyrellcorp/Mini-Tone/archive/$_minitone.tar.gz"
+        "obervave-$_obervave.tar.gz::https://github.com/zvenson/obervave/archive/$_obervave.tar.gz"
+        "skiff-$_skiff.tar.gz::https://github.com/illuminus5/skiff/archive/$_skiff.tar.gz"
         "echofield-fm1-$_echofield.tar.gz::https://github.com/Philip-Bos/echofield-fm1/archive/$_echofield.tar.gz"
-        "fm1-base-$_fm1base.tar.gz::https://github.com/charlesvestal/fm1-base/archive/$_fm1base.tar.gz"
+        "fm1-base-$_echofield_base.tar.gz::https://github.com/charlesvestal/fm1-base/archive/$_echofield_base.tar.gz"
+        "felucca-bsp-$_echofield_bsp.tar.gz::https://github.com/hugelton/felucca-bsp/archive/$_echofield_bsp.tar.gz"
+        "FM1-Mighty-Arp-$_mightyarp.tar.gz::https://github.com/NickCulbertson/FM1-Mighty-Arp/archive/$_mightyarp.tar.gz"
+        "fm1-base-$_mightyarp_base.tar.gz::https://github.com/charlesvestal/fm1-base/archive/$_mightyarp_base.tar.gz"
+        "felucca-bsp-$_mightyarp_bsp.tar.gz::https://github.com/hugelton/felucca-bsp/archive/$_mightyarp_bsp.tar.gz"
         "mutable-dreams-$_mutabledreams.tar.gz::https://github.com/kidbee85-beep/mutable-dreams/archive/$_mutabledreams.tar.gz"
         "Vector37-$_vector37.tar.gz::https://github.com/genkigenki/Vector37/archive/$_vector37.tar.gz"
         "zen-1-$_zen1.tar.gz::https://github.com/aceyprime/zen-1/archive/$_zen1.tar.gz")
-sha512sums=('129a05d1f26cfbdd02623b886e31c047f94456eb0e1b04bc26f6c3ed2ccccf5e6db0a585bc4e0f07bd79a4828988547980ebca08b1a87eb87a7006a40467cd15'
-            'd838e0a514eb4f79ea2ae17c6f6adc3092d0d6fa38326cdb790c814224c01dce09a00bda7c0672817d6d175e90652c8d5cf0d70d7ca9e5bb8c822f12d7205c09'
-            'b373122e8a97af112763f8ce7b7353fd92ebf207c8a42189ec833cfe13bd3921a0aaf22f5d7effcf3816594fe48146dd36966c2178e55f12d2dae9edddfb3616'
-            'ef37751a612ac8e5884c6e533795436dfbf95d0df10a9dc8b1ed23e2e923fc9c9a9cc3480b39e58b027a8d6b68bad475d26a6defef070969111afb34bac562b3'
-            '0de34ce58e7d00afda9199ed6950f99c752868d1aa5135433f7a7def5ab94a6cc005672a992f1f555be703bdb0edbf5d1241f4ecd7b95f575a9689bd2b8277a9'
+sha512sums=('0efff85be415fc131c28d7fddbc42c3a85db16bccc4b43e41477e4334fc2e0c29f5013410e10bfb3fd456b1dea402a5c1588b489c179f55b1b9fd90ca0b4e75d'
+            'c1babac5c4c587687e14ee0d637d4f346ceb8c59cbc921ec8f7e0abf3182a5e0c98496e6bb7f51250757f71824635b1ec908ecc833f8773e214937efdf79cbbe'
+            '1091669bd4b1167e23e822e463f3442f1408393705a30f6b87a5d7da9d14c4dd73ae10f748dd21c89571688f8ff6eefe2ffa20d6f99feebc6bf726c47bd0e323'
+            '119a3eab3af97b6f96c35340bda65cabf3eb2debcfc17ca57e3e73ed18479503819737ea1405513764f7a63134169dcb9ec6d2d6d583be184f52716c9aa2e99e'
+            '9372413d1106378d8f127a70f5cec6bee22996ebdc71c83778beb7090caae626c16a1fa9c16193f53df955a2716afd70e1c4325b88093f7d5e093951ea876dce'
+            '11b452fb959c936d30144c1eac5f600df50b1cf2a4175ea3dbb9e547776993fe68778b60bfddb606e6a64c2e9f1faa35f87421601d1f900fcac5f1d6c323e6b7'
+            'ce1e482f31718f7dded63c1640e18e1cbcda13f990d55097c11a77fd9050cdb7467f0006b29fe81a0f5e6d303bf1757491b36cbac321013cca4987862f2fa909'
+            'eb8ae918f1fe4cb066e82ab7fa18c75e747012f010be4ddacedb76d790339c8214bddbce56f1664bf2d0e2e1c6bf57b0d9e896c04e53b81217a7ca5662e43826'
             '264c2757d8e4cca43f8d8a2e63538353478c5f19bfa902339a36891eba30ccdaf60f798dac458614d1df983bb59599aa90ef8459c0b25ebd8894f801db6c61bb'
-            'becfcdb86e689fa47ebd4fa516baf3ba8fd649d6d83da6fe4f0b750057da09999232166f315f6c1c179be4d1e75b63990abea689b2e588589bf6e1d5e935579d'
-            '35f629f06d4427be23be7d7aed30a0774a6fecbba7670ca2d4fd7f55953d875af2791094108d87e0e212b4e79bbea97544a68a909f43576000ddfc1a84eaa775'
-            '1797d2a32bb493f121c2bb42cf05cb11efd9e0bfcbf4ceb5c6d218739f21c2b11315ce1b6f087e2e94b85753b69225d011e4604d8ba6e63dfa4d1b152df4a86f'
+            '7ea811e95238fc4c2a1afe0a8a5b41294ce0fc11447ed886df8e85054f10fe24bd38b1b2211c02835a45aa573c100c166d94042f638e02531e2fba70740749b5'
+            '33824e78181a434ff579955803b285f865a35384a702bbc5dae4f1d771ed553a565436c8a0a9af32548551ef65336d3d9f297b17100d2a1d8d194bb173169590'
+            '707b10ce30000337f3d91397b30867d6eb556196bf67f5236b2783cfa272cf1d76873abfadb61de95ce5722ef53257352d730f23343b234cddfa78565ae6fe22'
+            '8ebcaf307fd46d4b05de03cce2ac9e4acb5aef759be4d32631f9be043e3b179a7e17e6c7c4a3d468b54a5d3089ae00b35021d9366226c85b952ad4d18d935c2c'
+            '12f0bd9aa9f07659f651dd6d820a34eb95791cb60a2c48b64cd758271bdca824464f16fe60c915a14ad35bc1f592a83f033aa115ce8b52604393fdda61644092'
+            'd33113aab54ae9877a40ccb275e70c361bbff3eb794da901ed95a13ab3056e35f136cd1d4ab049d9635a21a4b2efac8b6a9230ee534aa82413e33e8f5592d4a8'
+            'b1a45a569257cd8ccfe045b5996ce15511942fbe7bc1506aea9e3359008a7aa459f7945c1cca98b9044b54d955ac0e9cee1803041867b66082ca6bf311be61de'
+            'ce95ac89381bf5c663d934c359e7b195997150b4053eab4df982ddd351ece2ade505627b5ff014f681c1adbc8050d90bc16964d25803c81ae7d5187d8701e1c8'
             '8e4fa1dff709d888a8821dd938f8b8cfd55caf18834aeb6198e86055e612fe6ccd9f48ce2ee20cd506102079cc1c8e717d51f4e479bc31ea264e0adcd034eb19'
-            'd07131bf2085ba55eb0744f400d00b7d9fdf3a8723f1c6146b0172bad6b8421986dff6eea69f93f646ce368e5fba3418abfad77a9e9d2f7ce12ae5bf71443da5'
+            '3a26f561c266efb39f7a5b7e554fe48182444fea3964b6f9e133641badd39057bfe6992918b36d425c6f5d5d2f2677b04e4dc37d90472fccdd2d8151d49311b7'
+            '99163f7c45bce538f8796e6159df5785aa28fc5f15718e8e7c5d61175305978d5f66dc299a64a49ef0750386554bea762b48b1fa2da082d912f430eb6571a43c'
+            'a81fde70b20b63afb65a6bdbcba6915d37d4482905c02fc57a7fed27f31baacbb52e16f8b039b09cb8198534b85c6fe5331ad8809a3e437c769676faa77fc75f'
+            '6e17ce8620b3d0a8e5f17833baa3210a322c8f73da53459844c6851edf04b3c6b3c26d16803fc5d3d18424f80d6bf2abf514264a4bb8138f26ec602e32a314c9'
+            'ab4e0de1d2713e26350507368f046341c8f6a47a68ac346c2a823a2acb95292b0ed622d4f22d7e62d039b130bbfcb4ecdd646b064892a4279b762f072c6668b2'
             '7858e3203d5e63c9f72c512b642a7f10ce33a830001c6205465810f2708954d43a44afacf44f03b2047eb98d0de67e8725ce7fb5c91b2a08ae1d626bf7c8461d'
             'debd5ff60460de3a2a8116155ce3d3eb46a7c45fce0aa5f3dd4ea76ecca3819b93e253fc05b65aad4ccf9c6fb74c7bf18a688b0a697a0ad6f1f1f02506a7febe')
 
 prepare() {
 	cd "$srcdir/fm1player-zynthian-$_commit"
-	# each pinned tree (core path repository commit) from its archive (<repository>-<commit>/):
-	# a pinned commit without an archive among the sources stops here
+	# each pinned tree (core path repository commit) from its archive (<repository>-<commit>/), in
+	# the file's order: a nested tree (a submodule's path inside its parent's) lands in the parent's
+	# unpacked archive, linked before it; a pinned commit without an archive among the sources stops
+	# here
 	local core path url commit dir
 	while read -r core path url commit; do
 		case $core in ''|'#'*) continue ;; esac
@@ -95,7 +152,8 @@ build() {
 
 check() {
 	cd "$srcdir/fm1player-zynthian-$_commit"
-	# the C harness (plays a core, checks audio and screen), the knob ports, the panel test
+	# the C harness (plays a core, checks audio and screen), the knob ports, the panel, clock and
+	# latency tests, test_cores (every built core boots, draws its screen and sounds), test_params
 	make test
 	# the device panel widget against a fake shm file and the bundle's TTL
 	QT_QPA_PLATFORM=offscreen make test-widget
@@ -106,4 +164,6 @@ package() {
 	install -d "$pkgdir"/usr/lib/lv2
 	cp -r build/fm1player.lv2 "$pkgdir"/usr/lib/lv2/
 	chmod -R u=rwX,go=rX "$pkgdir"/usr/lib/lv2/fm1player.lv2
+	# the licence and the firmwares' notices (namcap: licences other than the common ones need files)
+	install -Dm644 LICENSE NOTICE -t "$pkgdir"/usr/share/licenses/$pkgname/
 }
