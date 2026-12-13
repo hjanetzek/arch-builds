@@ -26,8 +26,10 @@ release-manifest.py pins sees it):
   - tool: the component's own recipe tool (TOOLS: anton-ctrl's), which writes the whole recipe.
   - pins (extra): a file in the component's repository that pins further sources (fm1player-lv2's
     firmware-sources.txt: core path repository commit); the recipe's variables of those sources'
-    archives follow it. A repository there without a source in the recipe (or the other way
-    round) fails: add or remove it by hand.
+    archives follow it, path by path (one repository may be pinned at several paths and commits:
+    each source is found by its commit in the pin file at the recipe's commit). Trees added or
+    removed, a path's repository changed, or the recipe's sources not matching the pin file at its
+    commit fail: change those by hand.
   A new pkgver starts at pkgrel 0 (APKBUILD) or 1 (PKGBUILD). Every changed source (the archives
   of the new commits, the new tag) is downloaded, checked to unpack and hashed into sha512sums.
 - --commit: one git commit per recipe, "<pkg> <version>: <repo> commit <sha> (ease-release
@@ -261,39 +263,69 @@ def source_version(slug, sha, spec):
     return m.group(1)
 
 
-def move_pins(text, info, slug, sha, pinfile, primary):
-    """the recipe's variables of the sources pinned in the component's pin file"""
-    want = {}
+def read_pins(slug, sha, pinfile):
+    """the pin file's lines at a commit: {path: (repository URL, commit)}"""
+    out = {}
     for line in raw(slug, sha, pinfile).splitlines():
         f = line.split()
         if not f or f[0].startswith("#"):
             continue
         if len(f) < 4 or not HEX40.fullmatch(f[3]):
             raise Fail(f"{pinfile} at {sha[:12]}: can't read '{line}'")
-        url = rm.repo_url(f[2])
-        if want.get(url, f[3]) != f[3]:
-            raise Fail(f"{pinfile} at {sha[:12]}: {url} at two commits")
-        want[url] = f[3]
-    have = {}
+        if f[1] in out:
+            raise Fail(f"{pinfile} at {sha[:12]}: the path {f[1]} twice")
+        out[f[1]] = (rm.repo_url(f[2]), f[3])
+    return out
+
+
+def move_pins(text, info, slug, have, sha, pinfile, primary):
+    """the recipe's variables of the sources pinned in the component's pin file. A repository may
+    be pinned at several paths and commits (nested submodules: felucca-bsp, fm1-base): each source
+    is matched by its commit in the pin file at the recipe's commit (have), then follows its
+    paths' commits at the new one (sha)"""
+    old, new = read_pins(slug, have, pinfile), read_pins(slug, sha, pinfile)
+    recipe = set()
     for _, u in info["sources"]:
         p = rm.parse_source(u)
         if p and rm.repo_url(p[0]) != primary:
-            have[rm.repo_url(p[0])] = p[1]
-    if set(want) != set(have):
-        extra = sorted(set(want) - set(have))
-        gone = sorted(set(have) - set(want))
-        raise Fail(f"{pinfile} at {sha[:12]} pins other repositories than the recipe's sources"
+            recipe.add((rm.repo_url(p[0]), p[1]))
+    pinned = set(old.values())
+    if recipe != pinned:
+        diff = sorted(f"{u.rsplit('/', 1)[-1]} {c[:12]}" for u, c in recipe ^ pinned)
+        raise Fail(f"the recipe's sources aren't {pinfile} at its commit {have[:12]} ({', '.join(diff)}): "
+                   "fix the recipe by hand")
+    if set(old) != set(new):
+        extra, gone = sorted(set(new) - set(old)), sorted(set(old) - set(new))
+        raise Fail(f"{pinfile} at {sha[:12]} pins other trees than at {have[:12]}"
                    f"{' (new: ' + ', '.join(extra) + ')' if extra else ''}"
                    f"{' (no longer: ' + ', '.join(gone) + ')' if gone else ''}: add or remove them by hand")
-    changed = []
-    for url, commit in sorted(want.items()):
-        if have[url] == commit:
+    moves = {}  # (url, old commit) -> {new commits}
+    for path, (url, commit) in old.items():
+        if new[path][0] != url:
+            raise Fail(f"{pinfile} at {sha[:12]}: {path} is {new[path][0]}, was {url}: by hand")
+        moves.setdefault((url, commit), set()).add(new[path][1])
+    for (url, commit), to in moves.items():
+        if len(to) > 1:
+            raise Fail(f"{pinfile} at {sha[:12]}: {url} {commit[:12]} splits into {len(to)} commits "
+                       "(a source each): by hand")
+    if len({(u, next(iter(t))) for (u, _), t in moves.items()}) != len(moves):
+        raise Fail(f"{pinfile} at {sha[:12]}: two sources of one repository at one commit now: by hand")
+    # each source's variable, found before any is changed (two may swap commits)
+    plan = []
+    for (url, commit), to in sorted(moves.items()):
+        to = next(iter(to))
+        if to == commit:
             continue
-        m = re.search(rf"{re.escape(url)}/archive/\$\{{?(_\w+)\}}?\.tar\.gz", text)
-        if not m:
-            raise Fail(f"the source of {url} isn't an archive of a $_variable")
-        text = set_var(text, m.group(1), have[url], commit)
-        changed.append(f"{url.rsplit('/', 1)[-1]} {have[url][:12]} to {commit[:12]}")
+        names = [m.group(1) for m in
+                 re.finditer(rf"{re.escape(url)}/archive/\$\{{?(_\w+)\}}?\.tar\.gz", text)]
+        names = [n for n in names if re.search(rf"^{n}={commit}$", text, re.M)]
+        if len(names) != 1:
+            raise Fail(f"the source of {url} at {commit[:12]} isn't the archive of one $_variable")
+        plan.append((names[0], url, commit, to))
+    changed = []
+    for var, url, commit, to in plan:
+        text = set_var(text, var, commit, to)
+        changed.append(f"{url.rsplit('/', 1)[-1]} ({var}) {commit[:12]} to {to[:12]}")
     return text, changed
 
 
@@ -438,7 +470,7 @@ def move_one(name, comp, recipe, opts, tmp):
         else:
             raise Fail(f"unknown scheme {scheme}")
         if h.get("pins"):
-            text, changed = move_pins(text, info, slug, want, h["pins"], repo)
+            text, changed = move_pins(text, info, slug, have, want, h["pins"], repo)
             if changed:
                 extras.append(f"{h['pins']}: " + ", ".join(changed))
         if ver[0] != old[0]:
