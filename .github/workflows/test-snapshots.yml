@@ -5,7 +5,7 @@
 # (pipewire-jack, WirePlumber, a null sink: a desktop's audio setup; there in an X11 window on Xvfb,
 # with screenshots). Started by the build workflow after it published (pushes to main, and the
 # runs track.yml starts: ui says which zynthian-ui it built), and by hand:
-#   gh workflow run test-snapshots.yml [-f ui=zynthian-ui-testing|both]
+#   gh workflow run test-snapshots.yml [-f ui=zynthian-ui-testing|zynthian-ui-tomita|both]
 # zynthian-release.yml and zynthian-testing.yml start it with a reason (the zynthian-ui commit, in
 # the title, by which they find the run and watch it); such runs have a concurrency group of their
 # own (nothing else cancels them; zynthian-testing.yml cancels its own when a newer one replaces it).
@@ -24,9 +24,9 @@ on:
         type: string
         default: ""
       ui:
-        description: "the zynthian-ui package: zynthian-ui (branch main), zynthian-ui-testing (branch testing), or both"
+        description: "the zynthian-ui package: zynthian-ui (branch main), zynthian-ui-testing (branch testing), both of them, or zynthian-ui-tomita (upstream tomita, Tk UI)"
         type: choice
-        options: [zynthian-ui, zynthian-ui-testing, both]
+        options: [zynthian-ui, zynthian-ui-testing, both, zynthian-ui-tomita]
         default: zynthian-ui
       reason:
         description: "shown in the run's title (zynthian-release/-testing: the commit); a run with a reason isn't cancelled by newer runs"

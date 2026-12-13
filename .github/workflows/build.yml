@@ -12,7 +12,8 @@
 #
 # After publishing (pushes to main, or test: true) the factory snapshot test runs
 # (test-snapshots.yml, started here: zynthian-ui-testing if the plan built only that, both if it
-# built both, else zynthian-ui). Pushes made with the GITHUB_TOKEN start no workflow, so
+# built both, zynthian-ui-tomita if it built that and neither of them, else zynthian-ui). Pushes
+# made with the GITHUB_TOKEN start no workflow, so
 # track.yml, which commits new branch commits, starts this one by workflow_dispatch.
 name: build
 run-name: "${{ github.event_name == 'workflow_dispatch' && format('build: {0}{1}', inputs.packages, inputs.reason && format(' ({0})', inputs.reason) || '') || '' }}"
@@ -173,14 +174,16 @@ jobs:
           REPO: ${{ github.repository }}
           BUILT: "${{ needs.plan.outputs.x86_64 }} ${{ needs.plan.outputs.aarch64 }}"
         run: |
-          main= testing=
+          main= testing= tomita=
           for d in $BUILT; do
             case $d in
               */zynthian-ui) main=1 ;;
               */zynthian-ui-testing) testing=1 ;;
+              */zynthian-ui-tomita) tomita=1 ;;
             esac
           done
           ui=zynthian-ui
+          [ -z "$tomita" ] || [ -n "$main$testing" ] || ui=zynthian-ui-tomita
           [ -z "$testing" ] || ui=zynthian-ui-testing
           [ -z "$testing" ] || [ -z "$main" ] || ui=both
           echo "snapshot test: $ui"
