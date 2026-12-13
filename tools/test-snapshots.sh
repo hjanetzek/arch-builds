@@ -14,9 +14,10 @@
 #              cache/content/ for the next run
 #   --only     only snapshots whose name contains TEXT (e.g. 003)
 #   --packages what to install instead of zynthian-desktop (e.g. while it isn't published yet)
-#   --ui       the zynthian-ui package: zynthian-ui (default, the branch main) or
-#              zynthian-ui-testing (the branch testing; provides zynthian-ui), installed with
-#              the packages
+#   --ui       the zynthian-ui package: zynthian-ui (default, the branch main),
+#              zynthian-ui-testing (the branch testing; provides zynthian-ui) or zynthian-ui-tomita
+#              (upstream, Tk UI only: always in an Xvfb window, which Tk needs), installed with the
+#              packages
 #   --xvfb     zynthian in an X11 window (Xvfb, Qt's xcb platform) instead of offscreen; a
 #              screenshot after each snapshot (screenshots/*.png)
 #   --pipewire PipeWire with pipewire-jack and WirePlumber (a null sink as the output, in a D-Bus
@@ -102,12 +103,20 @@ docker run --rm --name "$c" "${DOCKER_ARCH_OPTS[@]}" --shm-size=1g --cap-add=SYS
 	launcher=zynthian-desktop
 	command -v zynthian-desktop >/dev/null || launcher="env ZYNTHIAN_UI=qt zynthian"
 	qpa="QT_QPA_PLATFORM=offscreen"
-	if [[ -n $XVFB ]]; then
+	# a zynthian-ui without the Qt UI (zynthian-ui-tomita): the Tk UI, which needs a display
+	tk=
+	[[ -f /usr/share/zynthian/zynthian-ui/zynthian_qt_main.py ]] || tk=1
+	[[ -z $tk ]] || command -v Xvfb >/dev/null || pacman -S --noconfirm --needed xorg-server-xvfb >>/out/pacman.log 2>&1
+	if [[ -n $XVFB || -n $tk ]]; then
 		su zyn -c "Xvfb :99 -screen 0 1280x800x24 -nolisten tcp >/tmp/xvfb.log 2>&1 &"
 		sleep 2
 		qpa="DISPLAY=:99 QT_QPA_PLATFORM=xcb"
-		sed -i "s|^SCREENSHOTS = .*|SCREENSHOTS = \":99\"|" /tmp/snapshot-test/test_snapshots.py
 	fi
+	[[ -z $XVFB ]] || sed -i "s|^SCREENSHOTS = .*|SCREENSHOTS = \":99\"|" /tmp/snapshot-test/test_snapshots.py
+	# when zynthian is up: the Qt UI says so; for the Tk UI the last start-up message (the websocket
+	# server, at the end of zynthian_gui.__init__; the test waits until nothing is busy)
+	ready="QML UI loaded"
+	[[ -z $tk ]] || ready="WebSocket server running"
 	if [[ -z $PIPEWIRE ]]; then
 		su zyn -c "jackd --no-realtime -d dummy -r 48000 -p 256 >/tmp/jackd.log 2>&1 &"
 		sleep 3
@@ -137,14 +146,15 @@ docker run --rm --name "$c" "${DOCKER_ARCH_OPTS[@]}" --shm-size=1g --cap-add=SYS
 		su zyn -c "export XDG_RUNTIME_DIR=$rt; setsid dbus-run-session -- bash /tmp/session.sh >/tmp/zynthian.log 2>&1 &"
 	fi
 	for i in $(seq 600); do
-		grep -q "QML UI loaded" /tmp/zynthian.log 2>/dev/null && break
+		grep -q "$ready" /tmp/zynthian.log 2>/dev/null && break
 		sleep 1
 	done
-	grep -q "QML UI loaded" /tmp/zynthian.log || { echo "FAIL: zynthian did not start"; tail -40 /tmp/zynthian.log; cp /tmp/*.log /out/; exit 3; }
+	grep -q "$ready" /tmp/zynthian.log || { echo "FAIL: zynthian did not start"; tail -40 /tmp/zynthian.log; cp /tmp/*.log /out/; exit 3; }
 	echo ">> zynthian started after ${i} s"
-	pid=$(pgrep -u zyn -f "zynthian_qt_main.py" | head -n 1)
+	pid=$(pgrep -u zyn -f "zynthian_qt_main\.py|zynthian_main\.py" | head -n 1)
 
-	# As zyninject.sh: the bootstrap only schedules the script on the Qt event loop
+	# As zyninject.sh: the bootstrap only schedules the script on the Qt event loop (the Tk UI: run
+	# at once; the script only starts a thread)
 	cat >/tmp/snapshot-test/boot.py <<-EOB
 	import sys as _zi_sys
 	def _zi_run(path="/tmp/snapshot-test/test_snapshots.py", output="/tmp/snapshot-test.jsonl"):
@@ -157,7 +167,10 @@ docker run --rm --name "$c" "${DOCKER_ARCH_OPTS[@]}" --shm-size=1g --cap-add=SYS
 	        with open(output, "a") as f:
 	            f.write(json.dumps({"error": traceback.format_exc()}) + "\n")
 	            f.write(json.dumps({"done": True}) + "\n")
-	_zi_sys.modules["PySide6.QtCore"].QTimer.singleShot(1, _zi_run)
+	if "PySide6.QtCore" in _zi_sys.modules:
+	    _zi_sys.modules["PySide6.QtCore"].QTimer.singleShot(1, _zi_run)
+	else:
+	    _zi_run()
 	EOB
 	chmod a+r /tmp/snapshot-test/boot.py
 	python3 -c "import sys; sys.remote_exec($pid, \"/tmp/snapshot-test/boot.py\")"

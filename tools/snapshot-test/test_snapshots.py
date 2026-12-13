@@ -127,6 +127,10 @@ def _write(obj):
 
 
 def _zyn_test():
+    # the Tk UI sets zyngui once zynthian_gui() returned (the harness starts the test a bit before)
+    deadline = time.monotonic() + 60
+    while zynthian_gui_config.zyngui is None and time.monotonic() < deadline:
+        time.sleep(0.5)
     ui = zynthian_gui_config.zyngui
     sm = ui.state_manager
     cm = sm.chain_manager
