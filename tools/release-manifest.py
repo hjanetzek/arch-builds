@@ -38,6 +38,13 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 # Owners whose repositories are ours (owned: tagged at releases); host/owner
 OWNED = {"github.com/hjanetzek", "codeberg.org/hjanetzek"}
+# The owned repositories tagged at releases (the zynthian-ease stack; the user's choice,
+# 2026-12-13): only these get ease-* tags, the other owned repositories (linux, mdt, teensy-audio,
+# circle, amyx, amyx-bazzline, drivenbymoss-rust, ...) are recorded in the manifest only.
+# nura-builds itself (the builder) is tagged too. EASE_TAG_TOKEN needs exactly these.
+TAGGED = {"hjanetzek/" + r for r in (
+    "zynthian-ui", "zyncoder", "zynthian-webconf", "zynthian-packages", "uniwidgets",
+    "jalv", "mdt-lv2", "anton-ctrl", "fm1player-zynthian")}
 HEX40 = re.compile(r"[0-9a-f]{40}")
 
 
@@ -408,14 +415,15 @@ def generate(a):
 
 
 def plan_tags(release, builder_url, builder_commit, components):
-    """the tags of a release: <release> in each owned GitHub repository at its commit; a repository
+    """the tags of a release: <release> in each repository of TAGGED (and the builder) at its
+    commit; a repository
     with several commits in the release gets <release>-<component> for each"""
     at = {}     # repo -> {commit: [component names]}
     if builder_commit:
         at.setdefault(builder_url, {}).setdefault(builder_commit, []).append("builder")
     for c in components:
         for e in [c] + c.get("sources", []):
-            if e.get("owned") and e.get("commit") and github_slug(e.get("repo")):
+            if e.get("owned") and e.get("commit") and github_slug(e.get("repo")) in TAGGED:
                 at.setdefault(e["repo"], {}).setdefault(e["commit"], []).append(c["name"])
     tags = []
     for repo, commits in sorted(at.items()):
