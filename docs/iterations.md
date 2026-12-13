@@ -671,3 +671,28 @@ the series tarball pinned in source= rather than per-patch files; no images yet.
   without a build.
 - For the fork's maintainer: `CONFIG_SECURITY_LANDLOCK=y` in both defconfigs, and
   `CONFIG_LSM="landlock"` in bcm2711_rt_defconfig (now empty); pacman 7's sandbox needs it.
+
+
+## 19. zynthian-ui-tomita: upstream zynthian-ui with nura-builds' port series
+
+User, 2026-12-13: nura-builds' zynthian-ui-tomita (upstream zynthian-ui, branch tomita, the Tk UI,
+with the port's patches) here too, with the same upstream commit and the same patch series, kept
+identical by a tool; the snapshot test for it.
+
+**Status:** done (2026-12-13); [desktop.md](desktop.md) "zynthian as upstream ships it".
+- `pkgs/zynthian/zynthian-ui-tomita` 0_git20261213-2: upstream 606ecf3b, 32 patches from
+  nura-builds main a753f319 (`aports/zynthian-upstream/zynthian-ui-tomita`), modelled on
+  zynthian-ui's PKGBUILD without the Qt dependencies; provides zynthian-ui, conflicts with
+  zynthian-ui and zynthian-ui-testing. Not in track-branches.sh (the series has to fit the commit).
+- `tools/zynthian-upstream-sync.sh [NURA_BUILDS | --fetch COMMIT]`: copies the series and rewrites
+  the PKGBUILD's sync block (`_nura_commit`, `_commit`, pkgver, pkgrel, patches, checksums) from the
+  APKBUILD at a nura-builds commit (the last one that changed the recipe).
+- The snapshot test knew only the Qt UI ("QML UI loaded", zynthian_qt_main.py, PySide6's QTimer):
+  without a Qt UI it now runs the Tk UI on Xvfb, ready at its websocket server message, and starts
+  the test at once; `ui=zynthian-ui-tomita` in test-snapshots.yml, and build.yml starts it when only
+  tomita was built. First run (49127561396): 9 of 15, the LinuxSampler/sfizz chains silent: the
+  content packs in /var/lib/zynthian/zynthian-data were unknown to upstream's paths; the port's
+  ZYNTHIAN_PACKS_DATA_DIR commit became nura-builds' patch 0032. Then (49129489725, after build
+  49129027663 published -2 for x86_64 and aarch64): 14 of 15 on all four jobs (x86_64/aarch64,
+  jackd/PipeWire). Left: 005's Fabla chain at -80 dB (silent below -70; the Qt UI's run has it at
+  -68.5, so it's barely audible there too: its pads point to /usr/share/drmr kits).
