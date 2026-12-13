@@ -1,0 +1,88 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Hannes Janetzek <hannes.janetzek@gmail.com>
+Date: Tue, 3 Nov 2026 01:45:41 +0100
+Subject: [PATCH] Update the (touch keypad) LEDs right after a screen change
+
+The LEDs depend on the screen, but only the status thread updated them,
+every 0.2 s: the touch keypad's buttons changed color visibly after the
+screen. show_screen() now refreshes them when the screen changed;
+refresh() doesn't advance the blink phase, and a lock keeps it from running
+alongside the status thread's update().
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+(cherry picked from commit 5dac9c6b9a943b308cc74c3d8ea066424697e4e3)
+---
+ zyngui/zynthian_gui.py         |  9 +++++++++
+ zyngui/zynthian_wsleds_base.py | 18 ++++++++++++++++--
+ 2 files changed, 25 insertions(+), 2 deletions(-)
+
+diff --git a/zyngui/zynthian_gui.py b/zyngui/zynthian_gui.py
+index 3ec36db6..7b632a3a 100644
+--- a/zyngui/zynthian_gui.py
++++ b/zyngui/zynthian_gui.py
+@@ -824,6 +824,15 @@ class zynthian_gui:
+                 if not dummy_show:
+                     self.hide_screens(exclude=screen)
+                 zynsigman.send(zynsigman.S_GUI, zynsigman.SS_GUI_SHOW_SCREEN, screen=screen)
++                screen_changed = True
++            else:
++                screen_changed = False
++
++        # The (touch keypad) LEDs depend on the screen: update them with it, not up to 0.2 s later
++        if screen_changed:
++            for wsleds in (self.wsleds, self.wsleds_v5touch):
++                if wsleds:
++                    wsleds.refresh()
+ 
+     def show_modal(self, screen=None):
+         self.show_screen(screen, hmode=zynthian_gui.SCREEN_HMODE_ADD)
+diff --git a/zyngui/zynthian_wsleds_base.py b/zyngui/zynthian_wsleds_base.py
+index 5c3d085c..f6560e5b 100644
+--- a/zyngui/zynthian_wsleds_base.py
++++ b/zyngui/zynthian_wsleds_base.py
+@@ -22,6 +22,7 @@
+ # ******************************************************************************
+ 
+ import logging
++import threading
+ import traceback
+ 
+ # Zynthian specific modules
+@@ -67,6 +68,8 @@ class zynthian_wsleds_base:
+         self.wsled_state_enabled = True
+         self.last_wsled_state = ""
+         self.wsled_state_changed = False
++        # update() runs in the status thread and, through refresh(), after screen changes
++        self.update_lock = threading.Lock()
+ 
+     def setup_colors(self):
+         # Predefined colors
+@@ -219,7 +222,17 @@ class zynthian_wsleds_base:
+         if self.metro_mode == 0 or (self.metro_mode == 1 and self.zynseq.playing_sequences == 0):
+             self.wsleds[self.beat_led] = self.beat_color
+ 
+-    def update(self):
++    def refresh(self):
++        """Update the LEDs for the current state right away (e.g. after a screen change),
++        without advancing the blink phase: the status thread updates them only every 0.2 s,
++        so the buttons changed visibly after the screen."""
++        self.update(advance=False)
++
++    def update(self, advance=True):
++        with self.update_lock:
++            self._update(advance)
++
++    def _update(self, advance):
+         # Ignore refreshes once end() has lighted-off the LEDs, so a late call
+         # from the status thread can't light them up again while exiting.
+         #TODO: Refactor to remove shadow of Tk update() method.
+@@ -253,7 +266,8 @@ class zynthian_wsleds_base:
+         # The power save pulse isn't a state color => reported as off.
+         self.update_wsled_state()
+ 
+-        self.blink_count += 1
++        if advance:
++            self.blink_count += 1
+ 
+     def update_wsled_state(self):
+         """Update the LED state string (wsled_state feedback, workflow capture, controller drivers) if needed"""
