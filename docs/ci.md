@@ -121,17 +121,25 @@ release file: its `releases/README.md`). Its workflow resolves every component t
 dispatches `ease-release` to nura-builds and here with `{release, key, dry_run, spec, report_to,
 components: {name: {repo, ref, commit}}, builder: {name, arches, images}}`. `ease-release.yml`:
 
-1. **Moves the tracked recipes** (`tools/track-branches.sh`'s `BRANCHES`: zynthian-ui, zyncoder,
+1. **Moves the recipes**: the tracked ones (`tools/track-branches.sh`'s `BRANCHES`: zynthian-ui, zyncoder,
    zynthian-webconf, zynthian-packages, zynthian-jalv) to the requested commits with
    `track-branches.sh --ref`, one commit each. A real release pushes them to `main`
    (`tools/ci-push.sh`). A dry run pushes them to the temporary branch `ease-dry-run/<key>`,
    which the run deletes at the end. A requested commit whose version isn't newer than the
-   recipe's (for zynthian-ui: an older commit) isn't moved: versions only go up.
+   recipe's (for zynthian-ui: an older commit) isn't moved: versions only go up. In the same
+   step, the **recipe-pinned** components (uniwidgets, fm1player-lv2, edrumsynth-lv2, mdt-va-lv2,
+   anton-ctrl) are moved by `tools/recipe-move.py` (a copy of nura-builds'
+   `scripts/recipe-move.py`, keep the two alike; schemes and handlers: nura-builds'
+   `docs/release-manifest.md`, "Recipe moves"): `_commit`, `pkgver` in the recipe's scheme
+   (uniwidgets from its `v<version>` tag, the mdt-lv2 plugins with the version of their
+   `CMakeLists.txt`, fm1player-lv2 with its firmware archives from `firmware-sources.txt`,
+   anton-ctrl by `tools/anton-ctrl-recipe.sh`), `pkgrel` 1 for a new `pkgver`, else + 1, and the
+   checksums of the new archives. One commit each,
+   `<pkg> <version>: <repo> commit <sha> (ease-release <key>)`. A commit older than the recipe's
+   fails the run: versions only go up (no rollbacks).
 2. **Checks every component** (`tools/release-manifest.py pins`): its recipe (directory name =
-   component name) must now pin exactly the requested commit, with a tag resolved. The others
-   (uniwidgets, fm1player-lv2, edrumsynth-lv2, mdt-va-lv2, anton-ctrl) aren't moved. A recipe at
-   another commit fails the run before building: move it by a commit first. Moving them
-   automatically is the next step.
+   component name) must now pin exactly the requested commit, with a tag resolved. A recipe at
+   another commit (one without a `recipe-move.py` handler) fails the run before building.
 3. **Builds** the components whose recipe version isn't published yet (`ci-check-release.sh`):
    `build.yml` with `reason "ease-release <key>"`, on the dry run's branch if there is one
    (`CI_REF` in `tools/ci-run-workflow.sh`), with `publish` unless it is a dry run. A real release
@@ -152,7 +160,8 @@ components: {name: {repo, ref, commit}}, builder: {name, arches, images}}`. `eas
 (`ease-YYYY-MM-DD[-N]` at the recipe commit of step 1) once both builders reported success. Images
 in the request are ignored (warning): arch-builds builds none in releases. Builds that aren't
 releases continue as before: zynthian-ui `main` pushes (`zynthian-release.yml`) and `track.yml`
-still build and publish into the same repository. `zynthian-release.yml` no longer writes a
+still build and publish into the same repository, but they are no releases (confirmed by the user,
+2026-12-13: releases only via zynthian-ease). `zynthian-release.yml` no longer writes a
 manifest. The older `arch-2026-12-13.json` / `latest.json` in `ease-manifests` came from it, and
 `latest.json` isn't updated any more.
 

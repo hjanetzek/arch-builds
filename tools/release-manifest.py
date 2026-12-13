@@ -517,8 +517,8 @@ def pins(a):
         else:
             shown = ref if ref == have or not have else f"{ref} = {have}"
             problems.append(f"{name}: the recipe {r['path']} ({r['version']}) builds {shown or '?'}, the release "
-                            f"wants {want} ({wref or 'commit'}): move the recipe to it first (a commit here; "
-                            "ease-release doesn't move recipes)")
+                            f"wants {want} ({wref or 'commit'}): recipe-move.py didn't move it (its error above; "
+                            "an older commit can't be moved to) - move the recipe by a commit")
     if a.checkout_refs:
         with open(a.checkout_refs, "w") as f:
             f.writelines(x + "\n" for x in refs)

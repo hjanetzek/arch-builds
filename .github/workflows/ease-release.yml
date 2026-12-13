@@ -4,15 +4,15 @@
 #
 # 1. the request: zynthian-ease's repository_dispatch `ease-release` (client_payload below), or by
 #    hand with the same JSON (report_to empty: no report)
-# 2. the tracked recipes (tools/track-branches.sh's BRANCHES: zynthian-ui, zyncoder,
-#    zynthian-webconf, zynthian-packages, zynthian-jalv) moved to the requested commits
-#    (track-branches.sh --ref), one commit each: pushed to main (tools/ci-push.sh), or in a dry run
-#    to the temporary branch ease-dry-run/<key> (deleted at the end)
+# 2. the recipes moved to the requested commits, one commit each: the tracked ones
+#    (tools/track-branches.sh's BRANCHES: zynthian-ui, zyncoder, zynthian-webconf,
+#    zynthian-packages, zynthian-jalv) by track-branches.sh --ref, the recipe-pinned ones
+#    (uniwidgets, fm1player-lv2, the mdt-lv2 plugins, anton-ctrl) by tools/recipe-move.py (_commit,
+#    version, checksums; nura-builds has the same script). Pushed to main (tools/ci-push.sh), or in
+#    a dry run to the temporary branch ease-dry-run/<key> (deleted at the end). A commit older than
+#    the recipe's can't be moved to (versions only go up): the run fails.
 # 3. every component checked against the recipes (release-manifest.py pins): each one's recipe
-#    must now pin exactly the requested commit. The other components (uniwidgets, fm1player-lv2,
-#    the mdt-lv2 plugins, anton-ctrl) aren't moved: a recipe at another commit fails the run
-#    (move it by a commit first). A tracked recipe that is past the requested commit can't go
-#    back either (versions only go up).
+#    must now pin exactly the requested commit.
 # 4. build.yml for the components whose recipe version isn't published yet (both architectures;
 #    publish unless dry run; a dry run builds on its branch), then the published check and the
 #    factory snapshot test (real runs that built something)
@@ -107,8 +107,10 @@ jobs:
             jq -r '.components | to_entries[] | "- \(.key): \(.value.repo) \(.value.ref // "") \(.value.commit[0:12])"' request.json
           } >> "$GITHUB_STEP_SUMMARY"
 
-      # The tracked recipes to the requested commits: moves.txt "name commit" for the components
-      # in track-branches.sh's BRANCHES (same repository); main (real) or ease-dry-run/<key>
+      # The recipes to the requested commits: moves.txt "name commit" for the components in
+      # track-branches.sh's BRANCHES (same repository), then tools/recipe-move.py for the others
+      # (the recipe-pinned ones; it skips the tracked ones); main (real) or ease-dry-run/<key>.
+      # moved.txt: "<recipe dir> <old commit> <new commit> <new version>" per moved recipe
       - name: Recipes at the commits
         id: recipes
         env:
@@ -124,8 +126,14 @@ jobs:
             jq -r --arg n "${dir##*/}" --arg r "$repo" '.[$n] | select(. != null and .repo == $r) | "\($n) \(.commit)"' components.json >> moves.txt
           done < <(sed -n '/^BRANCHES="/,/^"/p' tools/track-branches.sh | sed '1d;$d')
           echo "tracked recipes: $(awk '{print $1}' moves.txt | xargs)"
+          skip=$(awk '{printf " --skip %s", $1}' moves.txt)
           # shellcheck disable=SC2016 # expanded by the inner bash
-          move='while read -r n c; do tools/track-branches.sh --commit --only "$n" --ref "$c" || exit 1; done < moves.txt'
+          move='set -eo pipefail
+            while read -r n c; do tools/track-branches.sh --commit --only "$n" --ref "$c" || exit 1; done < moves.txt
+            # shellcheck disable=SC2086 # the --skip options
+            tools/recipe-move.py --components components.json --commit --release "$KEY" --via "$TRACK_VIA" $SKIP |
+              awk -F "\t" "{print \$2, \$5, \$6, \$4}"'
+          export SKIP=$skip
           if [ "$DRY" = false ]; then
             tools/ci-push.sh moved.txt bash -c "$move"
             ref=main
@@ -165,7 +173,7 @@ jobs:
           if ! python3 tools/release-manifest.py pins --recipes pkgs --components components.json > pins.txt; then
             cat pins.txt
             cat pins.txt >> "$GITHUB_STEP_SUMMARY"
-            echo "::error::a recipe isn't at the requested commit (a tracked one: past it, versions only go up; the others: move them by a commit first)"
+            echo "::error::a recipe isn't at the requested commit (past it: versions only go up; or a recipe recipe-move.py has no handler for: move it by a commit first)"
             exit 1
           fi
           cat pins.txt
