@@ -1,13 +1,13 @@
 # Maintainer: arch-builds <https://github.com/hjanetzek/arch-builds>
-# FM1Player: an LV2 instrument that runs FM-1 firmware cores (*.fm1core: FM1VST's C core ABI), all
-# sixteen of its build.sh (build.sh --list): ChoralRoot, CoralFlower, Felucca, FMini, GR!MM, Frodhes,
-# GHOULBOX, JIANT FM, Mini-Tone, OberVave, Skiff, Echofield, Mighty Arp, Mutable Dreams, Vector37
-# and ZEN-1, each built by build_cores.sh from FM1VST's own core recipes (FM1VST as the pin file
-# says: the fork hjanetzek/FM1VST, upstream main plus glue fixes meant for upstream). Two plugin
-# URIs in one bundle: urn:fm1player:lv2 (zynthian engine key "JV/FM1Player"; ports clock 67 and
-# latency 68, time:Position on midi_in) and urn:fm1player:felucca (fm1player_felucca.ttl). The
-# firmware's 240x240 screen and the FM-1's panel as a zynthian widget (a uniwidgets declaration;
-# the screen-only Tk widget needs PIL).
+# FM1Player: an LV2 instrument that runs FM-1 firmware cores (*.fm1core: FM1VST's C core ABI): the
+# eighteen not gated (FM1_GATED=0 sh build.sh --list): CoralFlower, Felucca, FMini, GR!MM, Frodhes,
+# GHOULBOX, JIANT FM, Mini-Tone, OberVave, Skiff, Echofield, Mighty Arp, Mutable Dreams, Vector37,
+# ZEN-1, DUB-1, FoMni-1 and AMB-1, each built by build_cores.sh from FM1VST's own core recipes
+# (FM1VST as the pin file says: the fork hjanetzek/FM1VST, upstream main plus glue fixes meant for
+# upstream). Two plugin URIs in one bundle: urn:fm1player:lv2 (zynthian engine key "JV/FM1Player";
+# ports clock 67 and latency 68, time:Position on midi_in) and urn:fm1player:felucca
+# (fm1player_felucca.ttl). The firmware's 240x240 screen and the FM-1's panel as a zynthian widget
+# (a uniwidgets declaration; the screen-only Tk widget needs PIL).
 #
 # Built from the fork github.com/hjanetzek/fm1player-zynthian, branch device-panel (upstream
 # ronsum/fm1player-zynthian 0.2.2 plus the device panel and the packaging hooks), with its build.sh:
@@ -20,27 +20,35 @@
 # git rev-parse --absolute-git-dir and fall back without one). The cores get their commits from the
 # pin file (FM1_COMMIT_<id>), make bundle writes SOURCES.txt from it into the bundle.
 #
-# ChoralRoot (0.46): included by the user's decision of 2026-12-14. Its CZ and PROPHET engines
-# compile in Casio's CZ-1 preset tones and Sequential's Prophet-5/10 factory programs as sound data;
-# the rights to those stay with Casio and Sequential (NOTICE; ChoralRootFM1's LICENSING.md). To drop
-# it: build() names the other fifteen cores, e.g.
-#   FM1_NO_FETCH=1 sh build.sh $(sh build.sh --list | sed 's/choralroot//')
-# (the bundle, its TTL's Firmware port and the tests follow what cores/ holds); the ChoralRootFM1
-# archive may stay a source (prepare() links every pin line), or goes with its pin line skipped there.
+# Gated firmwares: left out, by the user's decision of 2026-12-14 (packages are public builds; every
+# firmware whose licence isn't settled stays out of them). firmware-sources.txt marks them
+# ("#gated <core> <reason>"); build() builds without them (FM1_GATED=0), and their trees are no
+# sources here and not linked in prepare() (their pin lines are skipped), so neither the bundle
+# (cores/, SOURCES.txt) nor the source archives carry them; check() verifies the bundle. At 2b57fd0:
+#   choralroot  its CZ-1 and PROPHET engines compile in Casio's CZ-1 preset tones and Sequential's
+#               Prophet-5/10 factory programs as sound data (rights with Casio and Sequential)
+#   melodee     the same CZ and PROPHET sound data
+#   sloop       Hugelton's icon atlas (assets/icons.png) is all rights reserved; its GPL section 7
+#               permission asks for asset terms not yet published
+#   x0x         909 hi-hat, ride and crash samples ("ER-99 via 9W9") of unverified origin (maybe
+#               TR-909 ROM recordings)
+#   loom        builds in the same 909 cymbals since 0.14 (and needs patches/fm1-loom: patch(1)
+#               isn't a makedepend while only gated trees have patches)
 #
 # GPL corresponding source: the firmware sources are this recipe's source list (the archives at
 # the commits firmware-sources.txt and SOURCES.txt in the bundle list).
-# Licence: GPL-3.0-only as a whole (NOTICE: each built core is GPL-3.0-only; Echofield's app is MIT
-# and Mighty Arp's MPL-2.0, combined with FM1VST's GPL-3.0-only glue); the firmwares' parts keep
-# their own: MIT (DaisySP, Mutable Instruments code, Fukiai, ...), MPL-2.0 (fm1-base, felucca-bsp,
-# Mighty Arp), Apache-2.0 (msfa), BSD-2-Clause (JIANT's CMU dictionary subset), GPL-2.0-or-later
-# (Mini-Tone's reSID), GPL-3.0-or-later (Grids' drum map), OFL-1.1 (fonts), CC0-1.0 (samples),
-# CC-BY-4.0 (GR!MM's VocalSet wavetables), a public-domain image (ZEN-1); NOTICE in the bundle.
+# Licence: GPL-3.0-only as a whole (NOTICE: each built core is GPL-3.0-only; Echofield's app is MIT,
+# Mighty Arp's and AMB-1's MPL-2.0, combined with FM1VST's GPL-3.0-only glue); the firmwares'
+# parts keep their own: MIT (DaisySP, Mutable Instruments code, Fukiai, ...), MPL-2.0 (fm1-base,
+# felucca-bsp, Mighty Arp, AMB-1), Apache-2.0 (msfa), BSD-2-Clause (JIANT's CMU dictionary
+# subset), GPL-2.0-or-later (Mini-Tone's reSID), GPL-3.0-or-later (Grids' drum map), OFL-1.1
+# (fonts), CC0-1.0 (samples, FoMni-1's Chordian data), CC-BY-4.0 (GR!MM's VocalSet wavetables), a
+# public-domain image (ZEN-1); NOTICE in the bundle.
 pkgname=fm1player-lv2
-_commit=5895497674470f12cc7d9579ed4bfd8e4016a038
-# the firmware trees, at the commits firmware-sources.txt pins (one per line, in its order)
+_commit=2b57fd05dea6796a1ae325451ab53ee8aab225d8
+# the firmware trees of the cores not gated, at the commits firmware-sources.txt pins (one per
+# line, in its order)
 _fm1vst=fbea202ab2d3e42922e34301e90043ee0aaee13f
-_choralroot=47a2d8048fb43b35a667135836bce46da7310ad9
 _coralflower=46790b943bdb5e4143212d83dc495c832eefdbb8
 _felucca=a099e112dafc1654127ad5c9e560257dd0d31159
 _felucca_bsp=9670b5d34082700d0a7413eb6264abe1756c0ece
@@ -63,8 +71,13 @@ _mightyarp_bsp=5b0879bfadc69a17dbebb917fb6b86d516f19c44
 _mutabledreams=ad083fd5ea5907646b953834255b4c72c27fee3e
 _vector37=08742a4198f99e2db2846b00b70ed6808239c447
 _zen1=ec9295233ea64ddac224b58b4d07216706c1b8ee
+_dub=97c320e7c91005d4881f0f76b92bdf722c47228f
+_fomni=ba4797684aa09496f8a8b533396468221559ef1f
+_amb=b552bd0b62843894b737e43c90c63b323fb409ca
+_amb_base=97bb325e54d1f5a2187228956a350a2416f1c9f7
+_amb_bsp=7a9d4da25e966b7635b6282f6da87025a4568e7e
 pkgver=0.2.2_git20261214
-pkgrel=1
+pkgrel=2
 pkgdesc="FM1Player: FM-1 firmware cores (ChoralRoot, Felucca, GR!MM, ZEN-1, ...) as an LV2 instrument"
 arch=('x86_64' 'aarch64')
 url="https://github.com/hjanetzek/fm1player-zynthian"
@@ -79,7 +92,6 @@ makedepends=('cmake' 'python' 'python-pillow' 'python-fonttools' 'lv2')
 checkdepends=('python-pytest' 'uniwidgets' 'pyside6')
 source=("fm1player-zynthian-$_commit.tar.gz::https://github.com/hjanetzek/fm1player-zynthian/archive/$_commit.tar.gz"
         "FM1VST-$_fm1vst.tar.gz::https://github.com/hjanetzek/FM1VST/archive/$_fm1vst.tar.gz"
-        "ChoralRootFM1-$_choralroot.tar.gz::https://github.com/Quixotic7/ChoralRootFM1/archive/$_choralroot.tar.gz"
         "CoralFlower-$_coralflower.tar.gz::https://github.com/FicusFicusov/CoralFlower/archive/$_coralflower.tar.gz"
         "Felucca-$_felucca.tar.gz::https://github.com/hugelton/Felucca/archive/$_felucca.tar.gz"
         "felucca-bsp-$_felucca_bsp.tar.gz::https://github.com/hugelton/felucca-bsp/archive/$_felucca_bsp.tar.gz"
@@ -101,10 +113,14 @@ source=("fm1player-zynthian-$_commit.tar.gz::https://github.com/hjanetzek/fm1pla
         "felucca-bsp-$_mightyarp_bsp.tar.gz::https://github.com/hugelton/felucca-bsp/archive/$_mightyarp_bsp.tar.gz"
         "mutable-dreams-$_mutabledreams.tar.gz::https://github.com/kidbee85-beep/mutable-dreams/archive/$_mutabledreams.tar.gz"
         "Vector37-$_vector37.tar.gz::https://github.com/genkigenki/Vector37/archive/$_vector37.tar.gz"
-        "zen-1-$_zen1.tar.gz::https://github.com/aceyprime/zen-1/archive/$_zen1.tar.gz")
-sha512sums=('a90bbdfa479371272e491f2199bd1a0720df3909e9cfc4b1a217b0db8be609df315d645d34e0c98bd746dbd5e11a34d03f868c9bc7a59b99d19c01059b8861e4'
+        "zen-1-$_zen1.tar.gz::https://github.com/aceyprime/zen-1/archive/$_zen1.tar.gz"
+        "fm1-dub-$_dub.tar.gz::https://github.com/sbegueria/fm1-dub/archive/$_dub.tar.gz"
+        "fm1-fomni-$_fomni.tar.gz::https://github.com/charlesvestal/fm1-fomni/archive/$_fomni.tar.gz"
+        "fm1-amb-$_amb.tar.gz::https://github.com/charlesvestal/fm1-amb/archive/$_amb.tar.gz"
+        "fm1-base-$_amb_base.tar.gz::https://github.com/charlesvestal/fm1-base/archive/$_amb_base.tar.gz"
+        "felucca-bsp-$_amb_bsp.tar.gz::https://github.com/hugelton/felucca-bsp/archive/$_amb_bsp.tar.gz")
+sha512sums=('7dd249c75f38a7281b300d3dde4e471328b129dbd1878cc4e8a869d02bbeea088423b13fcba94a1ecfa0a5c560a291f24ced75496c3846b957fb58e7297e721d'
             '0e3004f8ba0cbc38589b24a5d349df1fe354d18b544a852c7c3a4790ca1b32083190a0372cea7eec3d860e28a881dd5f092ec73cc6a12491d059e5defee33584'
-            '1091669bd4b1167e23e822e463f3442f1408393705a30f6b87a5d7da9d14c4dd73ae10f748dd21c89571688f8ff6eefe2ffa20d6f99feebc6bf726c47bd0e323'
             '119a3eab3af97b6f96c35340bda65cabf3eb2debcfc17ca57e3e73ed18479503819737ea1405513764f7a63134169dcb9ec6d2d6d583be184f52716c9aa2e99e'
             '9372413d1106378d8f127a70f5cec6bee22996ebdc71c83778beb7090caae626c16a1fa9c16193f53df955a2716afd70e1c4325b88093f7d5e093951ea876dce'
             '11b452fb959c936d30144c1eac5f600df50b1cf2a4175ea3dbb9e547776993fe68778b60bfddb606e6a64c2e9f1faa35f87421601d1f900fcac5f1d6c323e6b7'
@@ -126,17 +142,24 @@ sha512sums=('a90bbdfa479371272e491f2199bd1a0720df3909e9cfc4b1a217b0db8be609df315
             '6e17ce8620b3d0a8e5f17833baa3210a322c8f73da53459844c6851edf04b3c6b3c26d16803fc5d3d18424f80d6bf2abf514264a4bb8138f26ec602e32a314c9'
             'ab4e0de1d2713e26350507368f046341c8f6a47a68ac346c2a823a2acb95292b0ed622d4f22d7e62d039b130bbfcb4ecdd646b064892a4279b762f072c6668b2'
             '7858e3203d5e63c9f72c512b642a7f10ce33a830001c6205465810f2708954d43a44afacf44f03b2047eb98d0de67e8725ce7fb5c91b2a08ae1d626bf7c8461d'
-            'debd5ff60460de3a2a8116155ce3d3eb46a7c45fce0aa5f3dd4ea76ecca3819b93e253fc05b65aad4ccf9c6fb74c7bf18a688b0a697a0ad6f1f1f02506a7febe')
+            'debd5ff60460de3a2a8116155ce3d3eb46a7c45fce0aa5f3dd4ea76ecca3819b93e253fc05b65aad4ccf9c6fb74c7bf18a688b0a697a0ad6f1f1f02506a7febe'
+            '5957fee61f5b78427545bcf621b72389d8c481a438812b6d6ac495126fcc917418dfdce29912631be9fc4d5d2025ab1d7ca790745d1f8e7a34555426a795c5c6'
+            'c7ac298061d214ff745e9994d543a4344dfe17ea68deeccb35b811102d5cb500b6cbc1528f26915a4d2a89421afbf4fd67fd4b1caacb2580fe7bf4be26aeb72b'
+            'd098e1326dcf78463d83983720272ec194a40642acfd2fcfd99f770752ee7120841e4b5e4c9eb884364ffc49fcf6a2e064cf7b2cff1e2047218af47fee5e1dd1'
+            '942e41c2e9449341924436b1b30a84ac19604aa87c8c21d2e7fb20ea49794fe58029551190d4468f4988e8d4b96a53beeefb2702fe8daaa7e6bcd39fcef36292'
+            '180b4ee8662b89e6143aa1e0b8ca31cba98a73dea88b7ff34414ad89532d0ae423f4853e54ca5eb4252d597bec3c9408adb036a444ad86b6e70561eba7d55f3e')
 
 prepare() {
 	cd "$srcdir/fm1player-zynthian-$_commit"
 	# each pinned tree (core path repository commit) from its archive (<repository>-<commit>/), in
 	# the file's order: a nested tree (a submodule's path inside its parent's) lands in the parent's
 	# unpacked archive, linked before it; a pinned commit without an archive among the sources stops
-	# here
-	local core path url commit dir
+	# here. The gated cores' pin lines are skipped: not built, no sources
+	local core path url commit dir gated
+	gated=" $(sh build.sh --gated) "
 	while read -r core path url commit; do
 		case $core in ''|'#'*) continue ;; esac
+		case $gated in *" $core "*) continue ;; esac
 		url=${url%.git}
 		dir=$srcdir/${url##*/}-$commit
 		[[ -d $dir ]] || { error "$path: $url at $commit is not among the sources"; return 1; }
@@ -148,7 +171,8 @@ prepare() {
 
 build() {
 	cd "$srcdir/fm1player-zynthian-$_commit"
-	FM1_NO_FETCH=1 sh build.sh
+	# the cores not gated (FM1_GATED=0 sh build.sh --list)
+	FM1_GATED=0 FM1_NO_FETCH=1 sh build.sh
 }
 
 check() {
@@ -158,6 +182,17 @@ check() {
 	make test
 	# the device panel widget against a fake shm file and the bundle's TTL
 	QT_QPA_PLATFORM=offscreen make test-widget
+	# no gated firmware in the bundle: no core of theirs, none of their trees in SOURCES.txt
+	local core path rest gated
+	gated=" $(sh build.sh --gated) "
+	while read -r core path rest; do
+		case $core in ''|'#'*) continue ;; esac
+		case $gated in *" $core "*) ;; *) continue ;; esac
+		if [ -e build/fm1player.lv2/cores/$core.fm1core ] ||
+			grep -q "^$path[[:space:]]" build/fm1player.lv2/SOURCES.txt; then
+			{ error "gated $core is in the bundle ($path)"; return 1; }
+		fi
+	done < firmware-sources.txt
 }
 
 package() {
