@@ -31,10 +31,16 @@ def main():
                 errors.append(r["error"])
             elif "start" in r:
                 start = r["start"]
-    rows, ok, nwarn, ready = [], 0, 0, []
+    rows, ok, nwarn, ready, settle, lr = [], 0, 0, [], [], {}
     for r in results:
-        warnings = [f"{c['chain']} ({'/'.join(c['engines'])}): {c['warning']}" for c in r["chains"]
-                    if c.get("warning")]
+        if "settle" in r:
+            settle.append((r["settle"]["seconds"], r["snapshot"]))
+        for c in r["chains"]:
+            if "lr" in c:
+                lr[c["lr"]["result"]] = lr.get(c["lr"]["result"], 0) + 1
+        warnings = list(r.get("warnings", []))
+        warnings += [f"{c['chain']} ({'/'.join(c['engines'])}): {c['warning']}" for c in r["chains"]
+                     if c.get("warning")]
         nwarn += len(warnings)
         for c in r["chains"]:
             for m in (c.get("meter"), c.get("retry")):
@@ -61,10 +67,18 @@ def main():
                              ("silent chains", silent), ("warning", warn), ("log", tb)):
             if items:
                 out.append(f"    {label}: " + "; ".join(sorted(set(items))))
+    stats_from = len(out)
+    if settle:
+        worst = max(settle)
+        out.append(f"settled after a load: max {worst[0]:.2f} s ({worst[1]}), "
+                   f"median {sorted(settle)[len(settle) // 2][0]:.2f} s")
+    if lr:
+        out.append("L/R at the mixer strips: " + ", ".join(f"{k} {v}" for k, v in sorted(lr.items())))
     if ready:
         worst = max(ready)
         out.append(f"meter ready after connecting: max {worst[0]:.3f} s ({worst[1]}), "
                    f"median {sorted(ready)[len(ready) // 2][0]:.3f} s")
+    stats = out[stats_from:]
     out.append(f"{ok} of {len(rows)} snapshots OK" + (f", {nwarn} warnings" if nwarn else "")
                + ("" if done else " (the test didn't finish)"))
     out += [f"test error: {e}" for e in errors]
@@ -79,6 +93,7 @@ def main():
                         f"{cell(silent)} | {cell(warn)} |\n")
             f.write(f"\n{ok} of {len(rows)} snapshots OK" + (f", {nwarn} warnings" if nwarn else "")
                     + ("" if done else " (unfinished)") + "\n")
+            f.write("".join(f"\n{line}\n" for line in stats))
     sys.exit(0 if done and ok == len(rows) and rows and not errors else 1)
 
 

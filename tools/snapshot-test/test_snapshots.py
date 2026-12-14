@@ -7,7 +7,9 @@
 # silent chain is measured again after RETRY_SECONDS: audible then = a warning, still silent = its
 # processors' JACK connections in the results; a meter that doesn't answer is replaced and the
 # measurement repeated: only a second failure counts as silent). Writes one JSON object per
-# snapshot to OUTPUT (JSON lines), then a final {"done": true}.
+# snapshot to OUTPUT (JSON lines), then a final {"done": true}. After a load the test waits until
+# zynthian settled (_settle) and records how long; per chain whether the mixer strip's inputs a/b
+# are fed from the processor's left/right outputs in that order (a warning if not).
 #
 # The parameters (NAME = value lines) are replaced by tools/test-snapshots.sh.
 
@@ -16,7 +18,9 @@ PEAK = "/tmp/snapshot-test/peak.py"
 LOG = "/tmp/zynthian.log"    # zynthian's output, for tracebacks and errors per snapshot
 DIR = ""                     # directory of .zss files; "" = the factory snapshots
 ONLY = ""                    # a substring of snapshot names: test only those
-SETTLE = 4                   # seconds after a load (engines finishing their start)
+SETTLE = 4                   # seconds after a load (engines finishing their start), at least
+SETTLE_TIMEOUT = 10.0        # seconds for the load to settle (nothing busy, the processors' ports
+                             # listed and routed, the main output fed): else a problem
 NOTE_SECONDS = 1.2           # how long the notes are held
 TAIL_SECONDS = 0.8           # measured after the notes' release
 RETRY_SECONDS = 2.0          # before a silent chain is measured again
@@ -214,6 +218,160 @@ def _measure_retrying(chan, record):
             lib_zyncore.ui_send_all_notes_off()
 
 
+def _meter_cmd(line):
+    """A meter command, the meter started (or replaced once) as needed; MeterError if both fail"""
+    for attempt in (1, 2):
+        try:
+            if _meter[0] is None:
+                _meter[0] = Meter()
+            return _meter[0].cmd(line)
+        except MeterError:
+            if _meter[0] is not None:
+                _meter[0].close()
+                _meter[0] = None
+            if attempt == 2:
+                raise
+
+
+def _jacknames(procs):
+    names = []
+    for proc in procs:
+        try:
+            names.append(proc.get_jackname())
+        except Exception:
+            pass
+    return [n for n in dict.fromkeys(names) if n]
+
+
+def _settle(sm, cm):
+    """Wait (up to SETTLE_TIMEOUT) until the load settled: nothing busy, every processor's ports
+    listed (zynautoconnect.wait_for_ports) and routed (no deferred autoconnect pending), something
+    feeding the main output. wait_for_ports and the port registration callback that sets
+    deferred_audio_connect exist only in zynthian-ui with commit 3356b1702 (testing): without them
+    only busy and the main output. Returns {seconds, settled, first: {condition: seconds}, ...}"""
+    try:
+        from zynautoconnect import zynthian_autoconnect as zac
+    except ImportError:
+        import zynautoconnect as zac
+    ports_check = hasattr(zac, "wait_for_ports")
+    t0 = time.monotonic()
+    first, info, missing0 = {}, {}, None
+    while True:
+        el = time.monotonic() - t0
+        conds = {"idle": not sm.is_busy()}
+        if ports_check:
+            missing = zac.wait_for_ports(_jacknames(list(cm.processors.values())), 0)
+            if missing0 is None:
+                missing0 = missing
+            # processors without ports because their engine's process ended (a plugin that
+            # crashed at its start: 014's Neural Amp Modeler without a model): nothing to wait for
+            ended = []
+            for name in missing:
+                procs = [p for p in list(cm.processors.values()) if name in _jacknames([p])]
+                if procs and all(_engine_ended(p) for p in procs):
+                    ended.append(name)
+            info["missing_ports"], info["engine_ended"] = missing, ended
+            conds["ports"] = not set(missing) - set(ended)
+            conds["routed"] = not getattr(zac, "deferred_audio_connect", False)
+        try:
+            n, outs = (_meter_cmd("sources").split() + [""])[:2]
+            info["sources"], info["main_output"] = int(n), outs
+            conds["sources"] = int(n) >= 1
+        except MeterError as e:
+            info["sources"] = str(e)
+            conds["sources"] = False
+        for k, v in conds.items():
+            if v and k not in first:
+                first[k] = round(el, 2)
+        if all(conds.values()) or el >= SETTLE_TIMEOUT:
+            break
+        time.sleep(0.2)
+    res = {"seconds": round(el, 2), "settled": all(conds.values()), "first": first,
+           "checks": sorted(conds)}
+    if missing0:
+        res["missing_ports_at_first"] = missing0
+    if not res["settled"]:
+        res["waiting_for"] = sorted(k for k, v in conds.items() if not v)
+        res.update(info)
+    if info.get("engine_ended"):
+        res["engine_ended"] = info["engine_ended"]
+    return res
+
+
+def _engine_ended(proc):
+    p = getattr(getattr(proc, "engine", None), "proc", "n/a")
+    if p == "n/a":
+        return False
+    if p is None:
+        return True
+    try:
+        if hasattr(p, "poll"):
+            return p.poll() is not None
+        if hasattr(p, "isalive"):
+            return not p.isalive()
+    except Exception:
+        pass
+    return False
+
+
+def _all_connections(cm):
+    pats = ["^zyntest_peak[^:]*:", "^system:playback_", "^zynmixer[^:]*:"]
+    pats += ["^" + re.escape(n) + "$" for n in os.environ.get("ZYNTHIAN_AUDIO_MAIN_OUTPUT", "").split("|") if n]
+    pats += _jacknames(list(cm.processors.values()))
+    try:
+        return json.loads(_meter_cmd("ports " + json.dumps(pats)))
+    except Exception as e:
+        return {"error": str(e)}
+
+
+def _side(port):
+    """0 left, 1 right, else a number to order by (out_1 < out_2), None if nothing says"""
+    name = port.split(":", 1)[-1]
+    if re.search(r"(?i)left|(^|[^a-z])f?l([^a-z]|$)", name) or re.search(r"[a-z0-9]L$", name):
+        return 0
+    if re.search(r"(?i)right|(^|[^a-z])f?r([^a-z]|$)", name) or re.search(r"[a-z0-9]R$", name):
+        return 1
+    m = re.search(r"(\d+)\D*$", name)
+    return int(m.group(1)) if m else None
+
+
+def _lr(chain):
+    """Whether the mixer strip the chain's processors feed gets their left/right outputs on its
+    inputs a/b in that order: {result: ok|swapped|mono|unconnected|unknown, strip, a, b}"""
+    # a jackname is a port name pattern (fluidsynth:(l|r)_00, zynaddsubfx:part0/...), as
+    # zynautoconnect matches it
+    pats = _jacknames(chain.get_processors())
+    if not pats:
+        return {"result": "unknown", "why": "no JACK ports"}
+    conns = json.loads(_meter_cmd("ports " + json.dumps(pats)))
+    sides = {}   # strip input (zynmixer...:input_NN) -> {"a": [ports], "b": [ports]}
+    for port, dsts in conns.items():
+        if port.startswith("zynmixer"):
+            continue
+        for d in dsts:
+            m = re.match(r"(zynmixer[^:]*:input_\d+)([ab])$", d)
+            if m:
+                sides.setdefault(m.group(1), {"a": [], "b": []})[m.group(2)].append(port)
+    if not sides:
+        return {"result": "unconnected"}
+    strip = sorted(sides)[0]
+    a, b = sides[strip]["a"], sides[strip]["b"]
+    res = {"strip": strip, "a": a, "b": b}
+    if len(sides) > 1:
+        res["other_strips"] = sorted(sides)[1:]
+    if not a or not b:
+        res["result"] = "unconnected"
+    elif set(a) & set(b):
+        res["result"] = "mono"
+    elif len(a) == 1 and len(b) == 1 and a[0].split(":")[0] == b[0].split(":")[0]:
+        sa, sb = _side(a[0]), _side(b[0])
+        res["result"] = "unknown" if sa is None or sb is None or sa == sb else \
+            "ok" if sa < sb else "swapped"
+    else:
+        res["result"] = "unknown"
+    return res
+
+
 def _connections(chain):
     """The JACK connections of the chain's processors and of the main output's meter"""
     pats = ["^zyntest_peak[^:]*:", "^system:playback_"]
@@ -224,7 +382,7 @@ def _connections(chain):
         except Exception:
             name = None
         if name:
-            pats.append("^" + re.escape(name) + ":")
+            pats.append(name)
     try:
         return json.loads(_meter[0].cmd("ports " + json.dumps(pats)))
     except Exception as e:
@@ -255,6 +413,12 @@ def _chain_audio(cm, chain):
             warnings.append("silent, audible on retry")
         elif _meter[0] is not None:
             res["connections"] = _connections(chain)
+    try:
+        res["lr"] = _lr(chain)
+    except Exception as e:
+        res["lr"] = {"result": "unknown", "why": str(e)}
+    if res["lr"]["result"] == "swapped":
+        warnings.append("L/R swapped at the mixer strip")
     if warnings:
         res["warning"] = "; ".join(dict.fromkeys(warnings))
     return res
@@ -299,7 +463,18 @@ def _zyn_test():
                 state = None
                 res["problems"].append(["load_snapshot raised", traceback.format_exc()[-300:]])
             res["load_seconds"] = round(time.monotonic() - t0, 1)
-            time.sleep(SETTLE)
+            res["settle"] = _settle(sm, cm)
+            st = res["settle"]
+            if st.get("engine_ended"):
+                # the engine's process ended (crashed; zynthian's log has why): a warning, as the
+                # chains are measured anyway (a dead effect shows as a silent chain)
+                res["warnings"] = [f"no JACK ports, engine process ended: {n}" for n in st["engine_ended"]]
+            if not st["settled"]:
+                st["connections"] = _all_connections(cm)
+                res["problems"].append(["not settled", f"after {SETTLE_TIMEOUT:.0f} s, waiting for "
+                                        + ", ".join(st["waiting_for"])
+                                        + "".join(f" ({n})" for n in st.get("missing_ports", []))])
+            time.sleep(max(0.0, SETTLE - res["settle"]["seconds"]))
             if state is None:
                 res["problems"].append(["load_snapshot failed", ""])
             for proc_id, (eng_code, preset) in sorted(expected.items()):

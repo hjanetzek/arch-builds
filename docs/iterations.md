@@ -345,6 +345,16 @@ listed in the report, not a failure); still silent = its processors' JACK connec
 (`connections`). A meter that doesn't answer in 10 s or errs is replaced and the measurement
 repeated: only a second failure counts. `SNAPSHOT_TEST_METER_FAULTS` (peak.py's
 `PEAK_TEST_FAULTS`: delay=S, hang=N, silent=N+M) tests these paths.
+**Settle and L/R** (2026-12-14, with zynthian-ui 3356b1702/b359c336d: late PipeWire ports routed,
+L/R paired in registration order): after `load_snapshot()` the test polls (0.2 s, up to 10 s) until
+nothing is busy, the main output has a source (the meter's `sources`) and, where zynthian-ui has
+them (testing from d43d71462; not the release package 67951c080 nor tomita), every processor's
+ports are listed (`zynautoconnect.wait_for_ports(..., 0)`) and no deferred autoconnect is pending;
+`settle` per snapshot (seconds, when each condition first held, the ports missing at first), max /
+median in the report; not settled = a problem with the connections dump. A processor whose engine
+process ended (014's Neural Amp Modeler: jalv aborts, "Unable to load model from: ''") is not
+waited for: a warning. Per chain `lr`: the mixer strip input a/b fed from the processor's left/right
+outputs (by port name) = ok / swapped (a warning) / mono / unconnected / unknown.
 
 ## 9. zynthian on a desktop, as a normal user
 

@@ -17,6 +17,8 @@ Commands (test_snapshots.py sends them; each answer starts with the command's na
                audio only a few cycles after connect() returned)
   reset        forget the peak (answers after the next process cycle)
   peak         "peak LINEAR DBFS": the highest absolute sample value since the last reset
+  sources      "sources N OUTPUTS": how many ports feed the main output (OUTPUTS: its ports,
+               separated by "|"), without connecting
   ports JSON   "ports JSON": {port: [connected ports]} for the ports whose names match one of the
                regular expressions in the JSON list (the test dumps a silent chain's connections)
   quit
@@ -161,6 +163,11 @@ with client:
                     time.sleep(1e6)
                 v = 0.0 if npeak in silent_at else peak[0]
                 reply(f"peak {v:.6f} {db(v):.1f}")
+            elif cmd == "sources":
+                outs = main_outputs()
+                n = sum(len([p for p in client.get_all_connections(d)
+                             if not p.name.startswith(client.name + ":")]) for d in outs)
+                reply(f"sources {n} {'|'.join(outs)}")
             elif cmd == "ports":
                 reply("ports " + json.dumps(ports_dump(json.loads(arg))))
             elif cmd == "quit":
