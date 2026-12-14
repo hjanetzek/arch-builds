@@ -2,11 +2,12 @@
 # FM1Player: an LV2 instrument that runs FM-1 firmware cores (*.fm1core: FM1VST's C core ABI), all
 # sixteen of its build.sh (build.sh --list): ChoralRoot, CoralFlower, Felucca, FMini, GR!MM, Frodhes,
 # GHOULBOX, JIANT FM, Mini-Tone, OberVave, Skiff, Echofield, Mighty Arp, Mutable Dreams, Vector37
-# and ZEN-1, each built by build_cores.sh from FM1VST's own core recipes. Two plugin URIs in one
-# bundle: urn:fm1player:lv2 (zynthian engine key "JV/FM1Player"; ports clock 67 and latency 68,
-# time:Position on midi_in) and urn:fm1player:felucca (fm1player_felucca.ttl). The firmware's 240x240
-# screen and the FM-1's panel as a zynthian widget (a uniwidgets declaration; the screen-only Tk
-# widget needs PIL).
+# and ZEN-1, each built by build_cores.sh from FM1VST's own core recipes (FM1VST as the pin file
+# says: the fork hjanetzek/FM1VST, upstream main plus glue fixes meant for upstream). Two plugin
+# URIs in one bundle: urn:fm1player:lv2 (zynthian engine key "JV/FM1Player"; ports clock 67 and
+# latency 68, time:Position on midi_in) and urn:fm1player:felucca (fm1player_felucca.ttl). The
+# firmware's 240x240 screen and the FM-1's panel as a zynthian widget (a uniwidgets declaration;
+# the screen-only Tk widget needs PIL).
 #
 # Built from the fork github.com/hjanetzek/fm1player-zynthian, branch device-panel (upstream
 # ronsum/fm1player-zynthian 0.2.2 plus the device panel and the packaging hooks), with its build.sh:
@@ -36,9 +37,9 @@
 # (Mini-Tone's reSID), GPL-3.0-or-later (Grids' drum map), OFL-1.1 (fonts), CC0-1.0 (samples),
 # CC-BY-4.0 (GR!MM's VocalSet wavetables), a public-domain image (ZEN-1); NOTICE in the bundle.
 pkgname=fm1player-lv2
-_commit=904b46106a1b35d1eccf88092566760c2cc16f93
+_commit=5895497674470f12cc7d9579ed4bfd8e4016a038
 # the firmware trees, at the commits firmware-sources.txt pins (one per line, in its order)
-_fm1vst=43705192adf9b882b44ff0fdf2e6d95670820b25
+_fm1vst=fbea202ab2d3e42922e34301e90043ee0aaee13f
 _choralroot=47a2d8048fb43b35a667135836bce46da7310ad9
 _coralflower=46790b943bdb5e4143212d83dc495c832eefdbb8
 _felucca=a099e112dafc1654127ad5c9e560257dd0d31159
@@ -62,8 +63,8 @@ _mightyarp_bsp=5b0879bfadc69a17dbebb917fb6b86d516f19c44
 _mutabledreams=ad083fd5ea5907646b953834255b4c72c27fee3e
 _vector37=08742a4198f99e2db2846b00b70ed6808239c447
 _zen1=ec9295233ea64ddac224b58b4d07216706c1b8ee
-pkgver=0.2.2_git20261213
-pkgrel=4
+pkgver=0.2.2_git20261214
+pkgrel=1
 pkgdesc="FM1Player: FM-1 firmware cores (ChoralRoot, Felucca, GR!MM, ZEN-1, ...) as an LV2 instrument"
 arch=('x86_64' 'aarch64')
 url="https://github.com/hjanetzek/fm1player-zynthian"
@@ -77,7 +78,7 @@ makedepends=('cmake' 'python' 'python-pillow' 'python-fonttools' 'lv2')
 # make test-widget: the device panel widget (pytest, uniwidgets, PySide6 offscreen)
 checkdepends=('python-pytest' 'uniwidgets' 'pyside6')
 source=("fm1player-zynthian-$_commit.tar.gz::https://github.com/hjanetzek/fm1player-zynthian/archive/$_commit.tar.gz"
-        "FM1VST-$_fm1vst.tar.gz::https://github.com/Quixotic7/FM1VST/archive/$_fm1vst.tar.gz"
+        "FM1VST-$_fm1vst.tar.gz::https://github.com/hjanetzek/FM1VST/archive/$_fm1vst.tar.gz"
         "ChoralRootFM1-$_choralroot.tar.gz::https://github.com/Quixotic7/ChoralRootFM1/archive/$_choralroot.tar.gz"
         "CoralFlower-$_coralflower.tar.gz::https://github.com/FicusFicusov/CoralFlower/archive/$_coralflower.tar.gz"
         "Felucca-$_felucca.tar.gz::https://github.com/hugelton/Felucca/archive/$_felucca.tar.gz"
@@ -101,8 +102,8 @@ source=("fm1player-zynthian-$_commit.tar.gz::https://github.com/hjanetzek/fm1pla
         "mutable-dreams-$_mutabledreams.tar.gz::https://github.com/kidbee85-beep/mutable-dreams/archive/$_mutabledreams.tar.gz"
         "Vector37-$_vector37.tar.gz::https://github.com/genkigenki/Vector37/archive/$_vector37.tar.gz"
         "zen-1-$_zen1.tar.gz::https://github.com/aceyprime/zen-1/archive/$_zen1.tar.gz")
-sha512sums=('0efff85be415fc131c28d7fddbc42c3a85db16bccc4b43e41477e4334fc2e0c29f5013410e10bfb3fd456b1dea402a5c1588b489c179f55b1b9fd90ca0b4e75d'
-            'c1babac5c4c587687e14ee0d637d4f346ceb8c59cbc921ec8f7e0abf3182a5e0c98496e6bb7f51250757f71824635b1ec908ecc833f8773e214937efdf79cbbe'
+sha512sums=('a90bbdfa479371272e491f2199bd1a0720df3909e9cfc4b1a217b0db8be609df315d645d34e0c98bd746dbd5e11a34d03f868c9bc7a59b99d19c01059b8861e4'
+            '0e3004f8ba0cbc38589b24a5d349df1fe354d18b544a852c7c3a4790ca1b32083190a0372cea7eec3d860e28a881dd5f092ec73cc6a12491d059e5defee33584'
             '1091669bd4b1167e23e822e463f3442f1408393705a30f6b87a5d7da9d14c4dd73ae10f748dd21c89571688f8ff6eefe2ffa20d6f99feebc6bf726c47bd0e323'
             '119a3eab3af97b6f96c35340bda65cabf3eb2debcfc17ca57e3e73ed18479503819737ea1405513764f7a63134169dcb9ec6d2d6d583be184f52716c9aa2e99e'
             '9372413d1106378d8f127a70f5cec6bee22996ebdc71c83778beb7090caae626c16a1fa9c16193f53df955a2716afd70e1c4325b88093f7d5e093951ea876dce'
