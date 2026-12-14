@@ -31,8 +31,10 @@ release-manifest.py pins sees it):
     archives follow it, path by path, repository and commit (one repository may be pinned at
     several paths and commits: each source is found by its repository and commit in the pin file
     at the recipe's commit; a path moved to another repository gets that repository's archive URL
-    and <repository>-$var.tar.gz name). Trees added or removed, or the recipe's sources not
-    matching the pin file at its commit fail: change those by hand.
+    and <repository>-$var.tar.gz name). The gated cores' trees ("#gated <core> <reason>" lines)
+    aren't the recipe's and are skipped, whatever their commits. Trees added or removed (also by a
+    core becoming gated or no longer gated), or the recipe's sources not matching the pin file at
+    its commit fail: change those by hand.
   A new pkgver starts at pkgrel 0 (APKBUILD) or 1 (PKGBUILD). Every changed source (the archives
   of the new commits, the new tag) is downloaded, checked to unpack and hashed into sha512sums.
 - --commit: one git commit per recipe, "<pkg> <version>: <repo> commit <sha> (ease-release
@@ -269,18 +271,24 @@ def source_version(slug, sha, spec):
 
 
 def read_pins(slug, sha, pinfile):
-    """the pin file's lines at a commit: {path: (repository URL, commit)}"""
-    out = {}
-    for line in raw(slug, sha, pinfile).splitlines():
+    """the pin file's trees at a commit, without the gated cores' ("#gated <core> <reason>" lines:
+    left out of the build and the recipe): ({path: (repository URL, commit)}, {gated path: core})"""
+    lines = raw(slug, sha, pinfile).splitlines()
+    gated = {m.group(1) for m in (re.match(r"#gated\s+(\S+)", l) for l in lines) if m}
+    out, skipped = {}, {}
+    for line in lines:
         f = line.split()
         if not f or f[0].startswith("#"):
             continue
         if len(f) < 4 or not HEX40.fullmatch(f[3]):
             raise Fail(f"{pinfile} at {sha[:12]}: can't read '{line}'")
-        if f[1] in out:
+        if f[1] in out or f[1] in skipped:
             raise Fail(f"{pinfile} at {sha[:12]}: the path {f[1]} twice")
-        out[f[1]] = (rm.repo_url(f[2]), f[3])
-    return out
+        if f[0] in gated:
+            skipped[f[1]] = f[0]
+        else:
+            out[f[1]] = (rm.repo_url(f[2]), f[3])
+    return out, skipped
 
 
 def move_pins(text, info, slug, have, sha, pinfile, primary):
@@ -288,7 +296,7 @@ def move_pins(text, info, slug, have, sha, pinfile, primary):
     be pinned at several paths and commits (nested submodules: felucca-bsp, fm1-base): each source
     is matched by its commit in the pin file at the recipe's commit (have), then follows its
     paths' commits at the new one (sha)"""
-    old, new = read_pins(slug, have, pinfile), read_pins(slug, sha, pinfile)
+    (old, old_gated), (new, new_gated) = read_pins(slug, have, pinfile), read_pins(slug, sha, pinfile)
     recipe = set()
     for _, u in info["sources"]:
         p = rm.parse_source(u)
@@ -300,7 +308,11 @@ def move_pins(text, info, slug, have, sha, pinfile, primary):
         raise Fail(f"the recipe's sources aren't {pinfile} at its commit {have[:12]} ({', '.join(diff)}): "
                    "fix the recipe by hand")
     if set(old) != set(new):
-        extra, gone = sorted(set(new) - set(old)), sorted(set(old) - set(new))
+        # (a gated core's trees are no trees here: when gating changes, its trees come or go too)
+        def why(path, gated, word):
+            return f" ({word} gated: {gated[path]})" if path in gated else ""
+        extra = [p + why(p, old_gated, "was") for p in sorted(set(new) - set(old))]
+        gone = [p + why(p, new_gated, "now") for p in sorted(set(old) - set(new))]
         raise Fail(f"{pinfile} at {sha[:12]} pins other trees than at {have[:12]}"
                    f"{' (new: ' + ', '.join(extra) + ')' if extra else ''}"
                    f"{' (no longer: ' + ', '.join(gone) + ')' if gone else ''}: add or remove them by hand")
