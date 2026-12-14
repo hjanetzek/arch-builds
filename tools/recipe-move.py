@@ -26,10 +26,11 @@ release-manifest.py pins sees it):
   - tool: the component's own recipe tool (TOOLS: anton-ctrl's), which writes the whole recipe.
   - pins (extra): a file in the component's repository that pins further sources (fm1player-lv2's
     firmware-sources.txt: core path repository commit); the recipe's variables of those sources'
-    archives follow it, path by path (one repository may be pinned at several paths and commits:
-    each source is found by its commit in the pin file at the recipe's commit). Trees added or
-    removed, a path's repository changed, or the recipe's sources not matching the pin file at its
-    commit fail: change those by hand.
+    archives follow it, path by path, repository and commit (one repository may be pinned at
+    several paths and commits: each source is found by its repository and commit in the pin file
+    at the recipe's commit; a path moved to another repository gets that repository's archive URL
+    and <repository>-$var.tar.gz name). Trees added or removed, or the recipe's sources not
+    matching the pin file at its commit fail: change those by hand.
   A new pkgver starts at pkgrel 0 (APKBUILD) or 1 (PKGBUILD). Every changed source (the archives
   of the new commits, the new tag) is downloaded, checked to unpack and hashed into sha512sums.
 - --commit: one git commit per recipe, "<pkg> <version>: <repo> commit <sha> (ease-release
@@ -299,33 +300,44 @@ def move_pins(text, info, slug, have, sha, pinfile, primary):
         raise Fail(f"{pinfile} at {sha[:12]} pins other trees than at {have[:12]}"
                    f"{' (new: ' + ', '.join(extra) + ')' if extra else ''}"
                    f"{' (no longer: ' + ', '.join(gone) + ')' if gone else ''}: add or remove them by hand")
-    moves = {}  # (url, old commit) -> {new commits}
+    moves = {}  # (url, old commit) -> {(new url, new commit)}: a path may move to another repository
     for path, (url, commit) in old.items():
-        if new[path][0] != url:
-            raise Fail(f"{pinfile} at {sha[:12]}: {path} is {new[path][0]}, was {url}: by hand")
-        moves.setdefault((url, commit), set()).add(new[path][1])
+        moves.setdefault((url, commit), set()).add(new[path])
     for (url, commit), to in moves.items():
         if len(to) > 1:
-            raise Fail(f"{pinfile} at {sha[:12]}: {url} {commit[:12]} splits into {len(to)} commits "
+            raise Fail(f"{pinfile} at {sha[:12]}: {url} {commit[:12]} splits into {len(to)} trees "
                        "(a source each): by hand")
-    if len({(u, next(iter(t))) for (u, _), t in moves.items()}) != len(moves):
+    if len({next(iter(t)) for t in moves.values()}) != len(moves):
         raise Fail(f"{pinfile} at {sha[:12]}: two sources of one repository at one commit now: by hand")
     # each source's variable, found before any is changed (two may swap commits)
     plan = []
     for (url, commit), to in sorted(moves.items()):
-        to = next(iter(to))
-        if to == commit:
+        nurl, ncommit = next(iter(to))
+        if (nurl, ncommit) == (url, commit):
             continue
         names = [m.group(1) for m in
                  re.finditer(rf"{re.escape(url)}/archive/\$\{{?(_\w+)\}}?\.tar\.gz", text)]
         names = [n for n in names if re.search(rf"^{n}={commit}$", text, re.M)]
         if len(names) != 1:
             raise Fail(f"the source of {url} at {commit[:12]} isn't the archive of one $_variable")
-        plan.append((names[0], url, commit, to))
+        plan.append((names[0], url, commit, nurl, ncommit))
     changed = []
-    for var, url, commit, to in plan:
-        text = set_var(text, var, commit, to)
-        changed.append(f"{url.rsplit('/', 1)[-1]} ({var}) {commit[:12]} to {to[:12]}")
+    for var, url, commit, nurl, ncommit in plan:
+        if ncommit != commit:
+            text = set_var(text, var, commit, ncommit)
+        if nurl != url:
+            # another repository: its archive URL, and the local name <repository>-$var.tar.gz (in
+            # source and, APKBUILD, sha512sums) after its name
+            v = rf"\$(?:\{{{var}\}}|{var}\b)"
+            text, n = re.subn(rf"{re.escape(url)}(/archive/{v}\.tar\.gz)", lambda m: nurl + m.group(1), text)
+            if n != 1:
+                raise Fail(f"the archive URL of {url} (${var}) isn't in the recipe once")
+            ob, nb = url.rsplit("/", 1)[-1], nurl.rsplit("/", 1)[-1]
+            if ob != nb:
+                text = re.sub(rf"(?<![\w.-]){re.escape(ob)}-({v}\.tar\.gz)", lambda m: nb + "-" + m.group(1), text)
+        what = f"{url.removeprefix('https://github.com/')} to {nurl.removeprefix('https://github.com/')} " \
+            if nurl != url else f"{url.rsplit('/', 1)[-1]} "
+        changed.append(f"{what}({var}) {commit[:12]} to {ncommit[:12]}")
     return text, changed
 
 
