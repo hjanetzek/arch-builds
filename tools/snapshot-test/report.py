@@ -6,7 +6,8 @@
 Per snapshot: OK (every processor there with its engine running and preset loaded, every chain
 that takes MIDI audible), or what's wrong: missing engines/plugins, missing presets (content
 packs), silent chains, errors in zynthian's log. Exit status 1 if a snapshot isn't OK or the test
-didn't finish.
+didn't finish. Warnings (a chain silent at first and audible when measured again, a meter that
+failed and was replaced) are listed but don't make a snapshot fail.
 """
 import json
 import sys
@@ -30,8 +31,15 @@ def main():
                 errors.append(r["error"])
             elif "start" in r:
                 start = r["start"]
-    rows, ok = [], 0
+    rows, ok, nwarn, ready = [], 0, 0, []
     for r in results:
+        warnings = [f"{c['chain']} ({'/'.join(c['engines'])}): {c['warning']}" for c in r["chains"]
+                    if c.get("warning")]
+        nwarn += len(warnings)
+        for c in r["chains"]:
+            for m in (c.get("meter"), c.get("retry")):
+                if m and "ready_s" in m:
+                    ready.append((m["ready_s"], f"{r['snapshot']} chain {c['chain']}"))
         missing = [w for c, w in r["problems"] if c in ("plugin not installed", "engine not installed",
                                                        "unknown engine")]
         presets = [w for c, w in r["problems"] if c.startswith("preset:")]
@@ -44,27 +52,33 @@ def main():
         status = "OK" if not (missing or presets or other or silent) else "PROBLEMS"
         ok += status == "OK"
         rows.append((r["snapshot"], status, len(audible), len(r["chains"]), missing, presets, other,
-                     silent, tracebacks, r.get("load_seconds")))
+                     silent, tracebacks, r.get("load_seconds"), warnings))
     out = []
     out.append(f"start: {start}")
-    for name, status, na, nc, missing, presets, other, silent, tb, secs in rows:
+    for name, status, na, nc, missing, presets, other, silent, tb, secs, warn in rows:
         out.append(f"{name}: {status} (audible chains {na}/{nc}, load {secs} s)")
         for label, items in (("missing", missing), ("preset", presets), ("other", other),
-                             ("silent chains", silent), ("log", tb)):
+                             ("silent chains", silent), ("warning", warn), ("log", tb)):
             if items:
                 out.append(f"    {label}: " + "; ".join(sorted(set(items))))
-    out.append(f"{ok} of {len(rows)} snapshots OK" + ("" if done else " (the test didn't finish)"))
+    if ready:
+        worst = max(ready)
+        out.append(f"meter ready after connecting: max {worst[0]:.3f} s ({worst[1]}), "
+                   f"median {sorted(ready)[len(ready) // 2][0]:.3f} s")
+    out.append(f"{ok} of {len(rows)} snapshots OK" + (f", {nwarn} warnings" if nwarn else "")
+               + ("" if done else " (the test didn't finish)"))
     out += [f"test error: {e}" for e in errors]
     print("\n".join(out))
     if md:
         with open(md, "a") as f:
-            f.write("| snapshot | result | audible chains | missing | presets | silent chains |\n")
-            f.write("|---|---|---|---|---|---|\n")
-            for name, status, na, nc, missing, presets, other, silent, tb, secs in rows:
+            f.write("| snapshot | result | audible chains | missing | presets | silent chains | warnings |\n")
+            f.write("|---|---|---|---|---|---|---|\n")
+            for name, status, na, nc, missing, presets, other, silent, tb, secs, warn in rows:
                 cell = lambda xs: "<br>".join(sorted(set(xs))) if xs else ""
                 f.write(f"| {name} | {status} | {na}/{nc} | {cell(missing + other)} | {cell(presets)} | "
-                        f"{cell(silent)} |\n")
-            f.write(f"\n{ok} of {len(rows)} snapshots OK" + ("" if done else " (unfinished)") + "\n")
+                        f"{cell(silent)} | {cell(warn)} |\n")
+            f.write(f"\n{ok} of {len(rows)} snapshots OK" + (f", {nwarn} warnings" if nwarn else "")
+                    + ("" if done else " (unfinished)") + "\n")
     sys.exit(0 if done and ok == len(rows) and rows and not errors else 1)
 
 

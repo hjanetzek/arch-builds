@@ -332,6 +332,19 @@ only the silence shows them. A pipewire-jack null sink's ports aren't "physical"
 PipeWire runs set `ZYNTHIAN_AUDIO_MAIN_OUTPUT` (a desktop's ALSA sink is physical: zynthian's
 autoconnect finds it by itself, not tested). The UI stays on its start screen (snapshots are
 loaded through the state manager, not the UI); the meters show the audio.
+**The meter's timing** (2026-12-14): a flake on aarch64 + PipeWire (001's Obxd chain silent, 2 of
+23 runs: its preset has no release and no effect after it) was the harness: a fresh `peak.py` per
+chain, the notes after a fixed 0.5 s, so a meter whose start (python, numpy, the JACK client, the
+connections, active a few cycles later under pipewire-jack) took longer than ~1.7 s missed the
+whole note; once a meter hung (20 s timeout, counted as silent). Now `peak.py` is one long-lived
+client (commands on stdin: connect, reset, peak, ports); before each chain's notes it connects to
+what feeds the main output and answers `ready` once the connections are listed and three process
+cycles ran with them (the ready time per chain is in the results, `meter.ready_s`; the report shows
+max/median). A silent chain is measured again after 2 s: audible then = a warning (`warning`,
+listed in the report, not a failure); still silent = its processors' JACK connections in the results
+(`connections`). A meter that doesn't answer in 10 s or errs is replaced and the measurement
+repeated: only a second failure counts. `SNAPSHOT_TEST_METER_FAULTS` (peak.py's
+`PEAK_TEST_FAULTS`: delay=S, hang=N, silent=N+M) tests these paths.
 
 ## 9. zynthian on a desktop, as a normal user
 

@@ -30,6 +30,8 @@
 # client on what feeds system:playback). Results, zynthian's log and a markdown summary go to
 # cache/logs/snapshot-test-<arch>/ (summary.md; also appended to $GITHUB_STEP_SUMMARY if set).
 # Exit status 1 if a snapshot isn't OK.
+# SNAPSHOT_TEST_METER_FAULTS: faults for the meter (peak.py's PEAK_TEST_FAULTS, e.g. delay=3 for a
+# slow meter), for testing the test's waits and retries.
 set -euo pipefail
 . "$(dirname "$0")/lib.sh"
 
@@ -70,6 +72,7 @@ start=$SECONDS
 set +e
 docker run --rm --name "$c" "${DOCKER_ARCH_OPTS[@]}" --shm-size=1g --cap-add=SYS_PTRACE --cap-add=SYS_RESOURCE \
 	"${mounts[@]}" -e ARCH="$arch" -e ARCH_BUILDS_PUBLISHED=1 -e CONTENT="$content" -e ONLY="$only" -e PACKAGES="$packages" -e PIPEWIRE="$pipewire" -e XVFB="$xvfb" \
+	-e METER_FAULTS="${SNAPSHOT_TEST_METER_FAULTS:-}" \
 	-e HOST_UID="$(id -u)" -e HOST_GID="$(id -g)" "$IMAGE" bash -euo pipefail -c "
 	{ $CONTAINER_PACMAN_SETUP } >/out/pacman.log 2>&1"'
 	audio="jack2"
@@ -98,7 +101,7 @@ docker run --rm --name "$c" "${DOCKER_ARCH_OPTS[@]}" --shm-size=1g --cap-add=SYS
 	fi
 
 	cp -r /snapshot-test /tmp/snapshot-test
-	sed -i "s|^ONLY = .*|ONLY = \"$ONLY\"|" /tmp/snapshot-test/test_snapshots.py
+	sed -i "s|^ONLY = .*|ONLY = \"$ONLY\"|; s|^METER_FAULTS = .*|METER_FAULTS = \"$METER_FAULTS\"|" /tmp/snapshot-test/test_snapshots.py
 	chmod -R a+rX /tmp/snapshot-test
 	launcher=zynthian-desktop
 	command -v zynthian-desktop >/dev/null || launcher="env ZYNTHIAN_UI=qt zynthian"
@@ -185,7 +188,7 @@ docker run --rm --name "$c" "${DOCKER_ARCH_OPTS[@]}" --shm-size=1g --cap-add=SYS
 	fi
 	pkill -TERM -f zynthian_desktop.sh || true
 	sleep 5
-	cp /tmp/zynthian.log /tmp/jackd.log /tmp/wireplumber.log /tmp/wpctl-status.log /out/ 2>/dev/null || true
+	cp /tmp/zynthian.log /tmp/jackd.log /tmp/wireplumber.log /tmp/wpctl-status.log /tmp/snapshot-test-meter.log /out/ 2>/dev/null || true
 	[[ ! -d /tmp/screenshots ]] || cp -r /tmp/screenshots /out/
 	cp /tmp/snapshot-test.jsonl /out/results.jsonl 2>/dev/null || touch /out/results.jsonl
 	status=0
