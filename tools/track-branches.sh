@@ -14,6 +14,7 @@
 # _p<YYYYMMDDhhmmss>; the base before it (2610, 1.12.1, ...) stays as it is. When the new
 # commit's date isn't later than the recipe's (a second commit on the same day, a force push to
 # an older commit), pkgver stays and pkgrel goes up: versions only ever go up, so pacman upgrades.
+# With --ref, a commit older than the recipe's (an ancestor of it) is skipped.
 # A new pkgver starts at pkgrel 1.
 #
 # Needs git, curl, sha512sum/sha256sum/b2sum and gh (the commit dates: GitHub's API; GH_TOKEN in CI).
@@ -24,10 +25,11 @@ cd "$ROOT"
 # recipe directory, repository, branch: the branches nura-builds' targets/zynthian.sh builds
 # (zynthian-ui main, zyncoder/zynthian-packages/zynthian-webconf nura), zynthian-ui's testing
 # branch (zynthian-ui-testing, nura-builds' targets/zynthian-testing.sh), zynthian's jalv fork
-# (nura: zynthian's asyncli plus the topic branches) and DrivenByMoss' Rust port (main; nura-builds
-# pins a commit by hand there). zynthian-data and zynthian-sys-config follow upstream zynthian's
+# (nura: zynthian's asyncli plus the topic branches) and DrivenByMoss' Rust port (main; normally
+# moved by drivenbymoss-rust's CI: drivenbymoss-release.yml). zynthian-data and zynthian-sys-config follow upstream zynthian's
 # repositories (fixed commits): not here.
-# The fourth column: flags (time, dispatch; "-": none).
+# The fourth column: flags (time: pkgver with the commit's time; dispatch: normally moved by the
+# repository's CI (repository_dispatch), a tip younger than three hours is left to it; "-": none).
 BRANCHES="
 pkgs/zynthian/zynthian-ui          hjanetzek/zynthian-ui        main     time,dispatch
 pkgs/zynthian/zynthian-ui-testing  hjanetzek/zynthian-ui        testing  time,dispatch
@@ -35,7 +37,7 @@ pkgs/zynthian/zyncoder             hjanetzek/zyncoder           nura     -
 pkgs/zynthian/zynthian-webconf     hjanetzek/zynthian-webconf   nura     -
 pkgs/zynthian/zynthian-packages    hjanetzek/zynthian-packages  nura     -
 pkgs/zynthian/zynthian-jalv        hjanetzek/jalv               nura     -
-pkgs/zynthian/drivenbymoss         hjanetzek/drivenbymoss-rust  main     -
+pkgs/zynthian/drivenbymoss         hjanetzek/drivenbymoss-rust  main     dispatch
 "
 
 commit= only= ref=
@@ -93,6 +95,13 @@ while read -r dir repo branch flags; do
 	[[ ,$flags, == *,time,* ]] && time=1
 	if [[ $tip == "$old" ]] && ! [[ -n $time && $pkgver =~ _git[0-9]{8}$ ]]; then
 		note "${dir##*/}: $repo $what, as the recipe"
+		continue
+	fi
+	# --ref (a dispatch, ease-release): a commit older than the recipe's (GitHub's compare: behind)
+	# is skipped, also for the recipes without time, whose pkgrel would go up at the older commit
+	if [[ -n $ref && $tip != "$old" ]] &&
+		[[ $(gh api "repos/$repo/compare/$old...$tip" --jq .status) == behind ]]; then
+		note "${dir##*/}: $repo $what is older than the recipe's ${old:0:12} ($pkgver-$pkgrel): skipped"
 		continue
 	fi
 

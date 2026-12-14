@@ -4,7 +4,10 @@
 # (the zynthian controller drivers are in zynthian-ui), with libdbm_nihost.so and its udev rule:
 # the Maschine Mk2 and JAM drivers drive the devices over hidraw in zynthian's process
 # (support/linux/ni_host, doc/ZYNTHIAN_INTEGRATION.md §10); the dbm-nihost daemon is not needed.
-# A fixed commit of https://github.com/hjanetzek/drivenbymoss-rust. prepare() fetches the crates
+# A fixed commit of https://github.com/hjanetzek/drivenbymoss-rust. New versions: automatic via
+# drivenbymoss-release.yml (drivenbymoss-rust's CI, after its tests pass on main; track.yml's
+# tools/track-branches.sh as the fallback): _commit, pkgver 26.1.0_p<the commit's time>, the
+# checksum; tools/recipe-move.py moves it too (ease-release). prepare() fetches the crates
 # of Cargo.lock (network). The udev rule is in /usr/lib/udev/rules.d (nura-builds: /etc, because
 # of postmarketOS' mkinitfs trigger; its post-install reload is systemd's alpm hook here).
 pkgname=drivenbymoss

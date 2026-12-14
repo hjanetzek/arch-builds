@@ -10,6 +10,7 @@
 | `zynthian-testing.yml` | zynthian-ui's CI, by hand | zynthian-ui-testing from an exact commit of testing |
 | `anton-ctrl-release.yml` | anton-ctrl's CI, by hand | anton-ctrl from an exact commit of main |
 | `anton-ctrl-testing.yml` | anton-ctrl's CI, by hand | anton-ctrl from an exact commit (testing) into the repository anton-ctrl-testing |
+| `drivenbymoss-release.yml` | drivenbymoss-rust's CI, by hand | drivenbymoss from an exact commit of drivenbymoss-rust main (track.yml: the fallback) |
 | `mdt-release.yml` | mdt's CI, by hand | microdexed-touch from an exact commit of mdt main, when mdt's packaging has a newer version |
 | `mdt-testing.yml` | mdt's CI, by hand | microdexed-touch from an exact commit (testing-* branches) into the repository mdt-testing |
 | `kernel-fork.yml` | the kernel fork's CI (hjanetzek/linux, nura-ci strand), by hand | a fork branch's series into its kernel PKGBUILD, built (aarch64) and published |
@@ -37,6 +38,7 @@ SHA (a branch name is refused: the run would build whatever the branch is when i
 | `zynthian-ui-testing` | `zynthian-testing.yml` | `zynthian-ui-testing <SHA>` | zynthian-ui-testing → releases `x86_64`, `aarch64` |
 | `anton-ctrl-release` | `anton-ctrl-release.yml` | `anton-ctrl-release <SHA>` | anton-ctrl → releases `x86_64`, `aarch64` |
 | `anton-ctrl-testing` | `anton-ctrl-testing.yml` | `anton-ctrl-testing <SHA>` | anton-ctrl → releases `anton-ctrl-testing-x86_64`, `-aarch64` |
+| `drivenbymoss-release` | `drivenbymoss-release.yml` | `drivenbymoss-release <SHA>` | drivenbymoss → releases `x86_64`, `aarch64` |
 | `mdt-release` | `mdt-release.yml` | `mdt-release <SHA>` | microdexed-touch → releases `x86_64`, `aarch64` |
 | `mdt-testing` | `mdt-testing.yml` | `mdt-testing <SHA>` | microdexed-touch → releases `mdt-testing-x86_64`, `-aarch64` |
 
@@ -51,7 +53,7 @@ gh run watch -R hjanetzek/arch-builds <id> --exit-status
 By hand: `gh workflow run <file> -f ref=<SHA>` (event workflow_dispatch, same run-name).
 
 **The token** (secret `ZYNTHIAN_ARCH_DISPATCH_TOKEN` in zynthian-ui and anton-ctrl,
-`ARCH_DISPATCH_TOKEN` in mdt): a
+`ARCH_DISPATCH_TOKEN` in mdt and drivenbymoss-rust): a
 fine-grained personal access token with access to `hjanetzek/arch-builds` only, permissions
 **Contents: read and write** (the dispatches endpoint needs it) and **Actions: read** (finding and
 watching the run). It doesn't need more: the workflows here push and publish with their own
@@ -62,7 +64,7 @@ watching the run). It doesn't need more: the workflows here push and publish wit
 1. **The recipe at the commit.** Release workflows commit it to main (bot commit
    "zynthian-ui 2610_git20261205215128-1: hjanetzek/zynthian-ui commit cf2572b64c26",
    "anton-ctrl 0.1.0.r20261206133754-1: ..."): `tools/track-branches.sh --only <recipe> --ref
-   <SHA> --commit` (zynthian-ui, zynthian-ui-testing; zynthian-ui-testing's recipe is the one
+   <SHA> --commit` (zynthian-ui, zynthian-ui-testing, drivenbymoss; zynthian-ui-testing's recipe is the one
    `tools/zynthian-ui-testing.sh` generates from zynthian-ui's), `tools/anton-ctrl-recipe.sh
    --if-newer --commit` (anton-ctrl, from anton-ctrl's own `packaging/arch/PKGBUILD` at the
    commit), `tools/mdt-recipe.sh --if-newer --commit` (microdexed-touch, see below). Pushed with `tools/ci-push.sh` (fetch, reset to origin/main, update, commit, push;
@@ -70,7 +72,9 @@ watching the run). It doesn't need more: the workflows here push and publish wit
    (main's recipe is the release's), nor does mdt-testing: written in the jobs' checkouts.
 2. **Versions** carry the commit's (committer) time, so that each commit has its own, ordered
    version: zynthian-ui(-testing) `2610_git<YYYYMMDDhhmmss>-1`, anton-ctrl
-   `<its pkgver>.r<YYYYMMDDhhmmss>-1`. microdexed-touch is the exception (nura-builds' policy, the
+   `<its pkgver>.r<YYYYMMDDhhmmss>-1`, drivenbymoss `26.1.0_p<YYYYMMDDhhmmss>-1` (a second commit
+   with the same time: pkgrel + 1; with `--ref`, track-branches.sh skips a commit older than the
+   recipe's). microdexed-touch is the exception (nura-builds' policy, the
    user 2026-12-04): its release version is mdt's packaging's pkgver/pkgrel
    (`2.0.13_git20261127-121`), so most mdt commits build nothing; testing builds
    `<pkgver without _git>_git<YYYYMMDDhhmmss>-1`. **A commit whose version isn't newer than the recipe's
@@ -96,7 +100,7 @@ CI doesn't count that as a failure).
 ### Concurrency
 
 - Release workflows: one group per workflow (`zynthian-release`, `ease-release`,
-  `anton-ctrl-release`, `mdt-release`), never
+  `anton-ctrl-release`, `drivenbymoss-release`, `mdt-release`), never
   cancelled; dispatches queue. GitHub keeps one pending run per group: a third dispatch while one
   runs and one waits replaces the waiting one (cancelled); the newer commit contains it.
 - Testing workflows: no workflow-level group (it would cancel a publish too). Their build jobs
