@@ -19,6 +19,8 @@ release-manifest.py pins sees it):
   - git-date: _commit, pkgver <base>_git<commit's committer date, UTC>; base the recipe's, or the
     version the component's source states (version: file and pattern, e.g. CMake's project()).
     Not a newer pkgver (the same day, or an older date): pkgver stays, pkgrel + 1.
+  - p-time: as git-date, with pkgver <base>_p<the committer date-time, UTC: YYYYMMDDhhmmss>
+    (drivenbymoss: the zynthian runs published such versions).
   - release: _commit, pkgver the source's version (version: file and pattern); the same version:
     pkgrel + 1.
   - tag: pkgver from a tag at the commit (the request's ref if it is one, else the highest
@@ -56,6 +58,7 @@ _spec.loader.exec_module(rm)
 HEX40 = re.compile(r"[0-9a-f]{40}")
 
 CMAKE_VERSION = r"^\s*project\s*\(\s*[\w.+-]+\s+VERSION\s+([0-9][0-9.]*)"
+CARGO_VERSION = r'^version\s*=\s*"([0-9][0-9.]*)"'  # the first one: [package]'s
 # pkgname -> scheme and extras (the module docstring)
 HANDLERS = {
     "uniwidgets": {"scheme": "tag"},
@@ -65,6 +68,7 @@ HANDLERS = {
     "edrumsynth-lv2": {"scheme": "release", "version": ("lxrdrums/CMakeLists.txt", CMAKE_VERSION)},
     "mdt-va-lv2": {"scheme": "git-date", "version": ("va/CMakeLists.txt", CMAKE_VERSION)},
     "anton-ctrl": {"scheme": "tool"},
+    "drivenbymoss": {"scheme": "p-time", "version": ("Cargo.toml", CARGO_VERSION)},
 }
 # scheme "tool": the command per recipe kind ({sha}, {file}), run in the repository's root; it
 # rewrites the recipe when the commit is newer than the recipe's version (else leaves it)
@@ -438,19 +442,20 @@ def move_one(name, comp, recipe, opts, tmp):
                        f"({show(kind, *old)}): {want[:12]}'s version isn't newer")
         ver = (new["pkgver"], new["pkgrel"])
     else:
-        if scheme in ("git-date", "release"):
+        if scheme in ("git-date", "p-time", "release"):
             if not info["commit"]:
                 raise Fail(f"{recipe['path']} has no _commit")
             if info["commit"] != have:
                 raise Fail(f"{recipe['path']}: _commit isn't the source's commit")
             text = set_var(text, "_commit", have, want)
         srcver = source_version(slug, want, h["version"]) if h.get("version") else None
-        if scheme == "git-date":
-            m = re.fullmatch(r"(.*)_git(\d{8})", info["pkgver"])
+        if scheme in ("git-date", "p-time"):
+            sep, digits = ("_git", 8) if scheme == "git-date" else ("_p", 14)
+            m = re.fullmatch(rf"(.*){sep}(\d{{{digits}}})", info["pkgver"])
             if not m:
-                raise Fail(f"pkgver {info['pkgver']} doesn't end in _git<YYYYMMDD>")
+                raise Fail(f"pkgver {info['pkgver']} doesn't end in {sep}<{'YYYYMMDDhhmmss'[:digits]}>")
             base = srcver or m.group(1)
-            ver = (f"{base}_git{date[:10].replace('-', '')}", first)
+            ver = (f"{base}{sep}{re.sub(r'[^0-9]', '', date)[:digits]}", first)
             if vercmp(kind, ver, old) <= 0:
                 if base != m.group(1):
                     raise Fail(f"{want[:12]}: version {ver[0]} isn't newer than {show(kind, *old)}")
