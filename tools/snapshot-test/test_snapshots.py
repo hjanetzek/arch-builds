@@ -413,6 +413,10 @@ def _chain_audio(cm, chain):
             warnings.append("silent, audible on retry")
         elif _meter[0] is not None:
             res["connections"] = _connections(chain)
+            # the processors' jacknames (port patterns) and whether their engine still runs
+            res["processors"] = [{"eng_code": p.eng_code, "jackname": (_jacknames([p]) or [None])[0],
+                                  "engine_ended": _engine_ended(p)} for p in chain.get_processors()
+                                 if p.eng_code not in INTERNAL]
     try:
         res["lr"] = _lr(chain)
     except Exception as e:
