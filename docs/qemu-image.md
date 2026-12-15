@@ -111,11 +111,13 @@ QEMU's user network only lets in what you forward, bound to the host's 127.0.0.1
   `realtime` and `audio`, greetd with Nura's real-time limits.
 - zynthian-desktop: zynthian-ui, uniwidgets, zynthian-jalv, the engines and LV2 plugins of the
   factory snapshots and zynthian's default engines; drivenbymoss; zynthian-webconf.
-- Not in it (size; install with pacman when wanted): `zynthian-factory-content` (2.1 GB: the SFZ
-  chains of the factory snapshots 001, 009, 010, 012, 014 stay silent without it), the optional
-  plugin sets, zynthian-ui's test dependencies.
+- Not in it (size): zynthian's factory content packs (about 2.1 GB: the SFZ chains of the factory
+  snapshots 001, 009, 010, 012, 014 stay silent without them; `sudo zynthian-factory-content`
+  downloads them, [desktop.md](desktop.md)), the optional plugin sets, zynthian-ui's test
+  dependencies. No man pages, docs or translations other than English (`NoExtract` in
+  `/etc/pacman.conf`: remove those lines and reinstall a package to get its files).
 - Updates: `sudo pacman -Syu` (Arch and the arch-builds repository; the keyring is made at the
-  first boot).
+  first boot; checked on the first published image: sync, signed downloads from both).
 - A larger disk: `qemu-img resize zynthian-arch-amd64.qcow2 +12G` before a boot; systemd-repart
   grows the root partition and its file system at the boot.
 
@@ -179,3 +181,10 @@ without failed units, greetd + cage + `zynthian_qt_main.py`, the websocket on lo
 webconf through the forward, PipeWire, sudo asking for the password, no `authorized_keys` and no
 `NOPASSWD`, the first-boot state (machine id, host keys, pacman keyring with arch-builds' key), no
 firewall; then a screenshot. Results in `DIR/test.log`; the VM is powered off at the end.
+
+## Measured
+
+2026-12-15, the first build ([iterations.md](iterations.md) 21): 1 749 680 128 bytes (1.63 GiB,
+608 packages, 3.8 GB root file system); the CI run 5 min (build 2 min, boot test 1.5 min, upload
+1.5 min); locally 1 min 54 s with cached packages. Boot to SSH 13-23 s, the UI's websocket up at
+22-30 s. The published file: `sha256sum -c` OK, `boot-test.sh` passed.

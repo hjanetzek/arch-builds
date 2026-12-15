@@ -777,7 +777,7 @@ For people outside this machine trying zynthian's Qt UI (uniwidgets' `tools/vm/q
 zynthian-ui's `run_qemu.sh`): the test VM's kiosk without its test-only settings, built by CI
 without a VM, published as `zynthian-latest/zynthian-arch-amd64.qcow2`.
 
-**Status:** in progress (2026-12-15); [qemu-image.md](qemu-image.md).
+**Status:** done (2026-12-15); [qemu-image.md](qemu-image.md).
 
 - The kiosk moved into `tools/zynthian-kiosk.sh` (functions), shared by `tools/vm-zynthian-setup.sh`
   (now only the test VM's extras) and `tools/image-qemu/setup.sh`; base refreshed to
@@ -789,3 +789,7 @@ without a VM, published as `zynthian-latest/zynthian-arch-amd64.qcow2`.
 - `tools/image-qemu/boot-test.sh`: passed with plain virtio-vga and with virgl, and grown to a 12G
   disk (systemd-repart + `x-systemd.growfs`): SSH with the password after 20-23 s, the UI's
   websocket after 28-30 s, no failed units.
+- CI (`zynthian-image.yml`, run 49634477395, by hand): build 2 min, the boot test with KVM on
+  ubuntu-24.04 passed (SSH after 13 s), published in 1.5 min to `zynthian-latest`
+  (1 749 680 128 bytes). Downloaded again: checksum OK, boot test passed, `pacman -Sy` and signed
+  downloads from Arch and arch-builds work in it.
