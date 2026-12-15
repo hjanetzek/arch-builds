@@ -719,3 +719,45 @@ identical by a tool; the snapshot test for it.
   49129027663 published -2 for x86_64 and aarch64): 14 of 15 on all four jobs (x86_64/aarch64,
   jackd/PipeWire). Left: 005's Fabla chain at -80 dB (silent below -70; the Qt UI's run has it at
   -68.5, so it's barely audible there too: its pads point to /usr/share/drmr kits).
+
+
+## 20. Test VMs for zynthian-ui: the zynthian base and tools/vm.sh
+
+Agreed with zynthian-ui's qt6-port session (2026-12-15; the user plans to move to Arch where
+possible): a lean Arch base for zynthian-ui's test workflow, no KDE, next to the desktop base, and a
+stable command line for it. The user's decisions (via qt6-port): no firewall and passwordless sudo
+in the test VMs, never in device images.
+
+**Status:** done (2026-12-15); [test-vm.md](test-vm.md).
+- `tools/vm-zynthian-setup.sh [all|deps] [USER]`: greetd autologin → cage →
+  `/usr/local/bin/zynthian-kiosk` (Nura's kiosk environment: first run, audio wait, full-screen
+  Qt UI on Wayland, `ZYNTHIAN_UI_WS_BIND=0.0.0.0`) → zynthian-desktop → zynthian-ui's launcher
+  with its restart loop; PipeWire + pipewire-jack + WirePlumber, rtkit, realtime/audio groups,
+  zynthian-desktop, zynthian-webconf (user service, lingering), uniwidgets, grim, XWayland; key-only
+  SSH, sudoers drop-in, password `raspberry` for webconf; firewalls masked; the test dependencies
+  (zynthian-ui's setup-deps list in Arch's names, a venv, jack2 unpacked into `/opt/jack` with a
+  `jackd` wrapper and `/opt/jack/env.sh`).
+- `tools/vm.sh` (base create/refresh/gc/path/list, new, start --headless/--gtk, stop, rm, list,
+  ssh, port, setup-deps, screenshot); variants in vm-common.sh (`--variant`,
+  `ARCH_BUILDS_VM_VARIANT`); vm-base.sh got `gc`/`path`, 4 vCPUs instead of 8; vm-run.sh `-D gtk`;
+  vm-new.sh `--variant`, grim screenshots.
+- Base `arch-zynthian-20261215-2` (cloud image 20261215.640028, linux 7.3.8, zynthian-ui
+  2610_git20261213181928-1, zynthian-desktop 1-5, webconf 2610_git20261213-1, greetd 0.10.3, cage
+  0.3.1, PipeWire 1.6.12, jack2 1.9.22 in /opt/jack): 3.0 GB, 681 packages. Create 254 s, refresh
+  47 s.
+- Tested on overlays (4 vCPUs): greetd/cage/zynthian Qt UI running (screenshot via screendump and
+  grim, 1280x800), PipeWire sink "Built-in Audio Analog Stereo", zynthian's JACK threads at
+  SCHED_FIFO 83, RTPRIO limit 98, memlock unlimited; webconf on 0.0.0.0:8080 through WEB_PORT
+  (302 → /login, /login 200); the websocket on 0.0.0.0:8370 through WS_PORT (101 Switching
+  Protocols); zynthian-ui's restart_ui.py: "PID 571 -> 775, ready after 3.1 s" in the same cage;
+  `systemctl restart greetd` and `restart tinydm`: zynthian up again in 2-6 s; setup-deps on a
+  running VM 3 s (nothing to do) with its jackd check (48000 Hz, 256 frames); pytest under
+  xvfb-run (Tk window) and a JACK-Client client on `/opt/jack`'s `jackd -d dummy`: passed; nft
+  ruleset empty, nftables/iptables masked; stop 4 s, rm, gc removed the first version.
+- Fixed on the way: greetd runs initial_session once per boot (`/run/greetd.run`): removed before
+  each start (drop-in), so a restart logs in again; zynthian-kiosk waits for the old zynthian after
+  a session restart (else zynthian-desktop's "already running"); XWayland added (cage logs an error
+  without it, the Tk UI needs it). A test command line containing `zynthian_qt_main.py` made
+  zynthian-desktop's pgrep think zynthian runs (test-vm.md).
+- Not tested: `--gtk` (no desktop session for the agent), zynthian-ui's own test_vm.sh/sync_ui.sh
+  against this VM (qt6-port's side), the factory content packs (not in the base).

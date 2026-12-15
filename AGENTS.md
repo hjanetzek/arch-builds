@@ -44,6 +44,9 @@ Read [docs/PLAN.md](docs/PLAN.md) (why, what, decisions) and [docs/iterations.md
     VMs below 2400 and 8370-8499). Never touch the fixed VMs: 2222 (the user's), 2240
     (nura-builds-builder), 2242 (nura-builds-compare-qt), nura-builds-test, the compare pairs,
     zynthianos-x86. Power your VM off when done (a guest poweroff can hang: wait ~90 s, then kill).
+  - the zynthian test VM base (no KDE: greetd + cage + zynthian's Qt UI, the test dependencies) is
+    `/mnt/ssd860/qemu/arch-zynthian/` next to `arch-base/`; `tools/vm.sh` is the command line for
+    both (docs/test-vm.md).
   - lessons from qt6-port: flatten a fresh base by booting it once as an overlay, then
     `qemu-img convert` (trims don't shrink a standalone qcow2), `discard=unmap`; OpenGL needs a
     render node (`/dev/dri/renderD128`, egl-headless when headless): fail clearly, no silent

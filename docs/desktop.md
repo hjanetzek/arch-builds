@@ -238,7 +238,7 @@ closing and shutting down):
 virgl on the host's GPU, an emulated Intel HDA sound card whose output QEMU wrote to a file. How
 to make such a VM: `tools/vm-base.sh create` (the Arch cloud image, the desktop, the repository),
 `tools/vm-new.sh NAME` (an overlay of it), `tools/vm-snapshot-test.sh NAME` (the factory snapshot
-test against the zynthian running in the session).
+test against the zynthian running in the session). The test VMs (also a lean zynthian variant without KDE): [test-vm.md](test-vm.md).
 
 | Step | Result |
 |---|---|

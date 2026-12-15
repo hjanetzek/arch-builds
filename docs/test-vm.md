@@ -1,0 +1,162 @@
+# Arch test VMs
+
+QEMU/KVM VMs on this machine for testing zynthian on Arch Linux: a read-only **base** per variant
+and copy-on-write **overlays** of it, one per test (new in seconds, removed when done). The
+conventions are the ones agreed with zynthian-ui's qt6-port session (AGENTS.md "A VM is OK too";
+its `tools/vm_base.sh`/`vm_new.sh` are the model), so its port allocator and ours see each other.
+
+**Test VMs only, never a device image:** the zynthian variant has passwordless sudo, a known
+password, no firewall and zynthian's websocket on all addresses. The forwarded ports listen on the
+host's 127.0.0.1 only.
+
+## Variants
+
+| Variant | Base | Setup script | What runs |
+|---|---|---|---|
+| `zynthian` (tools/vm.sh's default) | `arch-zynthian` | `tools/vm-zynthian-setup.sh` | greetd → cage → zynthian's Qt UI full-screen; PipeWire, webconf; zynthian-ui's test dependencies |
+| `desktop` (vm-base.sh/vm-new.sh's default) | `arch-base` | `tools/vm-desktop-setup.sh` | KDE Plasma (Wayland, SDDM autologin), PipeWire; zynthian installed by hand as [desktop.md](desktop.md) |
+
+Both start from the Arch Linux cloud image (checked against `keys/arch-boxes.asc`); cloud-init
+creates the user `user` with the host's `~/.ssh/id_*.pub` (public keys only) and passwordless
+sudo. Both have the arch-builds repository (key + `[arch-builds]` before `[core]`, as
+[desktop.md](desktop.md)), the ALSA sequencer on the 1 ms system timer, cloud-init off after the
+first boot.
+
+### The zynthian variant
+
+- **Session**: greetd's `initial_session` logs `user` in (no greeter) and runs
+  `/usr/local/bin/zynthian-cage` → `cage -d -s -- /usr/local/bin/zynthian-kiosk` →
+  `zynthian-desktop` → zynthian-ui's launcher (`/usr/bin/zynthian`,
+  `desktop/zynthian_desktop.sh`) → `python3 ./zynthian_qt_main.py`. Modelled on nura-builds' kiosk
+  (postmarketos-ui-zynthian: `zynthian-session.sh`, `/etc/cage-ui/zynthian.sh`): zynthian's first
+  run (`desktop/zynthian_firstrun.sh`), a wait for PipeWire's default sink, `ZYNTHIAN_UI=qt`,
+  `ZYNTHIAN_FULLSCREEN=1`, `ZYNTHIAN_UI_SCALE=auto`, `QT_QPA_PLATFORM=wayland`,
+  `QT_WAYLAND_DISABLE_WINDOWDECORATION=1`, `ZYNTHIAN_UI_WS_BIND=0.0.0.0`; zynthian-desktop adds the
+  JACK check, PipeWire's period (in a VM PipeWire's minimum, 1024; Nura forces 256) and the engine
+  rescan after plugin changes. Output scale 1 at the VM's screen size (`vm.sh start -R`, default
+  1280x800). Settings: `/etc/default/zynthian` (`ZYNTHIAN_UI`, `ZYNTHIAN_OUTPUT_SCALE`,
+  `ZYNTHIAN_OUTPUT_MODE`, `ZYNTHIAN_OUTPUT_TRANSFORM`, `ZYNTHIAN_QT_THEME`), read at each session
+  start. Log: `journalctl -t zynthian-kiosk` (cage, the launcher and zynthian).
+- **Audio**: PipeWire with pipewire-jack and WirePlumber (user services, lingering: running from
+  boot), rtkit, `user` in `realtime` and `audio`; greetd's service has Nura's real-time limits
+  (RTPRIO 95, MEMLOCK unlimited). QEMU's sound card is an Intel HDA without host output
+  (`-A wav` writes it to `NAME/audio.wav`).
+- **Packages** (arch-builds repository): zynthian-desktop (zynthian-ui, uniwidgets, zynthian-jalv,
+  the engines and LV2 plugins of the factory snapshots, zynthian's default engines),
+  zynthian-webconf (user service, all users, on 8080), grim, wlr-randr, XWayland (for
+  `ZYNTHIAN_UI=tk` and X11 plugin windows; cage starts it). Not in the base: the
+  factory content packs (`zynthian-factory-content`, 2.1 GB: the SFZ chains of 001, 009, 010, 012,
+  014 stay silent without them), the optional plugin sets.
+- **Access**: SSH key login only (password login off); `user`'s password is `raspberry` (as Nura's
+  images) for the webconf login; passwordless sudo (`/etc/sudoers.d/90-test-vm-user`).
+- **Firewall**: none. Arch enables none by default; the setup stops, disables and masks
+  nftables, iptables, ip6tables, firewalld and ufw where installed and flushes nftables' rules,
+  so 22, 8080 and 8370 are reachable through the forwards.
+- **Test dependencies** (zynthian-ui's `tools/test_vm.sh setup-deps`, in Arch's names):
+  base-devel, cmake, pkgconf, python-pip, python-pytest(-timeout, -cov), ruff, git, rsync,
+  xorg-server-xvfb (with `xvfb-run`), xorg-xauth, ttf-dejavu, mesa, the headers (pipewire-jack for
+  JACK, alsa-lib, liblo, libsndfile, libsamplerate, rubberband, fftw, nlohmann-json),
+  python-cffi, python-cairosvg, python-jsonschema, tk; a venv `~/zyntest-venv`
+  (`--system-site-packages`, a `.pth` for `/usr/share/zynthian/python`, moderngl-window and
+  pyopengltk from PyPI); `/etc/profile.d/zyntest.sh` puts the venv on `PATH` for login shells.
+  Run pytest as `python3 -m pytest` from the venv: `/usr/bin/pytest` is the system Python's and
+  doesn't see the modules zynthian-ui vendors (JACK-Client, pyliblo3, ...).
+- **A private jackd**: jack2 conflicts with pipewire-jack (both provide `libjack.so.0`), which
+  zynthian needs, so jack2's package (signature checked) is unpacked into `/opt/jack`, not
+  installed. `/usr/local/bin/jackd` is a wrapper that runs it with its own libraries
+  (`jackd --no-realtime -n NAME -d dummy -r 48000 -p 256`). Clients that should connect to it
+  need jack2's libjack: `. /opt/jack/env.sh` (`LD_LIBRARY_PATH=/opt/jack/usr/lib`,
+  `JACK_DRIVER_DIR`); without it they load pipewire-jack's libjack and talk to PipeWire. It is not
+  global (unlike Nura's test VM, `/etc/ld-musl-x86_64.path`) because the kiosk's zynthian runs on
+  PipeWire's JACK. glibc's getopt parses `-r 48000 -p 256` correctly: no option rewriting as on
+  musl.
+
+## The CLI: tools/vm.sh
+
+```
+tools/vm.sh base [--variant zynthian|desktop] create|refresh|gc|path|list
+tools/vm.sh new [--variant zynthian|desktop] NAME     # overlay of the current base; not started
+tools/vm.sh start NAME [--headless|--gtk] [-m MEM] [-c CPUS] [-R WxH]
+tools/vm.sh stop NAME
+tools/vm.sh rm NAME
+tools/vm.sh list
+tools/vm.sh ssh NAME [CMD...]
+tools/vm.sh port NAME ssh|web|ws
+tools/vm.sh setup-deps NAME                           # zynthian variant, running
+tools/vm.sh screenshot NAME FILE.png
+```
+
+- `new` and `start` print `SSH_PORT=`, `WEB_PORT=`, `WS_PORT=` on stdout (shell-sourceable; the
+  rest goes to stderr). `new` writes `$VM_ROOT/NAME/vm.env` (`BASE=`, `SSH_PORT=`, `WEB_PORT=`,
+  `WS_PORT=`, `CREATED=`, `VARIANT=`). An overlay keeps its base version: a later `base refresh`
+  doesn't change it.
+- `start`: headless by default (virgl through `egl-headless` on the host's render node), `--gtk` a
+  window (`gtk,gl=on`, needs a desktop session); 4 vCPUs, 6G, 1280x800 by default; waits for SSH.
+  Ports kept from vm.env while free, else new ones.
+- `stop`: `sudo systemctl poweroff`, killed after 90 s. `rm`: kills and deletes.
+- `ssh`: `user@127.0.0.1` with BatchMode, no host-key checks.
+- `base create`: the cloud image, first boot with the seed, the setup, a second boot as an overlay
+  (the session starts; zynthian's first run and LV2 scan land in the base), flattened, read-only;
+  `refresh`: the setup again on the current version (`pacman -Syu`), a new version. `gc` deletes
+  versions that aren't current and that no overlay under `$VM_ROOT` uses; `path` prints the
+  current version's file. One create/refresh per variant at a time (a lock).
+- `setup-deps`: `tools/vm-zynthian-setup.sh deps` in the running VM: the test packages, `/opt/jack`
+  (again only when jack2's version changed), the venv, and the check (a dummy jackd at
+  48000/256 and a JACK-Client client on it).
+- `screenshot`: QEMU's screendump; virgl scanouts have no surface for it, then `grim` in the
+  session (Plasma: spectacle).
+
+`tools/vm-base.sh [--variant V] ...` and `tools/vm-new.sh [--variant V] ...` keep working (their
+default is still `desktop`); `vm.sh` wraps them.
+
+## Paths and ports
+
+| What | Where |
+|---|---|
+| VM root | `$ARCH_BUILDS_VM_ROOT`, default `/mnt/ssd860/qemu` |
+| zynthian base | `arch-zynthian/arch-zynthian-YYYYMMDD[-N].qcow2` + `.info`, `.packages`; `arch-zynthian-current` |
+| desktop base | `arch-base/arch-base-YYYYMMDD[-N].qcow2` + `.info`, `.packages`; `arch-base-current` |
+| locks | `PREFIX/.lock` (create/refresh/gc), `arch-base/.lock.ports` (port allocation, both variants) |
+| an overlay | `NAME/disk.qcow2`, `vm.env`, `qemu.pid`, `qmp.sock`, `serial.log`, `run.log` |
+| base work VM | `arch-builds-zynthian-work` / `arch-builds-base-work` (only while create/refresh run) |
+
+Host ports (127.0.0.1): SSH **2600+N** → guest 22, webconf **8800+N** → guest 8080, websocket
+**9000+N** → guest 8370, with the first N where all three are free and in no other `*/vm.env`
+under the VM root (qt6-port's VMs use 2400-2599/8200-8399/8600-8799; the fixed VMs are below 2400
+and 8370-8499). Never host 8080 or 8370. Guest services listen on all addresses (QEMU's forward
+connects to 10.0.2.15): webconf on 0.0.0.0:8080, zynthian's websocket through
+`ZYNTHIAN_UI_WS_BIND=0.0.0.0` (its default is localhost only).
+
+## Restarting zynthian
+
+| What | How (in the guest) | What happens |
+|---|---|---|
+| restart the UI | `python3 - [TIMEOUT] < restart_ui.py` (zynthian-ui `tools/restart_ui.py`; from the host: `tools/vm.sh ssh NAME python3 - < .../tools/restart_ui.py`), or the CUIA `RESTART_UI` over OSC (UDP 1370) or the websocket | as on Nura: zynthian exits with 102, zynthian-ui's launcher loop starts it again inside the running cage; restart_ui.py waits for idle (`/STATUS/BUSY`), sends RESTART_UI, waits for the old PID to end and the new one to answer idle |
+| restart the session | `sudo systemctl restart greetd` (also `sudo systemctl restart tinydm`: an alias, so zynthian-ui's `sync_ui.sh -r` works unchanged) | a new greetd: the autologin again (its once-per-boot run file is removed before each start), cage, the launcher, zynthian; reads `/etc/default/zynthian` |
+| code from a checkout | zynthian-ui's `sync_ui.sh` into `/usr/share/zynthian/zynthian-ui` as on Nura, then one of the above | |
+
+Scripts that look for zynthian with `pgrep -f zynthian_qt_main.py` (zynthian-desktop's "already
+running" check, restart_ui.py) also match a shell whose command line contains that text, e.g.
+`vm.sh ssh NAME 'pgrep -f zynthian_qt_main.py; ...'`: zynthian-desktop then refuses to start
+after a session restart. Write such patterns as `zynthian_qt_main[.]py` or pipe the script in
+(`vm.sh ssh NAME bash -s < script`).
+
+## A test run, for example
+
+```sh
+eval "$(tools/vm.sh new mytest)"           # SSH_PORT= WEB_PORT= WS_PORT=
+tools/vm.sh start mytest >/dev/null        # about 20 s to SSH; zynthian up about 10 s later
+tools/vm.sh ssh mytest '. /etc/profile.d/zyntest.sh; . /opt/jack/env.sh;
+    cd ~/zynthian-ui-test/TREE && xvfb-run -a python3 -m pytest -q'
+curl -s http://127.0.0.1:$WEB_PORT/login >/dev/null && echo webconf OK   # login: user / raspberry
+tools/vm.sh ssh mytest python3 - 120 < ~/bastel/github/zynthian-ui/tools/restart_ui.py
+tools/vm.sh screenshot mytest /tmp/mytest.png
+tools/vm.sh stop mytest && tools/vm.sh rm mytest
+```
+
+## Measured
+
+2026-12-15, [iterations.md](iterations.md) 20: base `arch-zynthian-20261215-2` 3.0 GB allocated
+(681 packages, 40 GB virtual disk); `create` about 4 minutes, `refresh` under a minute when
+nothing changed; an overlay boots to SSH in about 20 s (systemd: 11 s), zynthian's Qt UI is up
+shortly after; RESTART_UI 3 s, a greetd restart 2-6 s; `stop` 4 s.
