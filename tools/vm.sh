@@ -121,7 +121,7 @@ case $cmd in
 		need_vm "$1"
 		[ "$VARIANT" = zynthian ] || die "$name: setup-deps is for the zynthian variant (this is $VARIANT)"
 		[ -n "$(vm_pid "$dir")" ] || die "$name: not running (vm.sh start $name)"
-		vm_ssh "$SSH_PORT" "sudo bash -s deps $vm_user" <"$tools_dir/vm-zynthian-setup.sh"
+		cat "$tools_dir/zynthian-kiosk.sh" "$tools_dir/vm-zynthian-setup.sh" | vm_ssh "$SSH_PORT" "sudo bash -s deps $vm_user"
 		;;
 	-h | --help | help) usage ;;
 	*) usage 1 ;;

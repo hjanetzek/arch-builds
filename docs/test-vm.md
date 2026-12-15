@@ -7,7 +7,8 @@ its `tools/vm_base.sh`/`vm_new.sh` are the model), so its port allocator and our
 
 **Test VMs only, never a device image:** the zynthian variant has passwordless sudo, a known
 password, no firewall and zynthian's websocket on all addresses. The forwarded ports listen on the
-host's 127.0.0.1 only.
+host's 127.0.0.1 only. The public image for others is [qemu-image.md](qemu-image.md): the same
+kiosk (`tools/zynthian-kiosk.sh`, shared), without these settings.
 
 ## Variants
 
@@ -31,12 +32,17 @@ first boot.
   (postmarketos-ui-zynthian: `zynthian-session.sh`, `/etc/cage-ui/zynthian.sh`): zynthian's first
   run (`desktop/zynthian_firstrun.sh`), a wait for PipeWire's default sink, `ZYNTHIAN_UI=qt`,
   `ZYNTHIAN_FULLSCREEN=1`, `ZYNTHIAN_UI_SCALE=auto`, `QT_QPA_PLATFORM=wayland`,
-  `QT_WAYLAND_DISABLE_WINDOWDECORATION=1`, `ZYNTHIAN_UI_WS_BIND=0.0.0.0`; zynthian-desktop adds the
+  `QT_WAYLAND_DISABLE_WINDOWDECORATION=1`, `ZYNTHIAN_UI_WS_BIND` from `/etc/default/zynthian`
+(the test VMs: `0.0.0.0`; unset in the public image); zynthian-desktop adds the
   JACK check, PipeWire's period (in a VM PipeWire's minimum, 1024; Nura forces 256) and the engine
   rescan after plugin changes. Output scale 1 at the VM's screen size (`vm.sh start -R`, default
   1280x800). Settings: `/etc/default/zynthian` (`ZYNTHIAN_UI`, `ZYNTHIAN_OUTPUT_SCALE`,
-  `ZYNTHIAN_OUTPUT_MODE`, `ZYNTHIAN_OUTPUT_TRANSFORM`, `ZYNTHIAN_QT_THEME`), read at each session
-  start. Log: `journalctl -t zynthian-kiosk` (cage, the launcher and zynthian).
+  `ZYNTHIAN_OUTPUT_MODE`, `ZYNTHIAN_OUTPUT_TRANSFORM`, `ZYNTHIAN_QT_THEME`, `ZYNTHIAN_UI_WS_BIND`),
+  read at each session start. Log: `journalctl -t zynthian-kiosk` (cage, the launcher and zynthian).
+  The kiosk (packages, scripts, greetd and its drop-in `50-zynthian-kiosk.conf`, linger, webconf,
+  the sequencer timer) is `tools/zynthian-kiosk.sh`, shared with the public image
+  ([qemu-image.md](qemu-image.md)); `tools/vm-base.sh` and `vm.sh setup-deps` send it in front of
+  `tools/vm-zynthian-setup.sh`, which keeps what only test VMs have (below).
 - **Audio**: PipeWire with pipewire-jack and WirePlumber (user services, lingering: running from
   boot), rtkit, `user` in `realtime` and `audio`; greetd's service has Nura's real-time limits
   (RTPRIO 95, MEMLOCK unlimited). QEMU's sound card is an Intel HDA without host output

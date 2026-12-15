@@ -155,7 +155,13 @@ prepare() {
 		desktop) setup_args=$vm_user ;;
 		*) setup_args="all $vm_user" ;;
 	esac
-	vm_ssh "$SSH_PORT" "sudo bash -s $setup_args" <"$tools_dir/$setup_script" >"$work/setup.log" 2>&1 || {
+	# the zynthian variant: the kiosk part it shares with the public image (functions) in front
+	case $vm_variant in
+		zynthian) setup_files="$tools_dir/zynthian-kiosk.sh $tools_dir/$setup_script" ;;
+		*) setup_files=$tools_dir/$setup_script ;;
+	esac
+	# shellcheck disable=SC2086 # a list of files
+	cat $setup_files | vm_ssh "$SSH_PORT" "sudo bash -s $setup_args" >"$work/setup.log" 2>&1 || {
 		tail -n 30 "$work/setup.log" >&2
 		die "setup failed (the VM keeps running: ssh -p $SSH_PORT $vm_user@127.0.0.1)"
 	}
