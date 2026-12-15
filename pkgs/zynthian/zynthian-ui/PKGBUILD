@@ -110,9 +110,12 @@ prepare() {
 
 build() {
 	cd "$srcdir/$_src"
-	# Native libraries, without RPATH: they go to /usr/lib/zynthian and only use system libraries
+	# Native libraries, without RPATH: they go to /usr/lib/zynthian and only use system libraries.
+	# zyntpi (C, the writer of jalv's timed automation; zynthian-ui 0cebaeb75, on testing) only in
+	# trees that have it, as nura-builds' recipe: install.sh installs it when it's in the tree
 	local lib
-	for lib in zynsmf zynseq zynaudioplayer zynmixer zynclippy zynaudio2midi; do
+	for lib in zynsmf zynseq zynaudioplayer zynmixer zynclippy zynaudio2midi zyntpi; do
+		[ -d zynlibs/$lib ] || continue
 		cmake -S zynlibs/$lib -B zynlibs/$lib/build \
 			-DCMAKE_BUILD_TYPE=None \
 			-DCMAKE_SKIP_RPATH=ON \

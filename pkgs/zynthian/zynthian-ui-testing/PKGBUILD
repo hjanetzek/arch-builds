@@ -27,7 +27,7 @@ pkgname=zynthian-ui-testing
 _commit=62b03fe94a6cd5b6a16f779834785387924fbf73
 _pyliblo3_commit=029b83a03b4f24d905f818591903411753901273
 pkgver=2610_git20261215035503
-pkgrel=1
+pkgrel=2
 provides=("zynthian-ui=$pkgver")
 conflicts=("zynthian-ui")
 pkgdesc="zynthian synthesizer platform: user interface and engine manager (testing branch)"
@@ -116,9 +116,12 @@ prepare() {
 
 build() {
 	cd "$srcdir/$_src"
-	# Native libraries, without RPATH: they go to /usr/lib/zynthian and only use system libraries
+	# Native libraries, without RPATH: they go to /usr/lib/zynthian and only use system libraries.
+	# zyntpi (C, the writer of jalv's timed automation; zynthian-ui 0cebaeb75, on testing) only in
+	# trees that have it, as nura-builds' recipe: install.sh installs it when it's in the tree
 	local lib
-	for lib in zynsmf zynseq zynaudioplayer zynmixer zynclippy zynaudio2midi; do
+	for lib in zynsmf zynseq zynaudioplayer zynmixer zynclippy zynaudio2midi zyntpi; do
+		[ -d zynlibs/$lib ] || continue
 		cmake -S zynlibs/$lib -B zynlibs/$lib/build \
 			-DCMAKE_BUILD_TYPE=None \
 			-DCMAKE_SKIP_RPATH=ON \
