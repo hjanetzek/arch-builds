@@ -35,8 +35,11 @@ first boot.
   `QT_WAYLAND_DISABLE_WINDOWDECORATION=1`, `ZYNTHIAN_UI_WS_BIND` from `/etc/default/zynthian`
 (the test VMs: `0.0.0.0`; unset in the public image); zynthian-desktop adds the
   JACK check, PipeWire's period (in a VM PipeWire's minimum, 1024; Nura forces 256) and the engine
-  rescan after plugin changes. Output scale 1 at the VM's screen size (`vm.sh start -R`, default
-  1280x800). Settings: `/etc/default/zynthian` (`ZYNTHIAN_UI`, `ZYNTHIAN_OUTPUT_SCALE`,
+  rescan at the first start and after plugin changes. Output scale 1 at the VM's screen size
+  (`vm.sh start -R`, default 1280x800): `vm-run.sh` passes it as the SMBIOS SKU
+  `nura-screen=WxH`, which the session applies with `wlr-randr --custom-mode` unless
+  `ZYNTHIAN_OUTPUT_MODE` is set (QEMU's GTK window would otherwise start at 640x480; as Nura's
+  kiosk and zynthian-ui's `run_qemu.sh -R`; `zynthian-screen=WxH` works too; no SKU: 1280x800). Settings: `/etc/default/zynthian` (`ZYNTHIAN_UI`, `ZYNTHIAN_OUTPUT_SCALE`,
   `ZYNTHIAN_OUTPUT_MODE`, `ZYNTHIAN_OUTPUT_TRANSFORM`, `ZYNTHIAN_QT_THEME`, `ZYNTHIAN_UI_WS_BIND`),
   read at each session start. Log: `journalctl -t zynthian-kiosk` (cage, the launcher and zynthian).
   The kiosk (packages, scripts, greetd and its drop-in `50-zynthian-kiosk.conf`, linger, webconf,
@@ -47,7 +50,9 @@ first boot.
   boot), rtkit, `user` in `realtime` and `audio`; greetd's service has Nura's real-time limits
   (RTPRIO 95, MEMLOCK unlimited). QEMU's sound card is an Intel HDA without host output
   (`-A wav` writes it to `NAME/audio.wav`).
-- **Packages** (arch-builds repository): zynthian-desktop (zynthian-ui, uniwidgets, zynthian-jalv,
+- **Packages** (arch-builds repository; the list `kiosk_packages` in `tools/zynthian-kiosk.sh`,
+  as the public image: Nura's kiosk plugin set, zynthian-lv2-plugins, eDrumSynth, FM1Player,
+  mdt-va-lv2, anton-ctrl): zynthian-desktop (zynthian-ui, uniwidgets, zynthian-jalv,
   the engines and LV2 plugins of the factory snapshots, zynthian's default engines),
   drivenbymoss (controller drivers, as Nura's image: without it zynthian-ui's suite skips 35
   tests), zynthian-webconf (user service, all users, on 8080), grim, wlr-randr, XWayland (for
@@ -55,7 +60,8 @@ first boot.
   factory content packs (`zynthian-factory-content`, 2.1 GB: the SFZ chains of 001, 009, 010, 012,
   014 stay silent without them), the optional plugin sets.
 - **Access**: SSH key login only (password login off); `user`'s password is `raspberry` (as Nura's
-  images) for the webconf login; passwordless sudo (`/etc/sudoers.d/90-test-vm-user`).
+  images) for the webconf login; passwordless sudo (`/etc/sudoers.d/90-test-vm-user`), no sudo
+  lecture.
 - **Firewall**: none. Arch enables none by default; the setup stops, disables and masks
   nftables, iptables, ip6tables, firewalld and ufw where installed and flushes nftables' rules,
   so 22, 8080 and 8370 are reachable through the forwards.

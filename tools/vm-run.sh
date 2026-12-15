@@ -87,6 +87,7 @@ set -- -nodefaults -machine q35 -smp "$cpus" -m "$mem" -enable-kvm -cpu host \
 	-device virtio-net-pci,netdev=net,romfile= \
 	-device virtio-tablet-pci -device virtio-keyboard-pci \
 	-device "virtio-vga-gl,xres=$xres,yres=$yres" -display "$dispopt" \
+	-smbios "type=1,sku=nura-screen=${xres}x${yres}" \
 	-audiodev "$aud" -device intel-hda -device hda-output,audiodev=snd \
 	-device virtio-rng-pci \
 	-serial "file:$dir/serial.log" -qmp "unix:$dir/qmp.sock,server=on,wait=off" \

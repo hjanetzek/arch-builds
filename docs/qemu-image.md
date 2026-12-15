@@ -78,8 +78,8 @@ websocket on all addresses, the test dependencies).
 
 ## Logging in
 
-- User **`user`**, password **`raspberry`** (as Nura's images). sudo asks for the password (wheel).
-  root is locked.
+- User **`user`**, password **`raspberry`** (as Nura's images). sudo asks for the password (wheel;
+  no lecture: `/etc/sudoers.d/05-no-lecture`). root is locked.
 - SSH: password login allowed, no keys in the image (`ssh-copy-id` your own). Host keys are made
   at the first boot. `PerSourcePenalties no` (under QEMU's user network every connection comes from
   10.0.2.2: a tool polling the port would lock the host out).
@@ -109,8 +109,16 @@ QEMU's user network only lets in what you forward, bound to the host's 127.0.0.1
   "The zynthian variant".
 - Audio: PipeWire with pipewire-jack and WirePlumber (user services, lingering), rtkit; `user` in
   `realtime` and `audio`, greetd with Nura's real-time limits.
-- zynthian-desktop: zynthian-ui, uniwidgets, zynthian-jalv, the engines and LV2 plugins of the
-  factory snapshots and zynthian's default engines; drivenbymoss; zynthian-webconf.
+- The plugins and engines of Nura's kiosk (postmarketos-ui-zynthian's dependencies, in arch-builds'
+  names): zynthian-desktop (zynthian-ui, uniwidgets, zynthian-jalv, the engines and LV2 plugins of
+  the factory snapshots, zynthian's default engines), zynthian-lv2-plugins (the LV2 plugins
+  zynthian enables by default), nura's engines (eDrumSynth, FM1Player, mdt-va-lv2), anton-ctrl,
+  drivenbymoss, zynthian-webconf, zynthian-sys-config, zynthian-help, jq. Not packaged here:
+  gigtools, jack_capture. No noto-fonts (size; zynthian-ui brings its fonts, DejaVu is in).
+- The engine list: at the first start zynthian-desktop (1-7 and newer) rescans the engines
+  (`zynthian_lv2.py engines`), which enables zynthian-sys-config's defaults (about 300 engines,
+  40 synths: KR-106, eDrumSynth, FM1Player, Dexed, ...); zynthian's own first scan would leave
+  every LV2 engine off.
 - Not in it (size): zynthian's factory content packs (about 2.1 GB: the SFZ chains of the factory
   snapshots 001, 009, 010, 012, 014 stay silent without them; `sudo zynthian-factory-content`
   downloads them, [desktop.md](desktop.md)), the optional plugin sets, zynthian-ui's test
@@ -151,6 +159,7 @@ qemu-system-x86_64 -nodefaults -machine q35 -enable-kvm -cpu host -smp 4 -m 4G \
   -device virtio-tablet-pci -device virtio-keyboard-pci \
   -netdev user,id=net,hostfwd=tcp:127.0.0.1:2222-:22,hostfwd=tcp:127.0.0.1:8080-:8080 \
   -device virtio-net-pci,netdev=net,romfile= \
+  -smbios type=1,sku=nura-screen=1280x800 \
   -device virtio-vga-gl,xres=1280,yres=800 -display gtk,gl=on,show-cursor=on \
   -audiodev pipewire,id=snd -device virtio-sound-pci,audiodev=snd \
   -serial mon:stdio
@@ -161,8 +170,13 @@ qemu-system-x86_64 -nodefaults -machine q35 -enable-kvm -cpu host -smp 4 -m 4G \
   `-display none` with plain virtio-vga.
 - QEMU older than 8.2 (Debian 12: 7.2) or no PipeWire: `-audiodev pa,id=snd -device intel-hda
   -device hda-duplex,audiodev=snd`.
-- The screen size is the VM's (`xres`/`yres`), at output scale 1; `ZYNTHIAN_OUTPUT_MODE` /
-  `ZYNTHIAN_OUTPUT_SCALE` in `/etc/default/zynthian` change it.
+- The screen size: QEMU's GTK window first reports the firmware's 640x480 as the preferred mode,
+  so the session sets the mode itself (`wlr-randr --custom-mode` in cage, as Nura's kiosk):
+  `ZYNTHIAN_OUTPUT_MODE` in `/etc/default/zynthian` if set, else under QEMU (DMI vendor `QEMU`)
+  the SMBIOS SKU `nura-screen=WxH` or `zynthian-screen=WxH`
+  (`-smbios type=1,sku=nura-screen=1280x800`: zynthian-ui's `run_qemu.sh -R WxH` passes it), else
+  1280x800. On real hardware: its preferred mode. Output scale 1 (`ZYNTHIAN_OUTPUT_SCALE`).
+  Changed settings: `sudo systemctl restart greetd`.
 - Then `ssh -p 2222 user@localhost`, webconf at `http://localhost:8080`, the UI's websocket
   through `ws://localhost:8080/zynws`.
 - Screenshots: QEMU's `screendump` has no surface with virgl; `grim` in the guest works
@@ -176,11 +190,13 @@ tools/image-qemu/boot-test.sh [-g] out/images/zynthian-qemu/zynthian-arch-amd64.
 ```
 
 `boot-test.sh` boots an overlay (KVM, OVMF, 4 vCPUs, 4G, headless; `-g` virgl through
-egl-headless, else plain virtio-vga as in CI) and checks: SSH with the password only, the boot
+egl-headless, else plain virtio-vga as in CI; `-S nura-screen=WxH` an SMBIOS SKU; `-s SIZE` a
+larger disk) and checks: SSH with the password only, the boot
 without failed units, greetd + cage + `zynthian_qt_main.py`, the websocket on localhost only,
 webconf through the forward, PipeWire, sudo asking for the password, no `authorized_keys` and no
 `NOPASSWD`, the first-boot state (machine id, host keys, pacman keyring with arch-builds' key), no
-firewall; then a screenshot. Results in `DIR/test.log`; the VM is powered off at the end.
+firewall, the engine list (KR-106, eDrumSynth, FM1Player enabled), the root's size; then a
+screenshot of the size the session must have set (the SKU's, else 1280x800). Results in `DIR/test.log`; the VM is powered off at the end.
 
 ## Measured
 
@@ -188,3 +204,10 @@ firewall; then a screenshot. Results in `DIR/test.log`; the VM is powered off at
 608 packages, 3.8 GB root file system); the CI run 5 min (build 2 min, boot test 1.5 min, upload
 1.5 min); locally 1 min 54 s with cached packages. Boot to SSH 13-23 s, the UI's websocket up at
 22-30 s. The published file: `sha256sum -c` OK, `boot-test.sh` passed.
+
+2026-12-15, with Nura's plugin set (zynthian-lv2-plugins and nura's engines, 675 packages): 1.98 GB;
+without noto-fonts 1 927 413 760 bytes (1.80 GiB, about 220 MB below GitHub's limit). If it gets
+tighter: qcow2 clusters of 1 MiB (`-o cluster_size=1M`, measured 150 MB less, but a write in a
+directly booted image then copies 1 MiB), then the largest plugins of zynthian-lv2-plugins
+(vaporizer2 75 MB, dusk-audio 85 MB, surge-xt 62 MB unpacked; that means leaving out the
+metapackage and listing the rest).

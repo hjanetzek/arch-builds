@@ -793,3 +793,9 @@ without a VM, published as `zynthian-latest/zynthian-arch-amd64.qcow2`.
   ubuntu-24.04 passed (SSH after 13 s), published in 1.5 min to `zynthian-latest`
   (1 749 680 128 bytes). Downloaded again: checksum OK, boot test passed, `pacman -Sy` and signed
   downloads from Arch and arch-builds work in it.
+- Follow-ups 2026-12-15 (qt6-port, plugin-widgets on the public image): the session sets the output
+  mode from the SMBIOS SKU `nura-screen=WxH` / `zynthian-screen=WxH` under QEMU (else 1280x800;
+  `ZYNTHIAN_OUTPUT_MODE` wins), vm-run.sh passes it; no sudo lecture; Nura's kiosk plugin set
+  (zynthian-lv2-plugins, eDrumSynth, FM1Player, mdt-va-lv2, anton-ctrl, zynthian-help, jq) in both;
+  zynthian-desktop 1-7 rescans the engines at the first start (zynthian-sys-config's defaults: 297
+  engines, 41 synths enabled instead of only ZynAddSubFX); noto-fonts out. Image 1.93 GB.

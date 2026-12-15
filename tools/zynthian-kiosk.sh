@@ -19,10 +19,15 @@
 #   - the ALSA sequencer on the 1 ms system timer (VM exits)
 
 # The kiosk's packages (pipewire-jack named: zynthian-desktop's "jack" would otherwise be offered as
-# jack2). drivenbymoss: controller drivers, as Nura's image
-kiosk_packages=(greetd cage xorg-xwayland grim wlr-randr qt6-wayland mesa noto-fonts socat
+# jack2). As Nura's kiosk (postmarketos-ui-zynthian's depends): zynthian-lv2-plugins (the LV2
+# plugins zynthian enables by default), drivenbymoss (controller drivers), anton-ctrl, jq,
+# zynthian-help; plus nura's own engines (eDrumSynth, FM1Player, mTrio/mAnalog: enabled by
+# zynthian-sys-config's defaults). Not packaged here: gigtools, jack_capture. No noto-fonts (107 MB;
+# the public image's 2 GiB limit): zynthian-ui brings its fonts, DejaVu comes with the dependencies
+kiosk_packages=(greetd cage xorg-xwayland grim wlr-randr qt6-wayland mesa socat jq
 	pipewire pipewire-alsa pipewire-jack wireplumber rtkit alsa-utils realtime-privileges
-	zynthian-desktop zynthian-webconf uniwidgets drivenbymoss)
+	zynthian-desktop zynthian-webconf zynthian-sys-config zynthian-help uniwidgets drivenbymoss
+	zynthian-lv2-plugins anton-ctrl edrumsynth-lv2 fm1player-lv2 mdt-va-lv2)
 
 arch_builds_key=42B659DCF79126CDDCA7F28A78B1BEB69719E799
 
@@ -65,6 +70,10 @@ kiosk_setup() {
 	# (Nura's images: raspberry)
 	usermod -aG realtime,audio,video,input "$user"
 	echo "$user:raspberry" | chpasswd
+	# no sudo lecture at the first use
+	printf '%s\n' '# arch-builds tools/zynthian-kiosk.sh' 'Defaults lecture=never' >/etc/sudoers.d/05-no-lecture
+	chmod 440 /etc/sudoers.d/05-no-lecture
+	visudo -cq
 
 	# The session: cage runs /usr/local/bin/zynthian-kiosk; logs in the journal (zynthian-kiosk)
 	cat >/usr/local/bin/zynthian-cage <<'EOF'
@@ -100,6 +109,19 @@ for _ in $(seq 150); do pgrep -u "$(id -u)" -f 'zynthian_qt_main\.py|zynthian_ma
 # PipeWire's default sink (WirePlumber sets it up after the login), up to 10 s
 for _ in $(seq 100); do wpctl inspect @DEFAULT_AUDIO_SINK@ >/dev/null 2>&1 && break; sleep 0.1; done
 
+# The output mode in a VM (as Nura's zynthian-session.sh): QEMU's GTK window reports its first
+# size, the firmware's 640x480, as the preferred mode, so without ZYNTHIAN_OUTPUT_MODE the size
+# comes from the SMBIOS SKU "nura-screen=WxH" (or "zynthian-screen=WxH": zynthian-ui's run_qemu.sh
+# -R, arch-builds' vm-run.sh -R), else 1280x800. Real hardware: its preferred mode.
+if [ -z "${ZYNTHIAN_OUTPUT_MODE:-}" ]; then
+	case "$(cat /sys/class/dmi/id/sys_vendor 2>/dev/null)" in
+	QEMU*)
+		ZYNTHIAN_OUTPUT_MODE=$(sed -n 's/^\(nura\|zynthian\)-screen=\([0-9]*x[0-9]*\)$/\2/p' /sys/class/dmi/id/product_sku 2>/dev/null)
+		ZYNTHIAN_OUTPUT_MODE=${ZYNTHIAN_OUTPUT_MODE:-1280x800}
+		;;
+	esac
+fi
+
 # The output: mode, rotation, scale (in a VM scale 1, at the VM's screen size)
 outputs() { wlr-randr --json 2>/dev/null | python3 -c 'import json,sys; [print(o["name"]) for o in json.load(sys.stdin) if o.get("enabled")]'; }
 for o in $(outputs); do
@@ -123,7 +145,8 @@ EOF
 ZYNTHIAN_UI=qt
 # Output scale for the Qt UI (wlr-randr --scale; empty: 1)
 #ZYNTHIAN_OUTPUT_SCALE=
-# Output mode WxH (wlr-randr --custom-mode; default: the VM's screen)
+# Output mode WxH (wlr-randr --custom-mode). Default under QEMU: the SMBIOS SKU nura-screen=WxH or
+# zynthian-screen=WxH (run_qemu.sh -R, vm.sh start -R), else 1280x800; on hardware its preferred mode
 #ZYNTHIAN_OUTPUT_MODE=1280x800
 #ZYNTHIAN_QT_THEME=
 # The UI's websocket (port 8370) on all addresses (default: localhost only; from outside through

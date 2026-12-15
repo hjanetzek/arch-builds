@@ -5,19 +5,21 @@
 # through the forward, the websocket on localhost only, sudo asks for the password, the first-boot
 # state (machine id, SSH host keys, pacman keyring). A screenshot of the UI (QMP screendump).
 #
-#   tools/image-qemu/boot-test.sh [-g] [-s SIZE] [-p SSH_PORT] [-w WEB_PORT] [-r WxH] IMAGE.qcow2 DIR
+#   tools/image-qemu/boot-test.sh [-g] [-s SIZE] [-S SKU] [-p SSH_PORT] [-w WEB_PORT] [-r WxH] IMAGE.qcow2 DIR
 #
+#   -S   an SMBIOS SKU (e.g. nura-screen=1024x600: the output mode the session must set)
 #   -s   the overlay's virtual size (e.g. 12G: checks that the root file system grows to it)
 #   -g   OpenGL through virgl (virtio-vga-gl, egl-headless: needs a host render node); default
 #        plain virtio-vga (the guest renders with llvmpipe), as on CI runners
 #   DIR  overlay, serial.log, qmp.sock, screenshot.png, test.log (created; left for inspection)
 # Exit status 0 when every check passed. The VM is powered off at the end.
 set -euo pipefail
-gl= size= ssh_port=2699 web_port=8899 res=1280x800
-while getopts gs:p:w:r: o; do
+gl= size= sku= ssh_port=2699 web_port=8899 res=1280x800
+while getopts gs:S:p:w:r: o; do
 	case $o in
 	g) gl=1 ;;
 	s) size=$OPTARG ;;
+	S) sku=$OPTARG ;;
 	p) ssh_port=$OPTARG ;;
 	w) web_port=$OPTARG ;;
 	r) res=$OPTARG ;;
@@ -51,7 +53,7 @@ qemu-system-x86_64 -nodefaults -machine q35 -enable-kvm -cpu host -smp 4 -m 4G \
 	-device virtio-blk-pci,drive=disk,bootindex=0 \
 	-netdev "user,id=net,hostfwd=tcp:127.0.0.1:$ssh_port-:22,hostfwd=tcp:127.0.0.1:$web_port-:8080" \
 	-device virtio-net-pci,netdev=net,romfile= \
-	-device virtio-tablet-pci -device virtio-keyboard-pci "${vga[@]}" \
+	-device virtio-tablet-pci -device virtio-keyboard-pci "${vga[@]}" ${sku:+-smbios "type=1,sku=$sku"} \
 	-audiodev none,id=snd -device intel-hda -device hda-output,audiodev=snd \
 	-serial "file:$dir/serial.log" -qmp "unix:$dir/qmp.sock,server=on,wait=off" \
 	-pidfile "$dir/qemu.pid" -daemonize
@@ -95,6 +97,15 @@ check "sudo asks for the password" vssh '! sudo -n true 2>/dev/null && echo rasp
 check "no authorized_keys, no passwordless sudoers" vssh 'test ! -e ~/.ssh/authorized_keys && ! echo raspberry | sudo -S -p "" grep -rl NOPASSWD /etc/sudoers.d/'
 check "first boot: machine id, SSH host keys, pacman keyring" vssh 'test -s /etc/machine-id && cat /etc/machine-id && ls /etc/ssh/ssh_host_ed25519_key.pub && echo raspberry | sudo -S -p "" pacman-key --list-keys 42B659DCF79126CDDCA7F28A78B1BEB69719E799 | grep -q arch-builds'
 check "no firewall (none enabled, no nft rules)" vssh 'for u in nftables iptables ip6tables firewalld ufw; do systemctl is-enabled -q $u 2>/dev/null && exit 1; done; command -v nft >/dev/null || { echo "no nft"; exit 0; }; echo raspberry | sudo -S -p "" nft list ruleset | grep -c . | grep -qx 0'
+# the engine list: zynthian-desktop's first-start rescan enabled zynthian-sys-config's defaults
+check "engines enabled (KR-106, eDrumSynth, FM1Player among the synths)" vssh 'python3 - <<EOF
+import json, os, sys
+e = json.load(open(os.path.expanduser("~/.config/zynthian/engine_config.json")))
+syn = sorted(v["NAME"] for v in e.values() if v.get("ENABLED") and v.get("TYPE") == "MIDI Synth")
+print(len([v for v in e.values() if v.get("ENABLED")]), "enabled,", len(syn), "synths:", ", ".join(syn))
+sys.exit(0 if all(any(w.lower() in n.lower() for n in syn) for w in ("KR-106", "eDrumSynth", "FM1")) else 1)
+EOF'
+want=$(sed -n 's/^\(nura\|zynthian\)-screen=//p' <<<"$sku"); want=${want:-1280x800}
 check "root file system${size:+ (grown to the disk of $size)}" vssh 'findmnt -no SOURCE,FSTYPE,SIZE /; findmnt -no SOURCE,FSTYPE /boot; [ -z "'"$size"'" ] || [ "$(findmnt -bno SIZE /)" -gt 9000000000 ]'
 # the UI drawn: a little time after the websocket, then QEMU's screendump (non-virgl) or grim
 sleep 15
@@ -104,7 +115,8 @@ if [[ -z $gl ]]; then
 else
 	vssh 'XDG_RUNTIME_DIR=/run/user/$(id -u) WAYLAND_DISPLAY=wayland-0 grim -' >"$dir/screenshot.png" || true
 fi
-check "screenshot" bash -c "test -s '$dir/screenshot.png' && file '$dir/screenshot.png'"
+# the output mode the session set (SMBIOS SKU, else 1280x800): the screenshot's size
+check "screen ${want} (screenshot)" bash -c "file '$dir/screenshot.png' | grep -q ', ${want/x/ x },' && file '$dir/screenshot.png'"
 vssh 'journalctl -b -t zynthian-kiosk --no-pager | tail -n 40' >"$dir/kiosk.log" 2>&1 || true
 echo "result: $([[ $fail == 0 ]] && echo PASS || echo FAIL) ($(( $(date +%s) - t0 )) s)"
 exit $fail
