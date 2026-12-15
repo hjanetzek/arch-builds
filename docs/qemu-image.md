@@ -1,0 +1,181 @@
+# The zynthian QEMU image (Arch Linux, amd64)
+
+A ready disk for trying zynthian's Qt UI in QEMU on a desktop: Arch Linux x86_64 with the
+arch-builds packages, the kiosk of the [test VMs](test-vm.md) (greetd → cage → zynthian
+full-screen), PipeWire with pipewire-jack, zynthian-webconf. For people outside this machine:
+uniwidgets' `tools/vm/qt_vm.sh` and zynthian-ui's `tools/run_qemu.sh` download it. The Arch
+counterpart of nura-builds' `zynthian-qemu-amd64.qcow2` (Nura, postmarketOS:
+nura-builds `docs/zynthian-qemu.md`).
+
+## Files
+
+Release [`zynthian-latest`](https://github.com/hjanetzek/arch-builds/releases/tag/zynthian-latest):
+
+| File | |
+|---|---|
+| `zynthian-arch-amd64.qcow2` | the disk: qcow2 with zstd-compressed clusters (QEMU 5.1 or newer), virtual size 8 GB; boots in place, no unpacking |
+| `zynthian-arch-amd64.qcow2.sha256` | `sha256sum -c` line of it |
+| `zynthian-arch-amd64.packages.txt` | the installed packages and versions (`pacman -Q`) |
+
+URL: `https://github.com/hjanetzek/arch-builds/releases/download/zynthian-latest/zynthian-arch-amd64.qcow2`
+(and the others with their names). Each build replaces the files in place
+(`tools/ci-publish-image.sh`, as nura-builds' `scripts/publish.sh`): uploaded under a temporary
+name (`uploading-<run>-<file>`), then the old file deleted and the new one renamed: the file is
+missing for about a second only (a download running then breaks). Between the qcow2's rename and
+the `.sha256`'s (a few seconds) the checksum is the previous image's. The release and its notes
+stay.
+
+## When it is built
+
+[`.github/workflows/zynthian-image.yml`](../.github/workflows/zynthian-image.yml) on
+ubuntu-24.04, from the published arch-builds repository and Arch's mirrors at that moment:
+
+- weekly, Sundays 04:41 UTC (GitHub may start scheduled runs late);
+- after each successful `zynthian-release.yml` run (a zynthian-ui release), when the repository's
+  `zynthian-ui` or `uniwidgets` differs from the image's `packages.txt` (a release that built
+  nothing, the recipe being past its commit, builds no image);
+- by hand: `gh workflow run zynthian-image.yml` (`-f publish=false`: build and test only).
+
+One run at a time (group `zynthian-image`, never cancelled). A run: the build (below), a boot test
+with KVM (`tools/image-qemu/boot-test.sh`; its log, the kiosk's journal, the serial console and a
+screenshot are the run's artifact `boot-test`), then the publication. A failed build or boot test
+publishes nothing: the release keeps the previous image. Over 2 GiB (GitHub's limit per release
+file) the build fails.
+
+## How it is built
+
+`tools/image-qemu.sh [--out DIR]` (default `out/images/zynthian-qemu/`), the same locally and in
+CI; no VM, no loop devices. One privileged archlinux container (pacstrap and arch-chroot need
+mounts) runs `tools/image-qemu/build.sh`:
+
+1. **pacstrap** of `base linux mkinitcpio e2fsprogs dosfstools openssh sudo nano less
+   bash-completion rsync` and the kiosk's packages (`kiosk_packages` in `tools/zynthian-kiosk.sh`:
+   greetd, cage, XWayland, grim, wlr-randr, qt6-wayland, Mesa, PipeWire with pipewire-alsa,
+   pipewire-jack and WirePlumber, rtkit, realtime-privileges, zynthian-desktop, zynthian-webconf,
+   uniwidgets, drivenbymoss), with the container's pacman configuration minus docker's `NoExtract`
+   (man pages, locales are in) plus `[arch-builds]` before `[core]`. No linux-firmware (a VM).
+   Downloads cached in `cache/pkg/image-qemu/`.
+2. **`tools/image-qemu/setup.sh` in arch-chroot** (no running systemd: units enabled offline):
+   locale `en_US.UTF-8`, UTC, hostname `arch-zynthian`, `[arch-builds]` in the image's
+   `/etc/pacman.conf`; the user `user` (wheel) and the kiosk (`kiosk_setup` of
+   `tools/zynthian-kiosk.sh`, shared with the test VMs: groups, password, greetd/cage/zynthian,
+   linger, webconf, the ALSA sequencer timer); sudo for wheel with the password, root locked;
+   sshd, systemd-networkd (DHCP on `en*`), resolved, timesyncd; `pacman-init.service`;
+   systemd-repart's root growth; fstab; the initramfs without `autodetect` (only the `default`
+   preset); systemd-boot.
+3. **First-boot state removed**: `/etc/machine-id` empty (systemd makes one at the first boot),
+   no SSH host keys (`sshdgenkeys.service` makes them), no pacman keyring (`pacman-init.service`:
+   `pacman-key --init`, `--populate archlinux arch-builds`; arch-builds' key is in
+   `/usr/share/pacman/keyrings/arch-builds*`), no sync databases, caches, journal.
+4. **The disk** from files: an ESP (FAT32, 512 MiB, mounted at `/boot`: systemd-boot as
+   `EFI/BOOT/BOOTX64.EFI` and `EFI/systemd/`, the kernel and initramfs; `mtools`) and the root
+   (ext4, `mkfs.ext4 -d`, GPT type "root x86-64") in a GPT of 8 GiB (`sfdisk`), converted with
+   `qemu-img convert -c -O qcow2 -o compression_type=zstd`; `packages.txt`, `.sha256`.
+
+The kiosk is the test VM's, so both behave alike; what only the test VMs have stays in
+`tools/vm-zynthian-setup.sh` (passwordless sudo, SSH keys only, firewall units masked, the
+websocket on all addresses, the test dependencies).
+
+## Logging in
+
+- User **`user`**, password **`raspberry`** (as Nura's images). sudo asks for the password (wheel).
+  root is locked.
+- SSH: password login allowed, no keys in the image (`ssh-copy-id` your own). Host keys are made
+  at the first boot. `PerSourcePenalties no` (under QEMU's user network every connection comes from
+  10.0.2.2: a tool polling the port would lock the host out).
+- Consoles: serial `ttyS0` (115200) and `tty1` (where the kiosk runs; `-serial mon:stdio` gives
+  a login prompt in the terminal).
+- Change the password (`passwd`) before you put the VM on a network others reach.
+
+## Services and ports
+
+| Port | Service | From the host |
+|---|---|---|
+| 22 | sshd | forward it (`hostfwd=tcp:127.0.0.1:2222-:22`) |
+| 8080 | zynthian-webconf (user service, from boot), login `user`/`raspberry` | forward it (`hostfwd=tcp:127.0.0.1:8080-:8080`) |
+| 8370 | zynthian-ui's websocket | listens on 127.0.0.1 in the guest (zynthian's default): from the host through webconf's bridge `ws://localhost:8080/zynws`; or `ZYNTHIAN_UI_WS_BIND=0.0.0.0` in `/etc/default/zynthian`, `sudo systemctl restart greetd`, and forward 8370 |
+
+No firewall: Arch enables none, and the image leaves it so (no nftables rules, nothing masked).
+QEMU's user network only lets in what you forward, bound to the host's 127.0.0.1 in the examples.
+
+## What's in it
+
+- Arch Linux (the state of the build day), the `linux` kernel, systemd-boot (UEFI only).
+- The session: greetd logs `user` in by itself into cage, which runs zynthian-desktop (zynthian-ui's
+  launcher) with the Qt UI full-screen; `sudo systemctl restart greetd` restarts the session
+  (`tinydm` is an alias for zynthian-ui's `sync_ui.sh -r`). Settings in `/etc/default/zynthian`
+  (`ZYNTHIAN_UI=qt|tk`, `ZYNTHIAN_OUTPUT_SCALE`, `ZYNTHIAN_OUTPUT_MODE`, `ZYNTHIAN_UI_WS_BIND`),
+  read at each session start. Log: `journalctl -t zynthian-kiosk`. Details: [test-vm.md](test-vm.md),
+  "The zynthian variant".
+- Audio: PipeWire with pipewire-jack and WirePlumber (user services, lingering), rtkit; `user` in
+  `realtime` and `audio`, greetd with Nura's real-time limits.
+- zynthian-desktop: zynthian-ui, uniwidgets, zynthian-jalv, the engines and LV2 plugins of the
+  factory snapshots and zynthian's default engines; drivenbymoss; zynthian-webconf.
+- Not in it (size; install with pacman when wanted): `zynthian-factory-content` (2.1 GB: the SFZ
+  chains of the factory snapshots 001, 009, 010, 012, 014 stay silent without it), the optional
+  plugin sets, zynthian-ui's test dependencies.
+- Updates: `sudo pacman -Syu` (Arch and the arch-builds repository; the keyring is made at the
+  first boot).
+- A larger disk: `qemu-img resize zynthian-arch-amd64.qcow2 +12G` before a boot; systemd-repart
+  grows the root partition and its file system at the boot.
+
+## Host requirements
+
+- QEMU 5.1 or newer (zstd qcow2), KVM (`/dev/kvm` writable) for a usable speed.
+- UEFI firmware (OVMF): Arch `edk2-ovmf` (`/usr/share/edk2/x64/OVMF.4m.fd`), Debian/Ubuntu `ovmf`
+  (`/usr/share/ovmf/OVMF.fd`).
+- Display: `virtio-vga-gl` with `-display gtk,gl=on` (virgl: the guest's Mesa renders on the host's
+  GPU, needs a DRM render node `/dev/dri/renderD*`); without host OpenGL plain `virtio-vga`, the
+  guest renders with llvmpipe (slower, works).
+- Packages: Arch `qemu-desktop edk2-ovmf` (or `qemu-base qemu-ui-gtk qemu-ui-opengl
+  qemu-hw-display-virtio-vga-gl qemu-audio-pipewire edk2-ovmf`); Debian/Ubuntu
+  `qemu-system-x86 qemu-system-gui qemu-system-modules-opengl qemu-utils ovmf` (Ubuntu 24.04:
+  QEMU 8.2).
+
+## Running it
+
+```sh
+curl -LO https://github.com/hjanetzek/arch-builds/releases/download/zynthian-latest/zynthian-arch-amd64.qcow2
+curl -LO https://github.com/hjanetzek/arch-builds/releases/download/zynthian-latest/zynthian-arch-amd64.qcow2.sha256
+sha256sum -c zynthian-arch-amd64.qcow2.sha256
+# keep the download pristine: run an overlay of it
+qemu-img create -f qcow2 -b zynthian-arch-amd64.qcow2 -F qcow2 vm.qcow2
+
+OVMF=/usr/share/edk2/x64/OVMF.4m.fd    # Debian/Ubuntu: /usr/share/ovmf/OVMF.fd
+qemu-system-x86_64 -nodefaults -machine q35 -enable-kvm -cpu host -smp 4 -m 4G \
+  -drive if=pflash,format=raw,readonly=on,file=$OVMF \
+  -drive file=vm.qcow2,format=qcow2,if=none,id=disk,discard=unmap \
+  -device virtio-blk-pci,drive=disk,bootindex=0 \
+  -device virtio-tablet-pci -device virtio-keyboard-pci \
+  -netdev user,id=net,hostfwd=tcp:127.0.0.1:2222-:22,hostfwd=tcp:127.0.0.1:8080-:8080 \
+  -device virtio-net-pci,netdev=net,romfile= \
+  -device virtio-vga-gl,xres=1280,yres=800 -display gtk,gl=on,show-cursor=on \
+  -audiodev pipewire,id=snd -device virtio-sound-pci,audiodev=snd \
+  -serial mon:stdio
+```
+
+- No host OpenGL: `-device virtio-vga,xres=1280,yres=800 -display gtk,show-cursor=on`.
+- Headless: `-display egl-headless` with virtio-vga-gl (Arch: `qemu-ui-egl-headless`), or
+  `-display none` with plain virtio-vga.
+- QEMU older than 8.2 (Debian 12: 7.2) or no PipeWire: `-audiodev pa,id=snd -device intel-hda
+  -device hda-duplex,audiodev=snd`.
+- The screen size is the VM's (`xres`/`yres`), at output scale 1; `ZYNTHIAN_OUTPUT_MODE` /
+  `ZYNTHIAN_OUTPUT_SCALE` in `/etc/default/zynthian` change it.
+- Then `ssh -p 2222 user@localhost`, webconf at `http://localhost:8080`, the UI's websocket
+  through `ws://localhost:8080/zynws`.
+- Screenshots: QEMU's `screendump` has no surface with virgl; `grim` in the guest works
+  (`XDG_RUNTIME_DIR=/run/user/1000 WAYLAND_DISPLAY=wayland-0 grim shot.png`).
+
+## Testing a build locally
+
+```sh
+tools/image-qemu.sh                                     # out/images/zynthian-qemu/
+tools/image-qemu/boot-test.sh [-g] out/images/zynthian-qemu/zynthian-arch-amd64.qcow2 DIR
+```
+
+`boot-test.sh` boots an overlay (KVM, OVMF, 4 vCPUs, 4G, headless; `-g` virgl through
+egl-headless, else plain virtio-vga as in CI) and checks: SSH with the password only, the boot
+without failed units, greetd + cage + `zynthian_qt_main.py`, the websocket on localhost only,
+webconf through the forward, PipeWire, sudo asking for the password, no `authorized_keys` and no
+`NOPASSWD`, the first-boot state (machine id, host keys, pacman keyring with arch-builds' key), no
+firewall; then a screenshot. Results in `DIR/test.log`; the VM is powered off at the end.

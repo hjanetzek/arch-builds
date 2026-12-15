@@ -1,0 +1,106 @@
+# The public zynthian QEMU image (docs/qemu-image.md): Arch Linux x86_64 with zynthian's Qt UI in a
+# cage kiosk, built without a VM (tools/image-qemu.sh: pacstrap + arch-chroot in a privileged
+# archlinux container, the disk assembled from files), booted once with KVM and checked
+# (tools/image-qemu/boot-test.sh: SSH with the password, the session, webconf, a screenshot as the
+# run's artifact), then published to the release zynthian-latest without a gap
+# (tools/ci-publish-image.sh: temporary name, the old file deleted, renamed; the notes kept):
+# zynthian-arch-amd64.qcow2, .qcow2.sha256, .packages.txt.
+#
+# When: Sundays; after each successful zynthian-release.yml run (a zynthian-ui release) when the
+# published zynthian-ui or uniwidgets is newer than the image's; by hand
+# (gh workflow run zynthian-image.yml [-f publish=false]).
+name: zynthian-image
+on:
+  schedule:
+    - cron: "41 4 * * 0"
+  workflow_run:
+    workflows: [zynthian-release]
+    types: [completed]
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: "publish to the release zynthian-latest (else only build and test)"
+        type: boolean
+        default: true
+
+# one at a time, never cancelled (GitHub keeps one pending run: a newer one replaces it)
+concurrency: { group: zynthian-image, cancel-in-progress: false }
+permissions: { contents: read }
+
+jobs:
+  image:
+    if: ${{ github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    permissions: { contents: write }
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TAG: zynthian-latest
+      NAME: zynthian-arch-amd64
+    steps:
+      - uses: actions/checkout@v7
+        with: { ref: main }
+      - name: Anything new?
+        id: new
+        run: |
+          # after a zynthian-ui release: only when the repository has a zynthian-ui or uniwidgets
+          # the published image doesn't
+          go=true
+          if [ "${{ github.event_name }}" = workflow_run ]; then
+            img=$(gh release download "$TAG" -p "$NAME.packages.txt" -O - 2>/dev/null || true)
+            repo=$(gh release view x86_64 --json assets --jq '.assets[].name')
+            go=false
+            for p in zynthian-ui uniwidgets; do
+              have=$(awk -v p=$p '$1 == p {print $2}' <<<"$img")
+              pub=$(grep -E "^$p-[^-]+-[^-]+-(x86_64|any)\.pkg\.tar\.zst$" <<<"$repo" | sed -E "s/^$p-([^-]+-[^-]+)-.*/\1/" | head -n 1)
+              echo "$p: image ${have:-none}, repository ${pub:-none}" | tee -a "$GITHUB_STEP_SUMMARY"
+              [ "$have" = "$pub" ] || go=true
+            done
+          fi
+          echo "go=$go" | tee -a "$GITHUB_OUTPUT"
+      - name: Work space
+        if: ${{ steps.new.outputs.go == 'true' }}
+        run: |
+          df -h / /mnt 2>/dev/null || df -h /
+          # the larger disk (the runners' /mnt has more room than /)
+          d=$GITHUB_WORKSPACE/out/images/zynthian-qemu
+          if [ -d /mnt ] && [ "$(df --output=avail /mnt | tail -n 1)" -gt "$(df --output=avail / | tail -n 1)" ]; then
+            sudo mkdir -p /mnt/image && sudo chown "$(id -u):$(id -g)" /mnt/image
+            d=/mnt/image
+          fi
+          echo "OUT=$d" >> "$GITHUB_ENV"
+      - name: Build (tools/image-qemu.sh)
+        if: ${{ steps.new.outputs.go == 'true' }}
+        run: |
+          t=$(date +%s)
+          tools/image-qemu.sh --out "$OUT"
+          {
+            echo "### $NAME.qcow2: $(stat -c %s "$OUT/$NAME.qcow2") bytes, built in $(( $(date +%s) - t )) s"
+            echo "$(wc -l < "$OUT/$NAME.packages.txt") packages; $(grep -E '^(linux|zynthian-ui|uniwidgets|zynthian-webconf|zynthian-desktop) ' "$OUT/$NAME.packages.txt" | tr '\n' ',' | sed 's/,$//; s/,/, /g')"
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Boot test (KVM, OVMF)
+        if: ${{ steps.new.outputs.go == 'true' }}
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules >/dev/null
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+          sudo apt-get -qq update && sudo apt-get -qq install -y --no-install-recommends qemu-system-x86 qemu-utils ovmf socat file >/dev/null
+          tools/image-qemu/boot-test.sh "$OUT/$NAME.qcow2" "$RUNNER_TEMP/boot"
+          grep -E '^(PASS|FAIL|result)' "$RUNNER_TEMP/boot/test.log" | sed 's/^/- /' >> "$GITHUB_STEP_SUMMARY"
+      - name: Test results (artifact)
+        if: ${{ always() && steps.new.outputs.go == 'true' }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: boot-test
+          path: |
+            ${{ runner.temp }}/boot/test.log
+            ${{ runner.temp }}/boot/kiosk.log
+            ${{ runner.temp }}/boot/serial.log
+            ${{ runner.temp }}/boot/screenshot.png
+            ${{ env.OUT }}/${{ env.NAME }}.packages.txt
+          if-no-files-found: ignore
+      - name: Publish (release zynthian-latest)
+        if: ${{ steps.new.outputs.go == 'true' && (github.event_name != 'workflow_dispatch' || inputs.publish) }}
+        run: |
+          tools/ci-publish-image.sh "$TAG" tools/image-qemu/release-notes.md \
+            "$OUT/$NAME.qcow2" "$OUT/$NAME.qcow2.sha256" "$OUT/$NAME.packages.txt"
+          echo "published: https://github.com/${{ github.repository }}/releases/download/$TAG/$NAME.qcow2" >> "$GITHUB_STEP_SUMMARY"

@@ -770,3 +770,22 @@ in the test VMs, never in device images.
   drivenbymoss 26.1.0_p20261215151109-1 (no "No module named 'drivenbymoss'" in the session's log);
   -2 removed by gc. The refresh had reused the name of the gc'd first version: vm-base.sh now
   numbers after the highest version of the day and `.last-version`, never reusing a name.
+
+## 21. A public zynthian QEMU image (Arch, amd64)
+
+For people outside this machine trying zynthian's Qt UI (uniwidgets' `tools/vm/qt_vm.sh`,
+zynthian-ui's `run_qemu.sh`): the test VM's kiosk without its test-only settings, built by CI
+without a VM, published as `zynthian-latest/zynthian-arch-amd64.qcow2`.
+
+**Status:** in progress (2026-12-15); [qemu-image.md](qemu-image.md).
+
+- The kiosk moved into `tools/zynthian-kiosk.sh` (functions), shared by `tools/vm-zynthian-setup.sh`
+  (now only the test VM's extras) and `tools/image-qemu/setup.sh`; base refreshed to
+  `arch-zynthian-20261215-4` with it, an overlay checked (websocket on 0.0.0.0, the UI up,
+  passwordless sudo).
+- `tools/image-qemu.sh`: pacstrap + arch-chroot in a privileged archlinux container, GPT disk from
+  files, zstd qcow2. Locally 1 min 54 s (cached packages), 1 749 483 520 bytes; without the
+  NoExtract of man pages/docs/translations it was 1.90 GB, too close to GitHub's 2 GiB.
+- `tools/image-qemu/boot-test.sh`: passed with plain virtio-vga and with virgl, and grown to a 12G
+  disk (systemd-repart + `x-systemd.growfs`): SSH with the password after 20-23 s, the UI's
+  websocket after 28-30 s, no failed units.
