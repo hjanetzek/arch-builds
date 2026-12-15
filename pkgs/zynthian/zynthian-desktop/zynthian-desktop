@@ -119,23 +119,27 @@ if ! PYTHONPATH=$pydir python3 -c 'import jack; jack.Client("zynthian-desktop-ch
 fi
 
 # The engine list rescanned when LV2 plugins or zynthian's default engine config changed since the
-# last rescan (a stamp of what was scanned; zynthian rewrites engine_config.json at every start).
+# last rescan (a stamp of what was scanned; zynthian rewrites engine_config.json at every start),
+# and at the first start (no engine list or plugin info cache yet): the rescan merges zynthian's
+# defaults (zynthian-sys-config: the default engines enabled, FM1Player, eDrumSynth, ...), which
+# zynthian's own first scan doesn't (every LV2 engine would be off). As Nura's kiosk session
+# (postmarketos-ui-zynthian zynthian_rescan_engines)
 now="$(stat -c %Y /usr/lib/lv2 "${XDG_DATA_HOME:-$HOME/.local/share}/zynthian/plugins/lv2" \
 	"$ZYNTHIAN_DIR/zynthian-sys/config/engine_config.json" 2>/dev/null | tr '\n' ' ')"
 stamp=$cfg/.engines-scanned
-if [ -f "$cfg/engine_config.json" ] && [ "$(cat "$stamp" 2>/dev/null)" != "$now" ]; then
-	echo "zynthian-desktop: LV2 plugins changed, rescanning zynthian's engine list ..." >&2
+if [ ! -f "$cfg/engine_config.json" ] || [ ! -f "$cfg/jalv/plugin_info_cache.json" ] ||
+	[ "$(cat "$stamp" 2>/dev/null)" != "$now" ]; then
+	echo "zynthian-desktop: rescanning zynthian's engine list (first start or LV2 plugins changed) ..." >&2
+	mkdir -p "$cfg"
 	if ZYNTHIAN_UI_DIR=$ZYNTHIAN_DIR/zynthian-ui bash -c '
 		. "$ZYNTHIAN_UI_DIR/desktop/zynthian_desktop_env.sh" &&
 		export PYTHONPATH="'"$pydir"'${PYTHONPATH:+:$PYTHONPATH}" &&
-		cd "$ZYNTHIAN_UI_DIR" && python3 zyngine/zynthian_lv2.py engines' >"$cfg/rescan.log" 2>&1; then
+		cd "$ZYNTHIAN_UI_DIR" && python3 zyngine/zynthian_lv2.py engines' >"$cfg/rescan.log" 2>&1 &&
+		[ -f "$cfg/engine_config.json" ]; then
 		echo "$now" >"$stamp"
 	else
 		echo "zynthian-desktop: the rescan failed, see $cfg/rescan.log" >&2
 	fi
-elif [ ! -f "$cfg/engine_config.json" ]; then
-	# first start: zynthian scans itself; the stamp says what it saw
-	mkdir -p "$cfg" && echo "$now" >"$stamp"
 fi
 
 # (BASH_ENV only for zynthian-ui's launcher, not for the rescan above; force-ui.bash removes it)
