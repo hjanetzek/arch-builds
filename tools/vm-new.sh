@@ -1,6 +1,7 @@
 #!/bin/sh
-usage_text='A test VM: a copy-on-write overlay of the Arch desktop base (tools/vm-base.sh), started
-headless; the Plasma session logs in by itself.
+usage_text='A test VM: a copy-on-write overlay of an Arch base VM (tools/vm-base.sh), started headless;
+its session logs in by itself (desktop: Plasma; zynthian: cage with zynthian'"'"'s Qt UI).
+tools/vm.sh is the stable interface around this (docs/test-vm.md).
 
 Usage: vm-new.sh [options] NAME              create /mnt/ssd860/qemu/NAME and start it
        vm-new.sh [options] start NAME        start an existing one
@@ -10,11 +11,14 @@ Usage: vm-new.sh [options] NAME              create /mnt/ssd860/qemu/NAME and st
        vm-new.sh list                        the overlays: base, size, state, ports
        vm-new.sh rm NAME                     kill it and delete its directory
 
+  --variant desktop|zynthian  the base of a new VM (default desktop; ARCH_BUILDS_VM_VARIANT)
   --no-start  create only
+  -D gtk      a window on the host'"'"'s desktop instead of headless
   -m MEM, -c CPUS, -R WxH, -A none|wav       vm-run.sh options (-A wav: the sound card output in
                                              NAME/audio.wav)
 
-Only directories with disk.qcow2 + vm.env whose BASE is an arch-base version are touched.'
+Only directories with disk.qcow2 + vm.env whose BASE is an arch-base or arch-zynthian version are
+touched.'
 set -eu
 tools_dir=$(cd "$(dirname "$0")" && pwd)
 . "$tools_dir/vm-common.sh"
@@ -25,7 +29,9 @@ start=1 runopts= cmd= name=
 while [ $# -gt 0 ]; do
 	case $1 in
 		--no-start) start=0 ;;
-		-m | -c | -R | -A) runopts="$runopts $1 $2"; shift ;;
+		--variant) set_variant "$2"; shift ;;
+		--variant=*) set_variant "${1#--variant=}" ;;
+		-m | -c | -R | -A | -D) runopts="$runopts $1 $2"; shift ;;
 		-h | --help) usage ;;
 		-*) usage 1 ;;
 		*)
@@ -48,17 +54,18 @@ done
 check_host
 
 need_name() { [ -n "$name" ] || usage 1; dir=$(vm_dir_of "$name"); }
-# ours: an overlay of an arch-base version
+# ours: an overlay of an arch-base or arch-zynthian version
 need_ours() {
 	[ -f "$dir/disk.qcow2" ] && [ -f "$dir/vm.env" ] || die "$dir: no disk.qcow2 + vm.env"
 	load_env "$dir"
-	case $BASE in "$base_dir"/arch-base-*) ;; *) die "$dir: not an arch-base overlay (BASE=$BASE): not ours" ;; esac
+	[ -n "$(variant_of_base "$BASE")" ] || die "$dir: not an overlay of our bases (BASE=$BASE): not ours"
 }
 
 do_start() {
 	need_ours
 	[ -z "$(vm_pid "$dir")" ] || { echo "$name: running (SSH $SSH_PORT)"; return 0; }
-	exec 8>"$base_dir/.lock.ports"
+	mkdir -p "${ports_lock%/*}"
+	exec 8>"$ports_lock"
 	flock 8
 	keep=1
 	for p in $SSH_PORT $WEB_PORT $WS_PORT; do port_free "$p" || keep=0; done
@@ -73,20 +80,21 @@ do_start() {
 	done
 	echo "$name: running (PID $(vm_pid "$dir"))"
 	echo "  ssh:     ssh -p $SSH_PORT $vm_user@127.0.0.1   (tools/vm-new.sh ssh $name)"
-	echo "  forward: webconf http://127.0.0.1:$WEB_PORT, websocket $WS_PORT"
+	echo "  forward: webconf http://127.0.0.1:$WEB_PORT, websocket ws://127.0.0.1:$WS_PORT"
 }
 
 case $cmd in
 	new)
 		need_name
 		[ ! -e "$dir/disk.qcow2" ] || die "$dir exists (vm-new.sh start $name)"
-		[ -e "$current" ] || die "no base: tools/vm-base.sh create"
+		[ -e "$current" ] || die "no base: tools/vm-base.sh --variant $vm_variant create"
 		b=$(readlink -f "$current")
 		mkdir -p "$dir"
 		qemu-img create -q -f qcow2 -b "$b" -F qcow2 "$dir/disk.qcow2"
-		exec 8>"$base_dir/.lock.ports"
+		mkdir -p "${ports_lock%/*}"
+		exec 8>"$ports_lock"
 		flock 8
-		BASE=$b CREATED=
+		BASE=$b CREATED= VARIANT=$vm_variant
 		pick_ports "$dir"
 		vm_env_write "$dir"
 		flock -u 8
@@ -119,26 +127,28 @@ case $cmd in
 			*'"return"'*) echo "$f" ;;
 			*)
 				# virgl scanouts (egl-headless) have no surface for QEMU's screendump: the
-				# session's own screenshot (KDE's spectacle, on the Wayland display)
+				# session's own screenshot on its Wayland display (grim in cage, KDE's spectacle)
 				vm_ssh "$SSH_PORT" 'export XDG_RUNTIME_DIR=/run/user/$(id -u) DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/$(id -u)/bus QT_QPA_PLATFORM=wayland
 					export WAYLAND_DISPLAY=$(cd $XDG_RUNTIME_DIR && ls wayland-? | head -n 1)
-					rm -f /tmp/vm-screenshot.png; timeout 30 spectacle -b -n -f -o /tmp/vm-screenshot.png >/dev/null 2>&1
-					cat /tmp/vm-screenshot.png' >"$f" && [ -s "$f" ] || die "screenshot failed (screendump: $r; spectacle in the session neither)"
+					rm -f /tmp/vm-screenshot.png
+					if command -v grim >/dev/null; then timeout 30 grim /tmp/vm-screenshot.png >/dev/null 2>&1
+					else timeout 30 spectacle -b -n -f -o /tmp/vm-screenshot.png >/dev/null 2>&1; fi
+					cat /tmp/vm-screenshot.png' >"$f" && [ -s "$f" ] || die "screenshot failed (screendump: $r; grim/spectacle in the session neither)"
 				echo "$f"
 				;;
 		esac
 		;;
 	list)
-		printf '%-24s %-22s %6s  %-8s %s\n' NAME BASE SIZE STATE "PORTS (ssh web ws)"
+		printf '%-24s %-26s %6s  %-8s %s\n' NAME BASE SIZE STATE "PORTS (ssh web ws)"
 		for f in "$vm_root"/*/disk.qcow2; do
 			[ -f "$f" ] || continue
 			dir=$(dirname "$f")
 			[ -f "$dir/vm.env" ] || continue
 			load_env "$dir"
-			case $BASE in "$base_dir"/arch-base-*) ;; *) continue ;; esac
+			[ -n "$(variant_of_base "$BASE")" ] || continue
 			state=stopped
 			[ -z "$(vm_pid "$dir")" ] || state=running
-			printf '%-24s %-22s %6s  %-8s %s %s %s\n' "$(basename "$dir")" "$(basename "$BASE" .qcow2)" \
+			printf '%-24s %-26s %6s  %-8s %s %s %s\n' "$(basename "$dir")" "$(basename "$BASE" .qcow2)" \
 				"$(alloc_of "$f")" "$state" "$SSH_PORT" "$WEB_PORT" "$WS_PORT"
 		done
 		;;

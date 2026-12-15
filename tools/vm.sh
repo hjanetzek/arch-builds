@@ -1,0 +1,122 @@
+#!/bin/sh
+usage_text='Arch test VMs (docs/test-vm.md): the stable command line around tools/vm-base.sh and
+tools/vm-new.sh (both keep working). Variants: zynthian (default here: greetd + cage with zynthian'"'"'s
+Qt UI, webconf, and zynthian-ui'"'"'s test dependencies) and desktop (KDE Plasma).
+
+Usage: vm.sh base [--variant zynthian|desktop] create|refresh|gc|path|list
+       vm.sh new [--variant zynthian|desktop] NAME
+                                      an overlay of the current base version in $VM_ROOT/NAME (not
+                                      started); prints SSH_PORT= WEB_PORT= WS_PORT=, writes NAME/vm.env
+       vm.sh start NAME [--headless|--gtk] [-m MEM] [-c CPUS] [-R WxH]
+                                      start it (default headless, 4 vCPUs, 6G, 1280x800) and wait
+                                      for SSH; prints the ports again
+       vm.sh stop NAME                power it off (sudo poweroff; killed after 90 s)
+       vm.sh rm NAME                  kill it and delete its directory
+       vm.sh list                     the overlays: base, size, state, ports
+       vm.sh ssh NAME [CMD...]        a shell (or CMD) as "user" (key login, passwordless sudo)
+       vm.sh port NAME ssh|web|ws     a host port: SSH (guest 22), webconf (guest 8080), the UI
+                                      websocket (guest 8370)
+       vm.sh setup-deps NAME          re-apply the test dependencies (packages, /opt/jack, the
+                                      venv) to the running VM (zynthian variant)
+       vm.sh screenshot NAME FILE.png the screen (QEMU screendump, else grim in the session)
+
+Ports (host 127.0.0.1 only): SSH 2600+N, webconf 8800+N, websocket 9000+N, never 8080/8370.
+VM_ROOT: $ARCH_BUILDS_VM_ROOT (default /mnt/ssd860/qemu); bases in VM_ROOT/arch-zynthian and
+VM_ROOT/arch-base. Restart zynthian in the guest: python3 - < zynthian-ui/tools/restart_ui.py
+(RESTART_UI, the launcher starts it again in the running cage); the whole session:
+sudo systemctl restart greetd (alias tinydm).'
+set -eu
+tools_dir=$(cd "$(dirname "$0")" && pwd)
+. "$tools_dir/vm-common.sh"
+
+usage() { printf '%s\n' "$usage_text"; exit "${1:-0}"; }
+[ $# -ge 1 ] || usage 1
+cmd=$1
+shift
+variant=zynthian
+
+take_variant() {
+	case ${1:-} in
+		--variant) [ $# -ge 2 ] || usage 1; variant=$2; n=2 ;;
+		--variant=*) variant=${1#--variant=}; n=1 ;;
+		*) n=0 ;;
+	esac
+}
+
+# NAME → dir, its vm.env loaded; an overlay of one of our bases
+need_vm() {
+	[ -n "${1:-}" ] || usage 1
+	name=$1
+	dir=$(vm_dir_of "$name")
+	[ -f "$dir/disk.qcow2" ] && [ -f "$dir/vm.env" ] || die "$name: no VM ($dir has no disk.qcow2 + vm.env)"
+	load_env "$dir"
+	[ -n "$(variant_of_base "$BASE")" ] || die "$name: not an overlay of our bases (BASE=$BASE)"
+}
+
+print_ports() { printf 'SSH_PORT=%s\nWEB_PORT=%s\nWS_PORT=%s\n' "$SSH_PORT" "$WEB_PORT" "$WS_PORT"; }
+
+case $cmd in
+	base)
+		take_variant "$@"
+		shift "$n"
+		[ $# -eq 1 ] || usage 1
+		exec "$tools_dir/vm-base.sh" --variant "$variant" "$1"
+		;;
+	new)
+		take_variant "$@"
+		shift "$n"
+		[ $# -eq 1 ] || usage 1
+		"$tools_dir/vm-new.sh" --variant "$variant" --no-start "$1" >&2
+		need_vm "$1"
+		print_ports
+		;;
+	start)
+		[ $# -ge 1 ] || usage 1
+		name=$1
+		shift
+		opts=
+		while [ $# -gt 0 ]; do
+			case $1 in
+				--headless) ;;
+				--gtk) opts="$opts -D gtk" ;;
+				-m | -c | -R | -A) [ $# -ge 2 ] || usage 1; opts="$opts $1 $2"; shift ;;
+				*) usage 1 ;;
+			esac
+			shift
+		done
+		# shellcheck disable=SC2086
+		"$tools_dir/vm-new.sh" $opts start "$name" >&2
+		need_vm "$name"
+		print_ports
+		;;
+	stop | rm | list)
+		exec "$tools_dir/vm-new.sh" "$cmd" "$@"
+		;;
+	ssh)
+		need_vm "${1:-}"
+		exec "$tools_dir/vm-new.sh" ssh "$@"
+		;;
+	screenshot)
+		[ $# -eq 2 ] || usage 1
+		exec "$tools_dir/vm-new.sh" screenshot "$@"
+		;;
+	port)
+		[ $# -eq 2 ] || usage 1
+		need_vm "$1"
+		case $2 in
+			ssh) echo "$SSH_PORT" ;;
+			web) echo "$WEB_PORT" ;;
+			ws) echo "$WS_PORT" ;;
+			*) usage 1 ;;
+		esac
+		;;
+	setup-deps)
+		[ $# -eq 1 ] || usage 1
+		need_vm "$1"
+		[ "$VARIANT" = zynthian ] || die "$name: setup-deps is for the zynthian variant (this is $VARIANT)"
+		[ -n "$(vm_pid "$dir")" ] || die "$name: not running (vm.sh start $name)"
+		vm_ssh "$SSH_PORT" "sudo bash -s deps $vm_user" <"$tools_dir/vm-zynthian-setup.sh"
+		;;
+	-h | --help | help) usage ;;
+	*) usage 1 ;;
+esac

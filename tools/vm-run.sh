@@ -15,14 +15,16 @@ Usage: vm-run.sh -d DIR -p SSH -w WEB -S WS [options]
              48 kHz stereo 16 bit: to check what the guest plays; grows by 11 MB a minute,
              rewritten at each start)
   -s ISO     a cloud-init seed (cloud-localds) as a CD-ROM (first boot of a base)
+  -D DISPLAY headless (default: egl-headless) or gtk (a window on the host'"'"'s desktop, OpenGL
+             through its GTK display: gtk,gl=on)
 
 No software rendering fallback: without a render node or egl-headless it stops with an error.'
 set -eu
 tools_dir=$(cd "$(dirname "$0")" && pwd)
 . "$tools_dir/vm-common.sh"
 
-dir= ssh_port= web_port= ws_port= mem=6G cpus=4 res=1280x800 audio=none seed=
-while getopts d:p:w:S:m:c:R:A:s:h opt; do
+dir= ssh_port= web_port= ws_port= mem=6G cpus=4 res=1280x800 audio=none seed= display=headless
+while getopts d:p:w:S:m:c:R:A:s:D:h opt; do
 	case $opt in
 		d) dir=$OPTARG ;;
 		p) ssh_port=$OPTARG ;;
@@ -33,6 +35,7 @@ while getopts d:p:w:S:m:c:R:A:s:h opt; do
 		R) res=$OPTARG ;;
 		A) audio=$OPTARG ;;
 		s) seed=$OPTARG ;;
+		D) display=$OPTARG ;;
 		h) printf '%s\n' "$usage_text"; exit 0 ;;
 		*) printf '%s\n' "$usage_text" >&2; exit 1 ;;
 	esac
@@ -52,6 +55,16 @@ done
 node=
 for n in /dev/dri/renderD*; do [ -r "$n" ] && [ -w "$n" ] && { node=$n; break; }; done
 [ -n "$node" ] || die "no usable DRM render node (/dev/dri/renderD*): OpenGL (virgl) needs one; no software fallback"
+case $display in
+	headless) dispopt=egl-headless ;;
+	gtk)
+		dispopt=gtk,gl=on
+		[ -n "${WAYLAND_DISPLAY:-}${DISPLAY:-}" ] || die "-D gtk: no WAYLAND_DISPLAY or DISPLAY (a desktop session) here"
+		qemu-system-x86_64 -display help 2>/dev/null | grep -qx gtk ||
+			die "QEMU has no GTK display: ask the user to install qemu-ui-gtk"
+		;;
+	*) die "-D headless or gtk" ;;
+esac
 qemu-system-x86_64 -display help 2>/dev/null | grep -qx egl-headless ||
 	die "QEMU has no egl-headless display: ask the user to install qemu-ui-egl-headless"
 qemu-system-x86_64 -device help 2>/dev/null | grep -q 'name "virtio-vga-gl"' ||
@@ -73,7 +86,7 @@ set -- -nodefaults -machine q35 -smp "$cpus" -m "$mem" -enable-kvm -cpu host \
 	-netdev "user,id=net,hostfwd=tcp:127.0.0.1:$ssh_port-:22,hostfwd=tcp:127.0.0.1:$web_port-:8080,hostfwd=tcp:127.0.0.1:$ws_port-:8370" \
 	-device virtio-net-pci,netdev=net,romfile= \
 	-device virtio-tablet-pci -device virtio-keyboard-pci \
-	-device "virtio-vga-gl,xres=$xres,yres=$yres" -display egl-headless \
+	-device "virtio-vga-gl,xres=$xres,yres=$yres" -display "$dispopt" \
 	-audiodev "$aud" -device intel-hda -device hda-output,audiodev=snd \
 	-device virtio-rng-pci \
 	-serial "file:$dir/serial.log" -qmp "unix:$dir/qmp.sock,server=on,wait=off" \
@@ -82,6 +95,6 @@ set -- -nodefaults -machine q35 -smp "$cpus" -m "$mem" -enable-kvm -cpu host \
 
 echo "disk:   $disk ($(basename "$(backing_of "$disk")"))"
 echo "ssh:    ssh -p $ssh_port $vm_user@127.0.0.1"
-echo "screen: ${xres}x${yres} (virgl on $node); screendump: tools/vm-new.sh screenshot NAME FILE.png"
+echo "screen: ${xres}x${yres} (virgl on $node, $display); screendump: tools/vm-new.sh screenshot NAME FILE.png"
 echo "audio:  $audio"
 exec qemu-system-x86_64 "$@"

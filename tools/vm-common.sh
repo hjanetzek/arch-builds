@@ -2,19 +2,45 @@
 # stopping a VM. The pattern is zynthian-ui's tools/vm_common.sh (the qt6-port session's), with the
 # conventions agreed with it (AGENTS.md "A VM is OK too"):
 #
-#   $vm_root/arch-base/arch-base-YYYYMMDD[-N].qcow2   a base version (read-only) with .info, .packages
-#   $vm_root/arch-base/arch-base-current              symlink to the newest version
-#   $vm_root/arch-base/.lock                          ours (create/refresh, port allocation)
-#   $vm_root/NAME/disk.qcow2                          an overlay of a concrete base version
-#   $vm_root/NAME/vm.env                              BASE=, SSH_PORT=, WEB_PORT=, WS_PORT= (qt6-port's format)
+#   $vm_root/PREFIX/PREFIX-YYYYMMDD[-N].qcow2   a base version (read-only) with .info, .packages
+#   $vm_root/PREFIX/PREFIX-current              symlink to the newest version
+#   $vm_root/PREFIX/.lock                       ours (create/refresh)
+#   $vm_root/arch-base/.lock.ports              ours (port allocation, all variants)
+#   $vm_root/NAME/disk.qcow2                    an overlay of a concrete base version
+#   $vm_root/NAME/vm.env                        BASE=, SSH_PORT=, WEB_PORT=, WS_PORT= (qt6-port's
+#                                               format), VARIANT=
+#
+# Variants (ARCH_BUILDS_VM_VARIANT or --variant; PREFIX): desktop (arch-base: KDE Plasma,
+# tools/vm-desktop-setup.sh; the default of vm-base.sh / vm-new.sh) and zynthian (arch-zynthian:
+# greetd + cage with zynthian's Qt UI and the test dependencies, tools/vm-zynthian-setup.sh; the
+# default of tools/vm.sh). docs/test-vm.md.
 #
 # Ports: SSH 2600+N, webconf 8800+N, websocket 9000+N (qt6-port: 2400-2599, 8200-8399, 8600-8799;
 # fixed VMs below 2400). Never touches $vm_root/base/ (qt6-port's) or the fixed VMs' directories.
 
 vm_root=${ARCH_BUILDS_VM_ROOT:-/mnt/ssd860/qemu}
-base_dir=$vm_root/arch-base
-current=$base_dir/arch-base-current
 vm_user=user
+ports_lock=$vm_root/arch-base/.lock.ports
+
+# set_variant desktop|zynthian: base_dir, current, vm_prefix, setup_script
+set_variant() {
+	case $1 in
+		desktop) vm_prefix=arch-base setup_script=vm-desktop-setup.sh vm_hostname=arch-desktop ;;
+		zynthian) vm_prefix=arch-zynthian setup_script=vm-zynthian-setup.sh vm_hostname=arch-zynthian ;;
+		*) die "unknown variant '$1' (desktop or zynthian)" ;;
+	esac
+	vm_variant=$1
+	base_dir=$vm_root/$vm_prefix
+	current=$base_dir/$vm_prefix-current
+}
+
+# variant_of_base FILE: desktop, zynthian or nothing (not one of our bases)
+variant_of_base() {
+	case $1 in
+		"$vm_root"/arch-base/arch-base-*) echo desktop ;;
+		"$vm_root"/arch-zynthian/arch-zynthian-*) echo zynthian ;;
+	esac
+}
 
 vm_ssh_opts="-o BatchMode=yes -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o LogLevel=ERROR -o ConnectTimeout=10 -o ServerAliveInterval=30"
 
@@ -74,8 +100,9 @@ pick_ports() {
 
 vm_env_write() {
 	cat > "$1/vm.env.tmp" <<EOF
-# arch-builds tools/vm-new.sh / vm-base.sh: an overlay of the Arch desktop base
+# arch-builds tools/vm.sh / vm-new.sh / vm-base.sh: an overlay of an Arch test VM base
 BASE=$BASE
+VARIANT=${VARIANT:-$(variant_of_base "$BASE")}
 SSH_PORT=$SSH_PORT
 WEB_PORT=$WEB_PORT
 WS_PORT=$WS_PORT
@@ -85,9 +112,10 @@ EOF
 }
 
 load_env() {
-	BASE= SSH_PORT= WEB_PORT= WS_PORT= CREATED=
+	BASE= SSH_PORT= WEB_PORT= WS_PORT= CREATED= VARIANT=
 	# shellcheck disable=SC1091
 	. "$1/vm.env"
+	[ -n "$VARIANT" ] || VARIANT=$(variant_of_base "$BASE")
 }
 
 # start_vm DIR [vm-run.sh options...]: in the background (run.log in DIR), wait for sshd
@@ -158,3 +186,5 @@ qmp() {
 	printf '%s\n' '{"execute":"qmp_capabilities"}' "$2" |
 		socat -t 5 - "UNIX-CONNECT:$1/qmp.sock" | grep -v '"QMP"' | tail -n 1
 }
+
+set_variant "${ARCH_BUILDS_VM_VARIANT:-desktop}"

@@ -1,22 +1,30 @@
 #!/bin/sh
-usage_text='The Arch desktop base VM: a prepared, read-only qcow2 that test VMs start from as overlays
-(tools/vm-new.sh). Made from the Arch Linux cloud image: cloud-init (NoCloud seed from cloud-localds)
-creates the user "user" with your SSH key and passwordless sudo, then tools/vm-desktop-setup.sh
-installs KDE Plasma (Wayland, SDDM autologin) with PipeWire, adds the arch-builds repository, the
-1 ms ALSA sequencer timer, no firewall (docs/desktop.md "Tested in a VM").
+usage_text='The base VMs: prepared, read-only qcow2 images that test VMs start from as overlays
+(tools/vm-new.sh, tools/vm.sh). Made from the Arch Linux cloud image: cloud-init (NoCloud seed from
+cloud-localds) creates the user "user" with your SSH keys (~/.ssh/id_*.pub) and passwordless sudo,
+then the variant'"'"'s setup script runs (docs/test-vm.md):
 
-Usage: vm-base.sh COMMAND
+  desktop    (arch-base, the default here) tools/vm-desktop-setup.sh: KDE Plasma (Wayland, SDDM
+             autologin) with PipeWire, the arch-builds repository (docs/desktop.md "Tested in a VM")
+  zynthian   (arch-zynthian) tools/vm-zynthian-setup.sh: no KDE; greetd + cage with zynthian'"'"'s
+             Qt UI (zynthian-desktop), PipeWire + pipewire-jack, webconf, grim, and zynthian-ui'"'"'s
+             test dependencies (pytest, xvfb, a private jackd in /opt/jack)
+
+Usage: vm-base.sh [--variant desktop|zynthian] COMMAND
 
   create     a new version from the newest Arch cloud image (downloaded to cache/vm/, SHA256 and
              signature checked with keys/arch-boxes.asc): first boot with the seed, the setup,
              poweroff; booted once more as an overlay (checks it, the guest trims) and flattened;
-             read-only; arch-base-current points to it
-  refresh    a new version from arch-base-current: booted as an overlay, the setup again
+             read-only; PREFIX-current points to it
+  refresh    a new version from PREFIX-current: booted as an overlay, the setup again
              (pacman -Syu), flattened
   list       the versions (size, overlays using each, * current)
+  gc         delete the versions that are not current and that no overlay uses
+  path       the current version'"'"'s file
 
-Directory: /mnt/ssd860/qemu/arch-base (ARCH_BUILDS_VM_ROOT) (arch-base-YYYYMMDD[-N].qcow2, .info, .packages, arch-base-current, .lock).
-While create/refresh run, the VM is /mnt/ssd860/qemu/arch-builds-base-work.'
+Directory: /mnt/ssd860/qemu/PREFIX (ARCH_BUILDS_VM_ROOT) (PREFIX-YYYYMMDD[-N].qcow2, .info,
+.packages, PREFIX-current, .lock). While create/refresh run, the VM is
+/mnt/ssd860/qemu/arch-builds-base-work (desktop) or arch-builds-zynthian-work. 4 vCPUs.'
 set -eu
 export LC_ALL=C
 tools_dir=$(cd "$(dirname "$0")" && pwd)
@@ -24,20 +32,27 @@ repo=$(cd "$tools_dir/.." && pwd)
 . "$tools_dir/vm-common.sh"
 
 usage() { printf '%s\n' "$usage_text"; exit "${1:-0}"; }
+case ${1:-} in
+	--variant) [ $# -ge 2 ] || usage 1; set_variant "$2"; shift 2 ;;
+	--variant=*) set_variant "${1#--variant=}"; shift ;;
+esac
 [ $# -ge 1 ] || usage 1
 cmd=$1
 check_host
 mkdir -p "$base_dir"
-work=$vm_root/arch-builds-base-work
+case $vm_variant in
+	desktop) work=$vm_root/arch-builds-base-work ;;
+	*) work=$vm_root/arch-builds-$vm_variant-work ;;
+esac
 size=40G
 images=https://geo.mirror.pkgbuild.com/images/latest
 t_start=$(date +%s)
 step() { echo "[$(( $(date +%s) - t_start )) s] $*"; }
 
 new_version() {
-	v=arch-base-$(date +%Y%m%d)
+	v=$vm_prefix-$(date +%Y%m%d)
 	n=1
-	while [ -e "$base_dir/$v.qcow2" ]; do n=$((n + 1)); v=arch-base-$(date +%Y%m%d)-$n; done
+	while [ -e "$base_dir/$v.qcow2" ]; do n=$((n + 1)); v=$vm_prefix-$(date +%Y%m%d)-$n; done
 	echo "$v"
 }
 
@@ -74,7 +89,7 @@ make_seed() {
 	[ -n "$keys" ] || die "no ~/.ssh/id_*.pub"
 	cat >"$work/user-data" <<EOF
 #cloud-config
-hostname: arch-desktop
+hostname: $vm_hostname
 users:
   - name: $vm_user
     groups: [wheel]
@@ -96,7 +111,7 @@ growpart:
   devices: ["/"]
 resize_rootfs: true
 EOF
-	printf 'instance-id: arch-builds-base\nlocal-hostname: arch-desktop\n' >"$work/meta-data"
+	printf 'instance-id: arch-builds-%s\nlocal-hostname: %s\n' "$vm_variant" "$vm_hostname" >"$work/meta-data"
 	cloud-localds "$work/seed.iso" "$work/user-data" "$work/meta-data"
 }
 
@@ -106,7 +121,7 @@ prepare() {
 	BASE=$(backing_of "$work/disk.qcow2") CREATED=
 	vm_env_write "$work"
 	step "booting (SSH $SSH_PORT)"
-	start_vm "$work" -c 8 "$@"
+	start_vm "$work" -c 4 "$@"
 	# (sshd answers before cloud-init has made the user)
 	i=0
 	until vm_ssh "$SSH_PORT" 'sudo -n true' 2>/dev/null; do
@@ -120,8 +135,12 @@ prepare() {
 	until vm_ssh "$SSH_PORT" true 2>/dev/null; do
 		i=$((i + 1)); [ $i -lt 60 ] || die "SSH gone after the boot"; sleep 2
 	done
-	step "setup (tools/vm-desktop-setup.sh; log $work/setup.log)"
-	vm_ssh "$SSH_PORT" "sudo bash -s $vm_user" <"$tools_dir/vm-desktop-setup.sh" >"$work/setup.log" 2>&1 || {
+	step "setup (tools/$setup_script; log $work/setup.log)"
+	case $vm_variant in
+		desktop) setup_args=$vm_user ;;
+		*) setup_args="all $vm_user" ;;
+	esac
+	vm_ssh "$SSH_PORT" "sudo bash -s $setup_args" <"$tools_dir/$setup_script" >"$work/setup.log" 2>&1 || {
 		tail -n 30 "$work/setup.log" >&2
 		die "setup failed (the VM keeps running: ssh -p $SSH_PORT $vm_user@127.0.0.1)"
 	}
@@ -133,7 +152,11 @@ prepare() {
 		echo "source=$source"
 		echo "previous=${previous:-}"
 		vm_ssh "$SSH_PORT" '. /etc/os-release; echo "os=$PRETTY_NAME"; echo "kernel=$(pacman -Q linux) (booted $(uname -r))"
-			echo "plasma=$(pacman -Q plasma-desktop) $(pacman -Q kwin)"; echo "pipewire=$(pacman -Q pipewire wireplumber | tr "\n" " ")"
+			echo "variant='"$vm_variant"'"
+			if pacman -Q plasma-desktop >/dev/null 2>&1; then echo "plasma=$(pacman -Q plasma-desktop) $(pacman -Q kwin)"; fi
+			if pacman -Q zynthian-ui >/dev/null 2>&1; then echo "zynthian=$(pacman -Q zynthian-ui zynthian-desktop zynthian-webconf uniwidgets | tr "\n" " ")"
+				echo "session=$(pacman -Q greetd cage | tr "\n" " ")"; echo "jack_private=$(cat /opt/jack/.pkg)"; fi
+			echo "pipewire=$(pacman -Q pipewire wireplumber | tr "\n" " ")"
 			echo "root=$(findmnt -no SOURCE,FSTYPE,SIZE /)"'
 	} >"$work/info"
 	step "powering off"
@@ -152,7 +175,7 @@ publish() {
 	ln -sfn "$version.qcow2" "$base_dir/.current.tmp"
 	mv -Tf "$base_dir/.current.tmp" "$current"
 	rm -rf "$work"
-	step "$dst ($(alloc_of "$dst")); arch-base-current -> $version"
+	step "$dst ($(alloc_of "$dst")); $(basename "$current") -> $version"
 }
 
 second_boot_and_flatten() {
@@ -182,7 +205,7 @@ case $cmd in
 		;;
 	refresh)
 		lock
-		[ -e "$current" ] || die "no arch-base-current: vm-base.sh create"
+		[ -e "$current" ] || die "no $(basename "$current"): vm-base.sh --variant $vm_variant create"
 		mode=refresh previous=$(readlink -f "$current")
 		version=$(new_version)
 		source=$(sed -n 's/^source=//p' "${previous%.qcow2}.info")
@@ -193,10 +216,29 @@ case $cmd in
 		qemu-img convert -O qcow2 "$work/disk.qcow2" "$work/flat.qcow2"
 		publish "$work/flat.qcow2"
 		;;
+	path)
+		[ -e "$current" ] || die "no $(basename "$current"): vm-base.sh --variant $vm_variant create"
+		readlink -f "$current"
+		;;
+	gc)
+		exec 9>"$base_dir/.lock"
+		flock -n 9 || die "a vm-base.sh create/refresh runs"
+		cur=$(readlink -f "$current" 2>/dev/null || true)
+		refs=$(for f in "$vm_root"/*/disk.qcow2; do [ -f "$f" ] && readlink -f "$(backing_of "$f")"; done 2>/dev/null)
+		for f in "$base_dir"/"$vm_prefix"-*.qcow2; do
+			[ -f "$f" ] && [ "$f" != "$cur" ] || continue
+			if echo "$refs" | grep -qxF "$f"; then
+				echo "kept:    $(basename "$f" .qcow2) (overlays use it)"
+				continue
+			fi
+			rm -f "$f" "${f%.qcow2}.info" "${f%.qcow2}.packages"
+			echo "removed: $(basename "$f" .qcow2)"
+		done
+		;;
 	list)
 		cur=$(readlink -f "$current" 2>/dev/null || true)
 		refs=$(for f in "$vm_root"/*/disk.qcow2; do [ -f "$f" ] && readlink -f "$(backing_of "$f")"; done 2>/dev/null)
-		for f in "$base_dir"/arch-base-*.qcow2; do
+		for f in "$base_dir"/"$vm_prefix"-*.qcow2; do
 			[ -f "$f" ] || continue
 			mark=' '
 			[ "$f" != "$cur" ] || mark='*'
