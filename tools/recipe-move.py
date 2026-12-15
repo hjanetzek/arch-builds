@@ -25,6 +25,8 @@ release-manifest.py pins sees it):
     pkgrel + 1.
   - tag: pkgver from a tag at the commit (the request's ref if it is one, else the highest
     v<version> tag at the commit); the source is the tag's archive. No tag at the commit: fails.
+    (No recipe uses it since 2026-12-15: uniwidgets, its only one, is a checkout of the zynthian
+    targets here and a tracked recipe in arch-builds, both built from its branch's head.)
   - tool: the component's own recipe tool (TOOLS: anton-ctrl's), which writes the whole recipe.
   - pins (extra): a file in the component's repository that pins further sources (fm1player-lv2's
     firmware-sources.txt: core path repository commit); the recipe's variables of those sources'
@@ -63,7 +65,6 @@ CMAKE_VERSION = r"^\s*project\s*\(\s*[\w.+-]+\s+VERSION\s+([0-9][0-9.]*)"
 CARGO_VERSION = r'^version\s*=\s*"([0-9][0-9.]*)"'  # the first one: [package]'s
 # pkgname -> scheme and extras (the module docstring)
 HANDLERS = {
-    "uniwidgets": {"scheme": "tag"},
     "zynthian-jalv": {"scheme": "git-date"},
     "fm1player-lv2": {"scheme": "git-date", "pins": "firmware-sources.txt"},
     # mdt-lv2's plugins, two recipes of one repository (at different commits)

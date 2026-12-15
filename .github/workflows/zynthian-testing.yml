@@ -10,8 +10,11 @@
 #   gh workflow run zynthian-testing.yml -f ref=<full SHA>
 #
 # recipe: pkgs/zynthian/zynthian-ui-testing set to the commit (tools/track-branches.sh --ref),
-#   committed and pushed to main; not newer than the recipe's version: green, nothing built
-# build: here (not build.yml, so that a newer dispatch can cancel it), both architectures
+#   committed and pushed to main; not newer than the recipe's version: nothing built for it.
+#   uniwidgets (zynthian-ui-testing depends on it) moved to master's head the same way
+#   (plugin-widgets pushes it untagged), as nura-builds' zynthian-testing target builds it
+# build: here (not build.yml, so that a newer dispatch can cancel it), both architectures, what
+#   isn't published at its recipe's version (zynthian-ui-testing, uniwidgets)
 # publish: into the releases x86_64 / aarch64 (tools/ci-publish.sh; the group publish-<arch> that
 #   build.yml's publish uses: never cancelled, never two at once), then both checked
 # test: the factory snapshot test (test-snapshots.yml, ui zynthian-ui-testing), waited for
@@ -36,6 +39,7 @@ env:
   REF: ${{ inputs.ref || github.event.client_payload.ref }}
   DIR: pkgs/zynthian/zynthian-ui-testing
   PKG: zynthian-ui-testing
+  UW: pkgs/zynthian/uniwidgets
 
 jobs:
   recipe:
@@ -47,6 +51,8 @@ jobs:
       build: ${{ steps.recipe.outputs.build }}
       version: ${{ steps.recipe.outputs.version }}
       commit: ${{ steps.recipe.outputs.commit }}
+      uw-version: ${{ steps.recipe.outputs.uw-version }}
+      dirs: ${{ steps.recipe.outputs.dirs }}
     steps:
       - uses: actions/checkout@v7
         with: { ref: main }
@@ -59,20 +65,29 @@ jobs:
           git config user.name "arch-builds zynthian-testing"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           tools/ci-push.sh moved.txt tools/track-branches.sh --commit --only "$PKG" --ref "$REF"
+          # uniwidgets at master's head (newer than the recipe: moved; else left)
+          tools/ci-push.sh moved-uw.txt tools/track-branches.sh --commit --only "${UW##*/}"
+          uwver=$(bash -c '. "$1"; echo "$pkgver-$pkgrel"' - "$UW/PKGBUILD")
+          echo "uniwidgets: $uwver" >> "$GITHUB_STEP_SUMMARY"
+          { echo "uw-version=$uwver"; echo "commit=$(git rev-parse HEAD)"; } >> "$GITHUB_OUTPUT"
+          dirs=
+          tools/ci-check-release.sh uniwidgets "$uwver" x86_64 aarch64 2>/dev/null || dirs=$UW
           read -r commit ver < <(bash -c '. "$1"; echo "$_commit $pkgver-$pkgrel"' - "$DIR/PKGBUILD")
           if [ "$commit" != "$REF" ]; then
-            echo "### $PKG ${REF:0:12}: the recipe is past it (${commit:0:12}, $ver): nothing to do" | tee -a "$GITHUB_STEP_SUMMARY"
+            echo "### $PKG ${REF:0:12}: the recipe is past it (${commit:0:12}, $ver): nothing to do for it" | tee -a "$GITHUB_STEP_SUMMARY"
             echo "go=false" >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
-          echo "### $PKG $ver (${REF:0:12})" >> "$GITHUB_STEP_SUMMARY"
-          { echo "go=true"; echo "version=$ver"; echo "commit=$(git rev-parse HEAD)"; } >> "$GITHUB_OUTPUT"
-          if tools/ci-check-release.sh "$PKG" "$ver" x86_64 aarch64 2>/dev/null; then
-            echo "already published" | tee -a "$GITHUB_STEP_SUMMARY"
-            echo "build=false" >> "$GITHUB_OUTPUT"
           else
-            echo "build=true" >> "$GITHUB_OUTPUT"
+            echo "### $PKG $ver (${REF:0:12})" >> "$GITHUB_STEP_SUMMARY"
+            { echo "go=true"; echo "version=$ver"; } >> "$GITHUB_OUTPUT"
+            if tools/ci-check-release.sh "$PKG" "$ver" x86_64 aarch64 2>/dev/null; then
+              echo "$PKG already published" | tee -a "$GITHUB_STEP_SUMMARY"
+            else
+              dirs="${dirs:+$dirs }$DIR"
+            fi
           fi
+          echo "build: ${dirs:-nothing}" | tee -a "$GITHUB_STEP_SUMMARY"
+          echo "dirs=$dirs" >> "$GITHUB_OUTPUT"
+          if [ -n "$dirs" ]; then echo "build=true"; else echo "build=false"; fi >> "$GITHUB_OUTPUT"
 
   build:
     needs: recipe
@@ -93,7 +108,11 @@ jobs:
       - name: Build image
         run: bash -euc '. tools/lib.sh; ensure_image "$ARCH"'
       - name: Build
-        run: tools/ci-build.sh "$ARCH" "$DIR"
+        env:
+          DIRS: ${{ needs.recipe.outputs.dirs }}
+        run: |
+          # shellcheck disable=SC2086 # a list (uniwidgets first: zynthian-ui-testing depends on it)
+          tools/ci-build.sh "$ARCH" $DIRS
       - uses: actions/upload-artifact@v7
         with:
           name: packages-${{ matrix.arch }}
@@ -132,13 +151,19 @@ jobs:
           ARCH_BUILDS_GPG_KEY: ${{ secrets.ARCH_BUILDS_GPG_KEY }}
           ARCH: ${{ matrix.arch }}
           VERSION: ${{ needs.recipe.outputs.version }}
+          UW_VERSION: ${{ needs.recipe.outputs.uw-version }}
         run: |
-          # a newer zynthian-ui-testing published meanwhile (by a newer dispatch): not replaced
-          # by this older one
-          if tools/ci-check-release.sh "$PKG" "$VERSION" "$ARCH" 2>/dev/null; then
-            echo "$ARCH: $PKG $VERSION or newer is published already: skipped" | tee -a "$GITHUB_STEP_SUMMARY"
-            exit 0
-          fi
+          # a newer one published meanwhile (by a newer dispatch, track.yml): not replaced by this
+          # older one
+          for pv in "$PKG $VERSION" "uniwidgets $UW_VERSION"; do
+            read -r p v <<<"$pv"
+            if [ -z "$v" ] || ! ls new/"$p"-[0-9]*.pkg.tar.zst >/dev/null 2>&1; then continue; fi
+            if tools/ci-check-release.sh "$p" "$v" "$ARCH" 2>/dev/null; then
+              echo "$ARCH: $p $v or newer is published already: skipped" | tee -a "$GITHUB_STEP_SUMMARY"
+              rm -f new/"$p"-[0-9]*.pkg.tar.zst new/"$p"-debug-[0-9]*.pkg.tar.zst
+            fi
+          done
+          ls new/*.pkg.tar.zst >/dev/null 2>&1 || { echo "$ARCH: nothing left to publish"; exit 0; }
           tools/ci-publish.sh "$ARCH" new
 
   test:
@@ -159,7 +184,10 @@ jobs:
       - name: Published?
         env:
           VERSION: ${{ needs.recipe.outputs.version }}
-        run: tools/ci-check-release.sh "$PKG" "$VERSION" x86_64 aarch64
+          UW_VERSION: ${{ needs.recipe.outputs.uw-version }}
+        run: |
+          tools/ci-check-release.sh "$PKG" "$VERSION" x86_64 aarch64
+          tools/ci-check-release.sh uniwidgets "$UW_VERSION" x86_64 aarch64
       - name: Factory snapshot test (test-snapshots.yml)
         run: |
           tools/ci-run-workflow.sh --id-file test-run.id test-snapshots.yml "zynthian-ui-testing $REF" \

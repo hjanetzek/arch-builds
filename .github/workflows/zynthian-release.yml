@@ -9,11 +9,15 @@
 #
 # 1. the recipe pkgs/zynthian/zynthian-ui set to the commit (tools/track-branches.sh --ref: _commit,
 #    pkgver with the commit's time, checksum), committed and pushed to main (tools/ci-push.sh);
-#    a commit whose version isn't newer than the recipe's: green, nothing built (a repeated or
-#    late dispatch; the recipe is past it)
-# 2. build.yml for zynthian-ui on both architectures with publish (a GITHUB_TOKEN push starts no
-#    workflow), found by its title ("build: ... (zynthian-ui-release <SHA>)") and waited for
-# 3. both releases checked for the new zynthian-ui (a green build isn't a published package)
+#    a commit whose version isn't newer than the recipe's: nothing built for it (a repeated or
+#    late dispatch; the recipe is past it). uniwidgets (zynthian-ui depends on it) moved to its
+#    branch master's head the same way (plugin-widgets pushes it untagged), as nura-builds builds
+#    it from master's head with every zynthian-ui build
+# 2. build.yml for zynthian-ui and/or uniwidgets (what isn't published at its recipe's version) on
+#    both architectures with publish (a GITHUB_TOKEN push starts no workflow), found by its title
+#    ("build: ... (zynthian-ui-release <SHA>)") and waited for
+# 3. both releases checked for the new zynthian-ui and uniwidgets (a green build isn't a published
+#    package)
 # 4. the factory snapshot test (test-snapshots.yml, ui zynthian-ui), waited for
 # Red when any of 2-4 fails: zynthian-ui's CI watches this run (it finds it by the title).
 # Not a release any more (2026-12-13): no manifest. zynthian-ease releases are cut in
@@ -45,6 +49,7 @@ jobs:
       GH_TOKEN: ${{ github.token }}
       REF: ${{ inputs.ref || github.event.client_payload.ref }}
       DIR: pkgs/zynthian/zynthian-ui
+      UW: pkgs/zynthian/uniwidgets
     steps:
       - uses: actions/checkout@v7
         with: { ref: main }
@@ -57,32 +62,49 @@ jobs:
           git config user.name "arch-builds zynthian-release"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           tools/ci-push.sh moved.txt tools/track-branches.sh --commit --only "${DIR##*/}" --ref "$REF"
+          # uniwidgets at master's head (newer than the recipe: moved; else left)
+          tools/ci-push.sh moved-uw.txt tools/track-branches.sh --commit --only "${UW##*/}"
+          uwver=$(bash -c '. "$1"; echo "$pkgver-$pkgrel"' - "$UW/PKGBUILD")
+          echo "uniwidgets: $uwver" >> "$GITHUB_STEP_SUMMARY"
+          echo "uw-version=$uwver" >> "$GITHUB_OUTPUT"
+          # what isn't published at its recipe's version (already published: track.yml's fallback
+          # was first, or a repeated dispatch)
+          packages=
+          if ! tools/ci-check-release.sh uniwidgets "$uwver" x86_64 aarch64 2>/dev/null; then
+            packages=$UW
+          fi
           read -r commit ver < <(bash -c '. "$1"; echo "$_commit $pkgver-$pkgrel"' - "$DIR/PKGBUILD")
           if [ "$commit" != "$REF" ]; then
-            echo "### zynthian-ui ${REF:0:12}: the recipe is past it (${commit:0:12}, $ver): nothing to do" | tee -a "$GITHUB_STEP_SUMMARY"
+            echo "### zynthian-ui ${REF:0:12}: the recipe is past it (${commit:0:12}, $ver): nothing to do for it" | tee -a "$GITHUB_STEP_SUMMARY"
             echo "go=false" >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
-          echo "### zynthian-ui $ver (${REF:0:12})" >> "$GITHUB_STEP_SUMMARY"
-          echo "go=true" >> "$GITHUB_OUTPUT"
-          echo "version=$ver" >> "$GITHUB_OUTPUT"
-          # already published (track.yml's fallback was first, or a repeated dispatch): no build
-          if tools/ci-check-release.sh zynthian-ui "$ver" x86_64 aarch64 2>/dev/null; then
-            echo "already published" | tee -a "$GITHUB_STEP_SUMMARY"
-            echo "build=false" >> "$GITHUB_OUTPUT"
           else
-            echo "build=true" >> "$GITHUB_OUTPUT"
+            echo "### zynthian-ui $ver (${REF:0:12})" >> "$GITHUB_STEP_SUMMARY"
+            echo "go=true" >> "$GITHUB_OUTPUT"
+            echo "version=$ver" >> "$GITHUB_OUTPUT"
+            if tools/ci-check-release.sh zynthian-ui "$ver" x86_64 aarch64 2>/dev/null; then
+              echo "zynthian-ui already published" | tee -a "$GITHUB_STEP_SUMMARY"
+            else
+              packages="${packages:+$packages }$DIR"
+            fi
           fi
+          echo "packages: ${packages:-none}" | tee -a "$GITHUB_STEP_SUMMARY"
+          echo "packages=$packages" >> "$GITHUB_OUTPUT"
       - name: Build and publish (build.yml)
-        if: ${{ steps.recipe.outputs.build == 'true' }}
+        if: ${{ steps.recipe.outputs.packages != '' }}
+        env:
+          PACKAGES: ${{ steps.recipe.outputs.packages }}
         run: |
           tools/ci-run-workflow.sh --retry-cancelled 3 build.yml "zynthian-ui-release $REF" \
-            -f packages="$DIR" -f arch=both -f publish=true -f test=false -f reason="zynthian-ui-release $REF"
+            -f packages="$PACKAGES" -f arch=both -f publish=true -f test=false -f reason="zynthian-ui-release $REF"
       - name: Published?
-        if: ${{ steps.recipe.outputs.go == 'true' && !cancelled() }}
+        if: ${{ !cancelled() && steps.recipe.outcome == 'success' }}
         env:
+          GO: ${{ steps.recipe.outputs.go }}
           VERSION: ${{ steps.recipe.outputs.version }}
-        run: tools/ci-check-release.sh zynthian-ui "$VERSION" x86_64 aarch64
+          UW_VERSION: ${{ steps.recipe.outputs.uw-version }}
+        run: |
+          tools/ci-check-release.sh uniwidgets "$UW_VERSION" x86_64 aarch64
+          [ "$GO" != true ] || tools/ci-check-release.sh zynthian-ui "$VERSION" x86_64 aarch64
       - name: Factory snapshot test (test-snapshots.yml)
         if: ${{ steps.recipe.outputs.go == 'true' }}
         run: |

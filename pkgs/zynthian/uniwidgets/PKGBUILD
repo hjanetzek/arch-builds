@@ -1,5 +1,5 @@
 # Maintainer: arch-builds <https://github.com/hjanetzek/arch-builds>
-# As nura-builds aports/zynthian/uniwidgets (0.1.1-r0).
+# As nura-builds aports/zynthian/uniwidgets.
 # uniwidgets: one widget declaration for zynthian's Tk and Qt UIs and a standalone runner, a shim
 # for Tk widgets in Qt. Pure Python and QML: the Python package (with its QML files), uw-check and
 # uniwidgets-run, and the widget declarations of some plugins as LV2 bundles
@@ -8,8 +8,15 @@
 # Built, installed and checked with uniwidgets' Makefile (its README, "Installing / packaging"):
 # python -m build --wheel --no-isolation, python -m installer, the bundles and the licence copied.
 # PySide6 and Qt Quick are optional: the Tk path doesn't need them (zynthian-ui depends on them itself).
+#
+# Follows uniwidgets' branch master (tools/track-branches.sh: _commit, pkgver <base>_git<commit
+# time>, checksum), moved by track.yml and with every zynthian-ui release and testing build
+# (zynthian-release.yml, zynthian-testing.yml), so pushes need no tag (since 2026-12-15, before:
+# the v<version> tag's archive). nura-builds builds it from a checkout of master (--src). The base
+# (0.2.1) stays: raise it by hand with uniwidgets' version.
 pkgname=uniwidgets
-pkgver=0.2.1
+_commit=316d2bde8d75d763080ecb34eba4529e3a09644f
+pkgver=0.2.1_git20261215
 pkgrel=1
 pkgdesc="One widget declaration for zynthian's Tk and Qt UIs and a standalone runner"
 arch=('any')
@@ -24,20 +31,20 @@ optdepends=('pyside6: the Qt parts (the Qt UI of zynthian, uniwidgets-run)'
             'python-lilv: uw-check reads plugin TTLs through lilv'
             'zynthian-jalv: the LV2 host zynthian runs the plugins in'
             'python-pillow: third-party Tk widgets that use PIL images, on the Qt shim')
-source=("$pkgname-$pkgver.tar.gz::https://github.com/hjanetzek/uniwidgets/archive/v$pkgver.tar.gz")
-sha512sums=('d63032e6d48fbb302ebb42068ea7ad17944b24a585dd545e63c98d48baa2116a38e035ea25d1277a74647784ea19d2ebdbbe5542f7c772799af9395ae6c0c33d')
+source=("$pkgname-$_commit.tar.gz::https://github.com/hjanetzek/uniwidgets/archive/$_commit.tar.gz")
+sha512sums=('d0a4ef263e93601f13d65d7721fa58667252eb3c6aa499e5eea7e4057b12c812dee257a2583a09f298e80f4c8bf162f0ed635176bff1b2485fee25053385c5f9')
 
 build() {
-	cd "$pkgname-$pkgver"
+	cd "$pkgname-$_commit"
 	make PYTHON=python
 }
 
 check() {
-	cd "$pkgname-$pkgver"
+	cd "$pkgname-$_commit"
 	make PYTHON=python check
 }
 
 package() {
-	cd "$pkgname-$pkgver"
+	cd "$pkgname-$_commit"
 	make PYTHON=python DESTDIR="$pkgdir" PREFIX=/usr install
 }

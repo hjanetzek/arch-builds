@@ -25,8 +25,9 @@ cd "$ROOT"
 # recipe directory, repository, branch: the branches nura-builds' targets/zynthian.sh builds
 # (zynthian-ui main, zyncoder/zynthian-packages/zynthian-webconf nura), zynthian-ui's testing
 # branch (zynthian-ui-testing, nura-builds' targets/zynthian-testing.sh), zynthian's jalv fork
-# (nura: zynthian's asyncli plus the topic branches) and DrivenByMoss' Rust port (main; normally
-# moved by drivenbymoss-rust's CI: drivenbymoss-release.yml). zynthian-data and zynthian-sys-config follow upstream zynthian's
+# (nura: zynthian's asyncli plus the topic branches), DrivenByMoss' Rust port (main; normally
+# moved by drivenbymoss-rust's CI: drivenbymoss-release.yml) and uniwidgets (master, as nura-builds'
+# zynthian targets; also moved with every zynthian-ui release and testing build). zynthian-data and zynthian-sys-config follow upstream zynthian's
 # repositories (fixed commits): not here.
 # The fourth column: flags (time: pkgver with the commit's time; dispatch: normally moved by the
 # repository's CI (repository_dispatch), a tip younger than three hours is left to it; "-": none).
@@ -38,6 +39,7 @@ pkgs/zynthian/zynthian-webconf     hjanetzek/zynthian-webconf   nura     -
 pkgs/zynthian/zynthian-packages    hjanetzek/zynthian-packages  nura     -
 pkgs/zynthian/zynthian-jalv        hjanetzek/jalv               nura     -
 pkgs/zynthian/drivenbymoss         hjanetzek/drivenbymoss-rust  main     dispatch
+pkgs/zynthian/uniwidgets           hjanetzek/uniwidgets         master   time
 "
 
 commit= only= ref=
