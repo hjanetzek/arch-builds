@@ -5,9 +5,9 @@
 | `build.yml` | pushes to main touching `pkgs/`, `sets/`; `track.yml`; the dispatch workflows; by hand | plan (or a given list), build on x86_64 and aarch64, publish to the releases `x86_64`/`aarch64`, then (pushes, `test: true`) the snapshot test |
 | `test-snapshots.yml` | `build.yml`, the zynthian dispatch workflows, by hand | the factory snapshot test against the published repository |
 | `track.yml` | every 3 hours, by hand | moves the recipes of the forks' branches to their tips (`tools/track-branches.sh`), starts `build.yml` |
-| `zynthian-release.yml` | zynthian-ui's CI (repository_dispatch), by hand | zynthian-ui from an exact commit of main (built and published; not a release) |
+| `zynthian-release.yml` | zynthian-ui's CI (repository_dispatch), by hand | zynthian-ui from an exact commit of main (built and published; not a release), uniwidgets at master's head with it |
 | `ease-release.yml` | zynthian-ease's release (repository_dispatch `ease-release`), by hand | a zynthian-ease release or dry run: the requested commits built, the manifest, the report back (below) |
-| `zynthian-testing.yml` | zynthian-ui's CI, by hand | zynthian-ui-testing from an exact commit of testing |
+| `zynthian-testing.yml` | zynthian-ui's CI, by hand | zynthian-ui-testing from an exact commit of testing, uniwidgets at master's head with it |
 | `anton-ctrl-release.yml` | anton-ctrl's CI, by hand | anton-ctrl from an exact commit of main |
 | `anton-ctrl-testing.yml` | anton-ctrl's CI, by hand | anton-ctrl from an exact commit (testing) into the repository anton-ctrl-testing |
 | `drivenbymoss-release.yml` | drivenbymoss-rust's CI, by hand | drivenbymoss from an exact commit of drivenbymoss-rust main (track.yml: the fallback) |
@@ -118,6 +118,17 @@ three hours (`TRACK_GRACE`) to the dispatch, and skips a tip whose version isn't
 recipe's, so it doesn't build what a dispatch built. When zynthian-ui's CI doesn't dispatch (its
 tests failed, the token expired), the poll builds the branch after three to six hours, as before.
 
+### uniwidgets: master's head, no tags
+
+uniwidgets (zynthian-ui and its variants depend on it) is a tracked recipe since 2026-12-15
+(`tools/track-branches.sh`, branch `master`, flag `time`: `pkgver` `0.2.1_git<commit time>`), as
+nura-builds builds it from a checkout of master with every zynthian build: plugin-widgets' pushes
+to uniwidgets need no tag. It moves (and is built and published) with every zynthian-ui release
+and testing build (`zynthian-release.yml`, `zynthian-testing.yml`: `track-branches.sh --only
+uniwidgets` before the build, built with zynthian-ui(-testing) when its recipe's version isn't
+published), and by `track.yml` within three hours of a push. uniwidgets' own CI dispatches
+nothing (yet). The base `0.2.1` stays until raised by hand with uniwidgets' version.
+
 ## zynthian-ease releases (ease-release.yml)
 
 Releases are cut in hjanetzek/zynthian-ease (`releases/release.yml`; how, the secrets, the merged
@@ -126,16 +137,16 @@ dispatches `ease-release` to nura-builds and here with `{release, key, dry_run, 
 components: {name: {repo, ref, commit}}, builder: {name, arches, images}}`. `ease-release.yml`:
 
 1. **Moves the recipes**: the tracked ones (`tools/track-branches.sh`'s `BRANCHES`: zynthian-ui, zyncoder,
-   zynthian-webconf, zynthian-packages, zynthian-jalv) to the requested commits with
+   zynthian-webconf, zynthian-packages, zynthian-jalv, uniwidgets) to the requested commits with
    `track-branches.sh --ref`, one commit each. A real release pushes them to `main`
    (`tools/ci-push.sh`). A dry run pushes them to the temporary branch `ease-dry-run/<key>`,
    which the run deletes at the end. A requested commit whose version isn't newer than the
    recipe's (for zynthian-ui: an older commit) isn't moved: versions only go up. In the same
-   step, the **recipe-pinned** components (uniwidgets, fm1player-lv2, edrumsynth-lv2, mdt-va-lv2,
+   step, the **recipe-pinned** components (fm1player-lv2, edrumsynth-lv2, mdt-va-lv2,
    anton-ctrl) are moved by `tools/recipe-move.py` (a copy of nura-builds'
    `scripts/recipe-move.py`, keep the two alike; schemes and handlers: nura-builds'
    `docs/release-manifest.md`, "Recipe moves"): `_commit`, `pkgver` in the recipe's scheme
-   (uniwidgets from its `v<version>` tag, the mdt-lv2 plugins with the version of their
+   (the mdt-lv2 plugins with the version of their
    `CMakeLists.txt`, fm1player-lv2 with its firmware archives from `firmware-sources.txt`,
    anton-ctrl by `tools/anton-ctrl-recipe.sh`), `pkgrel` 1 for a new `pkgver`, else + 1, and the
    checksums of the new archives. One commit each,

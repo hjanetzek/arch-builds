@@ -6,8 +6,8 @@
 #    hand with the same JSON (report_to empty: no report)
 # 2. the recipes moved to the requested commits, one commit each: the tracked ones
 #    (tools/track-branches.sh's BRANCHES: zynthian-ui, zyncoder, zynthian-webconf,
-#    zynthian-packages, zynthian-jalv) by track-branches.sh --ref, the recipe-pinned ones
-#    (uniwidgets, fm1player-lv2, the mdt-lv2 plugins, anton-ctrl) by tools/recipe-move.py (_commit,
+#    zynthian-packages, zynthian-jalv, uniwidgets) by track-branches.sh --ref, the recipe-pinned ones
+#    (fm1player-lv2, the mdt-lv2 plugins, anton-ctrl) by tools/recipe-move.py (_commit,
 #    version, checksums; nura-builds has the same script). Pushed to main (tools/ci-push.sh), or in
 #    a dry run to the temporary branch ease-dry-run/<key> (deleted at the end). A commit older than
 #    the recipe's can't be moved to (versions only go up): the run fails.
