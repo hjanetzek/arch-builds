@@ -43,7 +43,8 @@ first boot.
   (`-A wav` writes it to `NAME/audio.wav`).
 - **Packages** (arch-builds repository): zynthian-desktop (zynthian-ui, uniwidgets, zynthian-jalv,
   the engines and LV2 plugins of the factory snapshots, zynthian's default engines),
-  zynthian-webconf (user service, all users, on 8080), grim, wlr-randr, XWayland (for
+  drivenbymoss (controller drivers, as Nura's image: without it zynthian-ui's suite skips 35
+  tests), zynthian-webconf (user service, all users, on 8080), grim, wlr-randr, XWayland (for
   `ZYNTHIAN_UI=tk` and X11 plugin windows; cage starts it). Not in the base: the
   factory content packs (`zynthian-factory-content`, 2.1 GB: the SFZ chains of 001, 009, 010, 012,
   014 stay silent without them), the optional plugin sets.
@@ -86,8 +87,9 @@ tools/vm.sh setup-deps NAME                           # zynthian variant, runnin
 tools/vm.sh screenshot NAME FILE.png
 ```
 
-- `new` and `start` print `SSH_PORT=`, `WEB_PORT=`, `WS_PORT=` on stdout (shell-sourceable; the
-  rest goes to stderr). `new` writes `$VM_ROOT/NAME/vm.env` (`BASE=`, `SSH_PORT=`, `WEB_PORT=`,
+- Output: `new` and `start` print only `SSH_PORT=`, `WEB_PORT=`, `WS_PORT=` on stdout (one each,
+  eval-able); every human message (progress, "running", errors; also `stop`, `rm`) goes to
+  stderr only. `list`, `port`, `ssh`, `base path`/`list` print their result on stdout. `new` writes `$VM_ROOT/NAME/vm.env` (`BASE=`, `SSH_PORT=`, `WEB_PORT=`,
   `WS_PORT=`, `CREATED=`, `VARIANT=`). An overlay keeps its base version: a later `base refresh`
   doesn't change it.
 - `start`: headless by default (virgl through `egl-headless` on the host's render node), `--gtk` a
@@ -156,7 +158,7 @@ tools/vm.sh stop mytest && tools/vm.sh rm mytest
 
 ## Measured
 
-2026-12-15, [iterations.md](iterations.md) 20: base `arch-zynthian-20261215-2` 3.0 GB allocated
+2026-12-15, [iterations.md](iterations.md) 20: base `arch-zynthian-20261215-3` 3.0 GB allocated
 (681 packages, 40 GB virtual disk); `create` about 4 minutes, `refresh` under a minute when
 nothing changed; an overlay boots to SSH in about 20 s (systemd: 11 s), zynthian's Qt UI is up
 shortly after; RESTART_UI 3 s, a greetd restart 2-6 s; `stop` 4 s.

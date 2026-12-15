@@ -761,3 +761,12 @@ in the test VMs, never in device images.
   zynthian-desktop's pgrep think zynthian runs (test-vm.md).
 - Not tested: `--gtk` (no desktop session for the agent), zynthian-ui's own test_vm.sh/sync_ui.sh
   against this VM (qt6-port's side), the factory content packs (not in the base).
+- Follow-ups from qt6-port (2026-12-15; its suite on this VM matches Nura's numbers with
+  drivenbymoss): drivenbymoss in the base (35 tests skipped without it); setup-deps installs only
+  the missing packages (no "is up to date -- skipping" per package); `vm.sh new`/`start` print
+  only the KEY=VALUE lines on stdout, messages on stderr only (`stop`, `rm` too). Base refreshed to
+  `arch-zynthian-20261215-3` with zynthian-desktop 1-6 (the anchored "already running" check: a
+  session restart from an SSH command line containing `zynthian_qt_main.py` now works) and
+  drivenbymoss 26.1.0_p20261215151109-1 (no "No module named 'drivenbymoss'" in the session's log);
+  -2 removed by gc. The refresh had reused the name of the gc'd first version: vm-base.sh now
+  numbers after the highest version of the day and `.last-version`, never reusing a name.

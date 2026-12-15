@@ -79,6 +79,8 @@ do_start() {
 		i=$((i + 1)); [ $i -lt 60 ] || die "$name: SSH up, no key login"; sleep 1
 	done
 	echo "$name: running (PID $(vm_pid "$dir"))"
+	# (tools/vm.sh prints the ports itself, as KEY=VALUE on stdout)
+	[ -z "${ARCH_BUILDS_VM_BRIEF:-}" ] || return 0
 	echo "  ssh:     ssh -p $SSH_PORT $vm_user@127.0.0.1   (tools/vm-new.sh ssh $name)"
 	echo "  forward: webconf http://127.0.0.1:$WEB_PORT, websocket ws://127.0.0.1:$WS_PORT"
 }

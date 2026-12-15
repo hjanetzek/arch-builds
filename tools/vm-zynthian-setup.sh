@@ -20,7 +20,8 @@
 #     whole session; greetd's once-per-boot run file is removed before each start
 #   - PipeWire with pipewire-jack and WirePlumber, rtkit, the realtime and audio groups
 #   - zynthian-desktop (zynthian-ui, uniwidgets, the engines and plugins of the factory snapshots),
-#     zynthian-webconf as a user service (port 8080, lingering: from boot), grim, from the
+#     drivenbymoss (controller drivers, as Nura's image), zynthian-webconf as a user service
+#     (port 8080, lingering: from boot), grim, from the
 #     arch-builds repository (key + [arch-builds] before [core], as docs/desktop.md)
 #   - sshd key login only; passwordless sudo for USER (sudoers.d); USER's password "raspberry"
 #     (as Nura's images: the webconf login); no firewall (nftables/iptables/firewalld masked)
@@ -51,7 +52,9 @@ add_repo() {
 }
 
 deps() {
-	pacman -S --noconfirm --needed "${test_packages[@]}"
+	# only what's missing (pacman -S --needed prints "is up to date -- skipping" for every other one)
+	mapfile -t missing < <(pacman -T "${test_packages[@]}" || true)
+	[ ${#missing[@]} -eq 0 ] || pacman -S --noconfirm --needed "${missing[@]}"
 
 	# A private jackd for the native tests (jackd -d dummy): jack2 conflicts with pipewire-jack (both
 	# provide libjack.so.0), which zynthian depends on, so jack2's package is unpacked into
@@ -132,7 +135,7 @@ EOF
 }
 
 if [ "$mode" = deps ]; then
-	pacman -Sy --noconfirm
+	pacman -Sy --noconfirm >/dev/null
 	deps
 	pacman -Scc --noconfirm >/dev/null 2>&1 || true
 	exit 0
@@ -149,7 +152,7 @@ add_repo
 pacman -Syu --noconfirm --needed \
 	greetd cage xorg-xwayland grim wlr-randr qt6-wayland mesa noto-fonts socat \
 	pipewire pipewire-alsa pipewire-jack wireplumber rtkit alsa-utils realtime-privileges \
-	zynthian-desktop zynthian-webconf uniwidgets
+	zynthian-desktop zynthian-webconf uniwidgets drivenbymoss
 
 # The user: real-time and audio groups (zynthian-desktop's docs), the password for the webconf
 # login (Nura's images: raspberry), passwordless sudo (cloud-init's too, here as a file of ours)

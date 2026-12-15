@@ -20,6 +20,9 @@ Usage: vm.sh base [--variant zynthian|desktop] create|refresh|gc|path|list
                                       venv) to the running VM (zynthian variant)
        vm.sh screenshot NAME FILE.png the screen (QEMU screendump, else grim in the session)
 
+Output: new and start print only SSH_PORT=, WEB_PORT=, WS_PORT= on stdout (eval-able); every
+message goes to stderr (also stop, rm). list, port, ssh, base path: their result on stdout.
+
 Ports (host 127.0.0.1 only): SSH 2600+N, webconf 8800+N, websocket 9000+N, never 8080/8370.
 VM_ROOT: $ARCH_BUILDS_VM_ROOT (default /mnt/ssd860/qemu); bases in VM_ROOT/arch-zynthian and
 VM_ROOT/arch-base. Restart zynthian in the guest: python3 - < zynthian-ui/tools/restart_ui.py
@@ -85,12 +88,15 @@ case $cmd in
 			shift
 		done
 		# shellcheck disable=SC2086
-		"$tools_dir/vm-new.sh" $opts start "$name" >&2
+		ARCH_BUILDS_VM_BRIEF=1 "$tools_dir/vm-new.sh" $opts start "$name" >&2
 		need_vm "$name"
 		print_ports
 		;;
-	stop | rm | list)
-		exec "$tools_dir/vm-new.sh" "$cmd" "$@"
+	stop | rm)
+		exec "$tools_dir/vm-new.sh" "$cmd" "$@" >&2
+		;;
+	list)
+		exec "$tools_dir/vm-new.sh" list "$@"
 		;;
 	ssh)
 		need_vm "${1:-}"

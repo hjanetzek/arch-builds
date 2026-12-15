@@ -50,10 +50,25 @@ t_start=$(date +%s)
 step() { echo "[$(( $(date +%s) - t_start )) s] $*"; }
 
 new_version() {
-	v=$vm_prefix-$(date +%Y%m%d)
-	n=1
-	while [ -e "$base_dir/$v.qcow2" ]; do n=$((n + 1)); v=$vm_prefix-$(date +%Y%m%d)-$n; done
-	echo "$v"
+	# after the highest of today's versions, also when gc removed older ones of today (a name is
+	# never reused: overlays and .info files name their base)
+	d=$vm_prefix-$(date +%Y%m%d)
+	n=0
+	for f in "$base_dir/$d".qcow2 "$base_dir/$d"-*.qcow2; do
+		[ -e "$f" ] || continue
+		k=${f%.qcow2}
+		k=${k#"$base_dir/$d"}
+		k=${k#-}
+		k=${k:-1}
+		[ "$k" -le "$n" ] || n=$k
+	done
+	if [ -s "$base_dir/.last-version" ]; then
+		case $(cat "$base_dir/.last-version") in
+			"$d") [ "$n" -ge 1 ] || n=1 ;;
+			"$d"-*) k=$(sed "s/^$d-//" "$base_dir/.last-version"); [ "$k" -le "$n" ] || n=$k ;;
+		esac
+	fi
+	if [ $n = 0 ]; then echo "$d"; else echo "$d-$((n + 1))"; fi
 }
 
 lock() {
@@ -172,6 +187,7 @@ publish() {
 	echo "size_allocated=$(alloc_of "$dst")" >>"$base_dir/$version.info"
 	cp "$work/packages" "$base_dir/$version.packages"
 	chmod a-w "$base_dir/$version.info" "$base_dir/$version.packages"
+	echo "$version" >"$base_dir/.last-version"
 	ln -sfn "$version.qcow2" "$base_dir/.current.tmp"
 	mv -Tf "$base_dir/.current.tmp" "$current"
 	rm -rf "$work"
