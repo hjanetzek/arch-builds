@@ -103,8 +103,11 @@ if [ -n "$force_ui" ]; then
 fi
 
 # One zynthian per user: a second one (the menu entry clicked again, or a desktop's session restore
-# plus the menu) would wait 40 s in zynthian-ui's launcher and then fail on zynthian's ports
-if pgrep -u "$(id -u)" -f 'zynthian_qt_main\.py|zynthian_main\.py' >/dev/null; then
+# plus the menu) would wait 40 s in zynthian-ui's launcher and then fail on zynthian's ports.
+# Only a Python process running the UI script counts (the pattern is anchored to the interpreter):
+# a shell whose command line merely contains the name (ssh 'pgrep -f zynthian_qt_main.py; ...',
+# an editor) isn't zynthian and blocked a session restart in the test VM
+if pgrep -u "$(id -u)" -f '^([^ ]*/)?python3?[0-9.]* ([^ ]*/)?zynthian_(qt_)?main\.py( |$)' >/dev/null; then
 	say "zynthian is already running"
 	exit 0
 fi
