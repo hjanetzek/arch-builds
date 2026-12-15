@@ -16,7 +16,7 @@
 # (0.2.1) stays: raise it by hand with uniwidgets' version.
 pkgname=uniwidgets
 _commit=316d2bde8d75d763080ecb34eba4529e3a09644f
-pkgver=0.2.1_git20261215
+pkgver=0.2.1_git20261215172809
 pkgrel=1
 pkgdesc="One widget declaration for zynthian's Tk and Qt UIs and a standalone runner"
 arch=('any')
