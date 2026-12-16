@@ -12,7 +12,8 @@
 # recipe: pkgs/zynthian/zynthian-ui-testing set to the commit (tools/track-branches.sh --ref),
 #   committed and pushed to main; not newer than the recipe's version: nothing built for it.
 #   uniwidgets (zynthian-ui-testing depends on it) moved to master's head the same way
-#   (plugin-widgets pushes it untagged), as nura-builds' zynthian-testing target builds it
+#   (plugin-widgets pushes it untagged), as nura-builds' zynthian-testing target builds it; not
+#   when master's head changes only documentation since the recipe's (tools/docs-only.conf)
 # build: here (not build.yml, so that a newer dispatch can cancel it), both architectures, what
 #   isn't published at its recipe's version (zynthian-ui-testing, uniwidgets)
 # publish: into the releases x86_64 / aarch64 (tools/ci-publish.sh; the group publish-<arch> that
@@ -65,7 +66,8 @@ jobs:
           git config user.name "arch-builds zynthian-testing"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           tools/ci-push.sh moved.txt tools/track-branches.sh --commit --only "$PKG" --ref "$REF"
-          # uniwidgets at master's head (newer than the recipe: moved; else left)
+          # uniwidgets at master's head (newer than the recipe: moved; else left; only
+          # documentation since the recipe's commit: left, tools/docs-only.conf)
           tools/ci-push.sh moved-uw.txt tools/track-branches.sh --commit --only "${UW##*/}"
           uwver=$(bash -c '. "$1"; echo "$pkgver-$pkgrel"' - "$UW/PKGBUILD")
           echo "uniwidgets: $uwver" >> "$GITHUB_STEP_SUMMARY"

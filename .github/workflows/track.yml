@@ -2,8 +2,11 @@
 # main and testing, zyncoder, zynthian-webconf, zynthian-packages nura, jalv nura, drivenbymoss-rust
 # main, uniwidgets master): tools/track-branches.sh compares each branch's tip (git ls-remote) with the recipe's
 # _commit and, where it moved, updates _commit, pkgver (the commit's date) and the checksum, one
-# commit per recipe. The commits are pushed to main with the GITHUB_TOKEN, which starts no
-# workflow: the build (plan, publish, then the snapshot test) is started here.
+# commit per recipe. A tip whose commits since the recipe's change only documentation isn't moved
+# to (the repositories and files in tools/docs-only.conf: uniwidgets, zynthian-ui, zyncoder, jalv;
+# the log says "changes only documentation ...: skipped"). The commits are pushed to main with
+# the GITHUB_TOKEN, which starts no workflow: the build (plan, publish, then the snapshot test) is
+# started here.
 # zynthian-ui and zynthian-ui-testing are normally updated by zynthian-ui's CI (repository_dispatch:
 # zynthian-release.yml, zynthian-testing.yml, docs/ci.md); here they are the fallback: a tip
 # younger than three hours is left to the dispatch, a recipe at or past the tip is left alone, and

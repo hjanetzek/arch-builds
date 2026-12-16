@@ -17,7 +17,13 @@
 # With --ref, a commit older than the recipe's (an ancestor of it) is skipped.
 # A new pkgver starts at pkgrel 1.
 #
-# Needs git, curl, sha512sum/sha256sum/b2sum and gh (the commit dates: GitHub's API; GH_TOKEN in CI).
+# Documentation: a branch head whose commits since the recipe's change only documentation
+# (tools/docs-only.sh; which repositories and files: tools/docs-only.conf, e.g. uniwidgets' README
+# and docs/) isn't moved to: the package would be the same. Those commits ride along with the next
+# change that isn't documentation. Not with --ref: a requested commit is always moved to.
+#
+# Needs git, curl, sha512sum/sha256sum/b2sum and gh (the commit dates, the compare: GitHub's API;
+# GH_TOKEN in CI).
 set -euo pipefail
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 cd "$ROOT"
@@ -42,7 +48,7 @@ pkgs/zynthian/drivenbymoss         hjanetzek/drivenbymoss-rust  main     dispatc
 pkgs/zynthian/uniwidgets           hjanetzek/uniwidgets         master   time
 "
 
-commit= only= ref=
+commit='' only='' ref=''
 while (($#)); do
 	case $1 in
 	--commit) commit=1 ;;
@@ -77,6 +83,7 @@ tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 moved=0
 found=
+# shellcheck disable=SC2016 # pkgvar's single-quoted expressions: expanded in the PKGBUILD's shell
 while read -r dir repo branch flags; do
 	[[ -n $dir ]] || continue
 	[[ -z $only || ${dir##*/} == "$only" ]] || continue
@@ -97,6 +104,14 @@ while read -r dir repo branch flags; do
 	[[ ,$flags, == *,time,* ]] && time=1
 	if [[ $tip == "$old" ]] && ! [[ -n $time && $pkgver =~ _git[0-9]{8}$ ]]; then
 		note "${dir##*/}: $repo $what, as the recipe"
+		continue
+	fi
+	# a branch head (not --ref: a dispatched or requested commit is always moved to) that changes
+	# only documentation since the recipe's commit (tools/docs-only.sh, the repository's patterns in
+	# tools/docs-only.conf): the package would be the same, not moved; those commits ride along
+	# with the next change that isn't documentation (the version then follows that commit's date)
+	if [[ -z $ref && $tip != "$old" ]] && tools/docs-only.sh "$repo" "$old" "$tip"; then
+		note "${dir##*/}: $repo $what changes only documentation since the recipe's ${old:0:12} ($pkgver-$pkgrel): skipped, not rebuilt"
 		continue
 	fi
 	# --ref (a dispatch, ease-release): a commit older than the recipe's (GitHub's compare: behind)
@@ -152,6 +167,7 @@ while read -r dir repo branch flags; do
 	src0=$(pkgvar "$f" '${source[0]}') sum0=$(pkgvar "$f" "\${${sums}[0]}")
 	[[ $src0 == *"/archive/$old.tar.gz" ]] ||
 		die "$f: the first source ($src0) isn't the tarball of _commit"
+	# shellcheck disable=SC2015 # die doesn't return
 	[[ $sum0 =~ ^[0-9a-f]{$len}$ ]] && (($(grep -c "$sum0" "$f") == 1)) ||
 		die "$f: can't find the first checksum once"
 	curl -fsSL --retry 3 -o "$tmp/src.tar.gz" "https://github.com/$repo/archive/$tip.tar.gz"

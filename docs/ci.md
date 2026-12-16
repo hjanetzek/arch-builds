@@ -130,6 +130,25 @@ uniwidgets` before the build, built with zynthian-ui(-testing) when its recipe's
 published), and by `track.yml` within three hours of a push. uniwidgets' own CI dispatches
 nothing (yet). The base `0.2.1` stays until raised by hand with uniwidgets' version.
 
+### Documentation-only commits
+
+A branch head whose commits since the recipe's `_commit` change only documentation isn't moved to
+(since 2026-12-16): the package would be the same, a rebuild only costs time (uniwidgets f84d9c0,
+README screenshots removed, was a full build). `tools/docs-only.sh REPO OLD NEW` lists the files of
+GitHub's compare (renames with their old path) and matches them against the repository's patterns
+in `tools/docs-only.conf`; `track-branches.sh` logs `<recipe>: ... changes only documentation
+since the recipe's <commit> (...): skipped, not rebuilt`. The commits ride along with the next
+change that isn't documentation (the version then follows that commit's time). Only for branch
+heads (track.yml, the receivers' uniwidgets move): a commit asked for with `--ref` (dispatches,
+ease-release) is always moved to. Configured, because their packages neither install nor build
+from those files: uniwidgets (`README*.md` anywhere, `docs/**`, `.claude/**`, top-level `*.md`;
+not `LICENSE`: installed), zynthian-ui and zynthian-ui-testing (top-level `*.md`, `docs/**`,
+`.claude/**`: READMEs below the top level can be installed), zyncoder and jalv (the default list,
+`LICENSE` included: they install neither). Not zynthian-webconf and zynthian-packages (they install
+their whole tree, README and docs included) nor drivenbymoss (moved by its dispatch; its tree
+vendors libraries with their READMEs, not checked file by file). nura-builds has the same script
+(`scripts/docs-only.sh`) with its own configuration for its `--src` checkouts.
+
 ## zynthian-ease releases (ease-release.yml)
 
 Releases are cut in hjanetzek/zynthian-ease (`releases/release.yml`; how, the secrets, the merged
