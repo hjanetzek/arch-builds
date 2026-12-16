@@ -4,21 +4,31 @@
 # firmware) as an LV2 instrument (URI https://github.com/hjanetzek/mdt-lv2/edrumsynth);
 # Zynthian engine key "JV/eDrumSynth". The plugin is lxrdrums/ in the mdt-lv2
 # repository. No ARM flags here: they come from the build.
+# Since 0.4.1 the bundle carries its zynthian widget (zynthian_widget_edrumsynth.py, UI
+# <URI#zyngui>, zyngui:widget) and the widget's library: a private copy of uniwidgets' Tk runtime
+# (third_party/uniwidgets in the archive, at the commit in its PIN; installed as edrumsynth_uw/,
+# its imports renamed). The widget prefers an installed uniwidgets with a fitting API, else the
+# private copy: no dependency on uniwidgets. uniwidgets builds before its c8383c5 (2026-12-16)
+# install their own declaration of the widget (edrumsynth-zyngui.lv2, another UI URI): zynthian
+# would show two widgets, hence the conflict with them.
 pkgname=edrumsynth-lv2
-_commit=1947b02d84c94dae956fe22f6ff952da03a3a8d8
-pkgver=0.3.2
+_commit=01004f48a576b13bf49faad71e91b35bf5865a56
+pkgver=0.4.1
 pkgrel=1
 pkgdesc="eDrumSynth: synthesized drums (MicroDexed-touch's drum engine) as an LV2 instrument"
 arch=('x86_64' 'aarch64' 'armv7h')
 url="https://github.com/hjanetzek/mdt-lv2"
-license=('GPL-3.0-only')
+# the plugin GPL-3.0-only with Erica Synths' section 7 terms (NOTICE, the engine's NOTICE.md); the
+# private uniwidgets copy GPL-3.0-or-later
+license=('GPL-3.0-only AND GPL-3.0-or-later')
 depends=('glibc')
+conflicts=('uniwidgets<0.2.1_git20261216003242')
 makedepends=('cmake' 'ninja' 'lv2')
 # the LXR converter test (python), the preset test (lilv: built only with its pkg-config); Arch's
 # lv2 ships lv2_validate, so the TTL validators run here too (sord_validate; lv2lint where installed)
 checkdepends=('python' 'lilv' 'sord' 'lv2lint')
 source=("$pkgname-$_commit.tar.gz::https://github.com/hjanetzek/mdt-lv2/archive/$_commit.tar.gz")
-sha512sums=('946f46e47e226556920ff5dba9937e6d182ba47b4e1dda14cfcabef20f58bd394e32b2df12e234db37b653943e94c03733c72be98cf7823c401bc9572693d0fb')
+sha512sums=('9ba579c379e4ca8c5fd5095f5ba4a7f85718d73038ce86936fb13d54a359aac1691e1aac1c9fb4586f26a0914e1f6b3314da3aa6a4834361e134462736fa50b0')
 
 build() {
 	cd "$srcdir/mdt-lv2-$_commit/lxrdrums"
@@ -30,12 +40,16 @@ build() {
 
 check() {
 	cd "$srcdir/mdt-lv2-$_commit/lxrdrums"
-	# the generator, render, resampler and LXR converter tests; the TTL validators
-	# (lv2lint, sord_validate, lv2_validate) run only where installed
+	# the generator, render, sequencer, resampler, silence, rates, converter, factory
+	# pattern and widget tests (also on an installed bundle); the TTL validators
+	# (sord_validate, lv2_validate, lv2lint)
 	ctest --test-dir build --output-on-failure
 }
 
 package() {
 	cd "$srcdir/mdt-lv2-$_commit/lxrdrums"
 	DESTDIR="$pkgdir" cmake --install build
+	local l="$pkgdir/usr/share/licenses/$pkgname"
+	install -Dm644 ../NOTICE -t "$l"
+	install -Dm644 engine/Synth_LXR/NOTICE.md "$l/Synth_LXR-NOTICE.md"
 }
