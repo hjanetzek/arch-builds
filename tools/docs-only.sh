@@ -8,6 +8,7 @@
 #
 #   docs-only.sh REPO OLD NEW      REPO: owner/name; OLD, NEW: full commit SHAs
 #   docs-only.sh --match REPO PATH...   the paths that match REPO's patterns (tests)
+#   docs-only.sh --configured REPO      exit 0 when docs-only.conf has REPO
 #
 # Exit 0: NEW is OLD or a descendant of it ("ahead" in GitHub's compare) and only documentation
 # changed (a line on stderr names the files). 1: anything else (a file outside the patterns, NEW not
@@ -71,6 +72,10 @@ matches() { # PATH, regexes in $res
 }
 
 (($# >= 2)) || usage
+if [[ $1 == --configured ]]; then
+	[[ -n $(patterns "$2") ]]
+	exit
+fi
 if [[ $1 == --match ]]; then
 	res=$(patterns "$2")
 	shift 2
