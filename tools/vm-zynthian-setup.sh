@@ -10,9 +10,10 @@
 #   deps  only the test dependencies (packages, /opt/jack, the venv): tools/vm.sh setup-deps NAME
 #
 # What "all" makes (docs/test-vm.md):
-#   - the kiosk shared with the public image (tools/zynthian-kiosk.sh: greetd -> cage ->
-#     zynthian-desktop with the Qt UI, PipeWire + pipewire-jack, webconf on 8080, the arch-builds
-#     repository, USER's password "raspberry", the ALSA sequencer timer)
+#   - the kiosk shared with the public image: the arch-builds repository and the package
+#     zynthian-kiosk (greetd -> cage -> zynthian-desktop with the Qt UI, PipeWire + pipewire-jack,
+#     webconf on 8080), and tools/zynthian-kiosk.sh's per-machine part (zynthian-kiosk-setup USER,
+#     USER's password "raspberry", the ALSA sequencer timer)
 #   - test VM only: ZYNTHIAN_UI_WS_BIND=0.0.0.0 in /etc/default/zynthian (the forwarded websocket
 #     port reaches the UI); sshd key login only; passwordless sudo for USER (sudoers.d); no
 #     firewall (nftables/iptables/firewalld masked); cloud-init off after the first boot
@@ -129,6 +130,10 @@ kiosk_locale arch-zynthian
 kiosk_add_repo
 pacman -Syu --noconfirm --needed "${kiosk_packages[@]}"
 kiosk_setup "$user" "the zynthian test VM"
+
+# A base from before the package (its /etc/default/zynthian came from the old script, the
+# package's is beside it as .pacnew): the package's, with the test VM's setting below
+[ ! -f /etc/default/zynthian.pacnew ] || mv -f /etc/default/zynthian.pacnew /etc/default/zynthian
 
 # Test VM only: the websocket on all addresses (QEMU's forward connects to the guest's 10.0.2.15,
 # not to its localhost; zynthian-ui's tools/qemu_setup.sh does the same on Nura)

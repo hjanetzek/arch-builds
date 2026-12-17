@@ -14,7 +14,7 @@ ln -sfn /usr/share/zoneinfo/UTC /etc/localtime
 printf '127.0.0.1\tlocalhost\n::1\t\tlocalhost\n127.0.1.1\tarch-zynthian.localdomain arch-zynthian\n' >/etc/hosts
 kiosk_repo_section
 
-# The user: wheel (sudo with the password), the kiosk's groups and password (kiosk_setup); root
+# The user: wheel (sudo with the password), the kiosk's user with its password (kiosk_setup: zynthian-kiosk-setup); root
 # locked
 id "$user" >/dev/null 2>&1 || useradd -m -s /bin/bash -G wheel "$user"
 passwd -l root >/dev/null

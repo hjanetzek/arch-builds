@@ -40,7 +40,7 @@ pacman-key --add /keys/arch-builds.asc >/dev/null 2>&1
 pacman-key --lsign-key "$arch_builds_key" >/dev/null 2>&1
 
 # The packages: Arch's base with the kernel (no linux-firmware: a VM), sshd, sudo, a few tools
-# (rsync: zynthian-ui's sync_ui.sh), and the kiosk's (tools/zynthian-kiosk.sh)
+# (rsync: zynthian-ui's sync_ui.sh), and the kiosk (the package zynthian-kiosk: tools/zynthian-kiosk.sh)
 packages=(base linux mkinitcpio e2fsprogs dosfstools openssh sudo nano less bash-completion rsync
 	"${kiosk_packages[@]}")
 step "pacstrap (${#packages[@]} packages and their dependencies)"

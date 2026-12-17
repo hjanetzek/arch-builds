@@ -176,7 +176,7 @@ prepare() {
 			echo "variant='"$vm_variant"'"
 			if pacman -Q plasma-desktop >/dev/null 2>&1; then echo "plasma=$(pacman -Q plasma-desktop) $(pacman -Q kwin)"; fi
 			if pacman -Q zynthian-ui >/dev/null 2>&1; then echo "zynthian=$(pacman -Q zynthian-ui zynthian-desktop zynthian-webconf uniwidgets | tr "\n" " ")"
-				echo "session=$(pacman -Q greetd cage | tr "\n" " ")"; echo "jack_private=$(cat /opt/jack/.pkg)"; fi
+				echo "session=$(pacman -Q zynthian-kiosk greetd cage | tr "\n" " ")"; echo "jack_private=$(cat /opt/jack/.pkg)"; fi
 			echo "pipewire=$(pacman -Q pipewire wireplumber | tr "\n" " ")"
 			echo "root=$(findmnt -no SOURCE,FSTYPE,SIZE /)"'
 	} >"$work/info"

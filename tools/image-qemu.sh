@@ -7,8 +7,8 @@
 #
 #   tools/image-qemu.sh [--out DIR]
 #
-# 1. tools/image-qemu/build.sh in the container: pacstrap (base, linux, openssh, sudo and the kiosk's
-#    packages: tools/zynthian-kiosk.sh), tools/image-qemu/setup.sh in arch-chroot (the user, the
+# 1. tools/image-qemu/build.sh in the container: pacstrap (base, linux, openssh, sudo and the kiosk
+#    package zynthian-kiosk), tools/image-qemu/setup.sh in arch-chroot (the user, the
 #    kiosk, network, the first-boot units), the initramfs without autodetect, the disk, the qcow2
 # 2. output in --out (default out/images/zynthian-qemu/): zynthian-arch-amd64.qcow2,
 #    zynthian-arch-amd64.packages.txt (pacman -Q), zynthian-arch-amd64.qcow2.sha256
