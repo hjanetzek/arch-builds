@@ -799,3 +799,40 @@ without a VM, published as `zynthian-latest/zynthian-arch-amd64.qcow2`.
   (zynthian-lv2-plugins, eDrumSynth, FM1Player, mdt-va-lv2, anton-ctrl, zynthian-help, jq) in both;
   zynthian-desktop 1-7 rescans the engines at the first start (zynthian-sys-config's defaults: 297
   engines, 41 synths enabled instead of only ZynAddSubFX); noto-fonts out. Image 1.93 GB.
+
+## 22. The kiosk as a package: zynthian-kiosk
+
+The kiosk was written into the image and the test base by `tools/zynthian-kiosk.sh` only, so
+existing installs and overlays never got kiosk fixes (qt6-port, 2026-12-17). Now the package
+`zynthian-kiosk` (`pkgs/zynthian/zynthian-kiosk`, arch `any`), the Arch counterpart of Nura's
+postmarketos-ui-zynthian; [qemu-image.md](qemu-image.md) "The kiosk package".
+
+**Status:** done (2026-12-17).
+
+- Contents: the session scripts in `/usr/lib/zynthian-kiosk/` (not `/usr/local`: the admin's), with
+  the latest behaviour (software cursor under QEMU, `/etc/default/zynthian-cage` winning, the
+  SMBIOS screen size, the first run, the rescan through zynthian-desktop, `ZYNTHIAN_UI_WS_BIND`,
+  the restart race wait); `zynthian-firstrun.service` before webconf (as Nura's);
+  `zynthian-kiosk-setup USER`; `/etc/default/zynthian` and `/etc/default/zynthian-kiosk` as
+  backup files; `/etc/default/zynthian-cage` not shipped (template in `/usr/share/zynthian-kiosk/`).
+- greetd: no drop-in directory, `/etc/greetd/config.toml` is greetd's: decided against editing it
+  (backup= of another package's file, or a one-time .install edit that later fixes wouldn't reach).
+  A greetd.service drop-in starts greetd with `--config /run/zynthian-kiosk/greetd.toml`, made
+  before each start from `KIOSK_USER` (default `user`) in `/etc/default/zynthian-kiosk`; the
+  autologin user is a setting, so the package doesn't need to know the machine's user.
+- Per machine, still in the scripts: passwords, sudo (the lecture file, the test VM's NOPASSWD),
+  SSH, the firewall, the ALSA sequencer timer, the test dependencies.
+- Migration: `pacman -Syu zynthian-kiosk && systemctl restart greetd`; the `.install` removes the
+  script's files (by its marker) and sets greetd's config back; the old `/etc/default/zynthian` is
+  kept (the package's as `.pacnew`; no file conflict for an unowned backup file). Tested on two
+  overlays of arch-zynthian-20261217-2 (pacman -U of the local build, then `pacman -Syu
+  zynthian-kiosk` from the published repository): the kiosk comes back after `systemctl restart
+  greetd` (and `restart tinydm`, a reboot, two quick restarts) with the websocket bind kept.
+- Published by build.yml run 49943969365 (`zynthian-kiosk 1-1`, x86_64 and aarch64). Test base
+  refreshed to `arch-zynthian-20261217-3` (zynthian-kiosk 1-1; the old base's
+  `/etc/default/zynthian` replaced by the package's plus the test VM's `ZYNTHIAN_UI_WS_BIND`), a
+  fresh overlay checked (kiosk from `/usr/lib/zynthian-kiosk`, no `/usr/local` leftovers, webconf
+  and zynthian-firstrun active, no failed units); gc removed 20261217-2. Public image rebuilt
+  (zynthian-image.yml run 49944802680): boot test passed (cage runs
+  `/usr/lib/zynthian-kiosk/zynthian-kiosk`, software cursor, websocket on localhost, 1280x800),
+  1 929 052 160 bytes.

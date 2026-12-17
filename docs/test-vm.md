@@ -8,7 +8,7 @@ its `tools/vm_base.sh`/`vm_new.sh` are the model), so its port allocator and our
 **Test VMs only, never a device image:** the zynthian variant has passwordless sudo, a known
 password, no firewall and zynthian's websocket on all addresses. The forwarded ports listen on the
 host's 127.0.0.1 only. The public image for others is [qemu-image.md](qemu-image.md): the same
-kiosk (`tools/zynthian-kiosk.sh`, shared), without these settings.
+kiosk (the package `zynthian-kiosk` and `tools/zynthian-kiosk.sh`, shared), without these settings.
 
 ## Variants
 
@@ -26,7 +26,7 @@ first boot.
 ### The zynthian variant
 
 - **Session**: greetd's `initial_session` logs `user` in (no greeter) and runs
-  `/usr/local/bin/zynthian-cage` → `cage -d -s -- /usr/local/bin/zynthian-kiosk` →
+  `/usr/lib/zynthian-kiosk/zynthian-cage` → `cage -d -s -- /usr/lib/zynthian-kiosk/zynthian-kiosk` →
   `zynthian-desktop` → zynthian-ui's launcher (`/usr/bin/zynthian`,
   `desktop/zynthian_desktop.sh`) → `python3 ./zynthian_qt_main.py`. Modelled on nura-builds' kiosk
   (postmarketos-ui-zynthian: `zynthian-session.sh`, `/etc/cage-ui/zynthian.sh`): zynthian's first
@@ -44,19 +44,26 @@ first boot.
   read at each session start. cage's own environment (set in `zynthian-cage` before cage starts):
   under QEMU `WLR_NO_HARDWARE_CURSORS=1` (a software cursor: virtio-gpu's cursor plane showed
   upside down or not at all in QEMU's GTK window with `gl=on` on some hosts), then
-  `/etc/default/zynthian-cage` if present (absent by default; `VAR=value` lines, exported; its
+  `/etc/default/zynthian-cage` if present (absent by default, template in
+  `/usr/share/zynthian-kiosk/`; `VAR=value` lines, exported; its
   values win, e.g. `WLR_NO_HARDWARE_CURSORS=0`; skipped after a syntax error).
   Log: `journalctl -t zynthian-kiosk` (cage, the launcher and zynthian).
-  The kiosk (packages, scripts, greetd and its drop-in `50-zynthian-kiosk.conf`, linger, webconf,
-  the sequencer timer) is `tools/zynthian-kiosk.sh`, shared with the public image
-  ([qemu-image.md](qemu-image.md)); `tools/vm-base.sh` and `vm.sh setup-deps` send it in front of
-  `tools/vm-zynthian-setup.sh`, which keeps what only test VMs have (below).
+  The kiosk is the package **`zynthian-kiosk`** (session scripts in `/usr/lib/zynthian-kiosk/`,
+  greetd's drop-in `60-zynthian-kiosk.conf` with the generated `--config`, the autologin user
+  `KIOSK_USER` in `/etc/default/zynthian-kiosk`, `zynthian-kiosk-setup`; details and the migration
+  of older installs: [qemu-image.md](qemu-image.md), "The kiosk package"), so `pacman -Syu` in an
+  overlay brings kiosk fixes; the per-machine part (`zynthian-kiosk-setup user`, the password, the
+  sequencer timer) is `tools/zynthian-kiosk.sh`, shared with the public image;
+  `tools/vm-base.sh` and `vm.sh setup-deps` send it in front of `tools/vm-zynthian-setup.sh`,
+  which keeps what only test VMs have (below). Overlays of bases up to arch-zynthian-20261217-2
+  have the script's kiosk: `sudo pacman -Syu zynthian-kiosk && sudo systemctl restart greetd`
+  takes over.
 - **Audio**: PipeWire with pipewire-jack and WirePlumber (user services, lingering: running from
   boot), rtkit, `user` in `realtime` and `audio`; greetd's service has Nura's real-time limits
   (RTPRIO 95, MEMLOCK unlimited). QEMU's sound card is an Intel HDA without host output
   (`-A wav` writes it to `NAME/audio.wav`).
-- **Packages** (arch-builds repository; the list `kiosk_packages` in `tools/zynthian-kiosk.sh`,
-  as the public image: Nura's kiosk plugin set, zynthian-lv2-plugins, eDrumSynth, FM1Player,
+- **Packages** (arch-builds repository; `zynthian-kiosk` and its dependencies, as the public
+  image: Nura's kiosk plugin set, zynthian-lv2-plugins, eDrumSynth, FM1Player,
   mdt-va-lv2, anton-ctrl): zynthian-desktop (zynthian-ui, uniwidgets, zynthian-jalv,
   the engines and LV2 plugins of the factory snapshots, zynthian's default engines),
   drivenbymoss (controller drivers, as Nura's image: without it zynthian-ui's suite skips 35
