@@ -836,3 +836,27 @@ postmarketos-ui-zynthian; [qemu-image.md](qemu-image.md) "The kiosk package".
   (zynthian-image.yml run 49944802680): boot test passed (cage runs
   `/usr/lib/zynthian-kiosk/zynthian-kiosk`, software cursor, websocket on localhost, 1280x800),
   1 929 052 160 bytes.
+
+## 23. Upstream's Tk UI in the test VMs: zynthian-ui-tomita in place of zynthian-ui
+
+zynthian-ui's `tools/qemu_compare.sh` (qt6-port, 2026-12-17) compares the Qt UI with upstream's Tk
+UI in arch-zynthian overlays: zynthian-ui-tomita installed in place of zynthian-ui, the kiosk
+running it. (zynthian-ui-vangelis was asked for too, then dropped by the user: not packaged.)
+
+**Status:** done (2026-12-17); [test-vm.md](test-vm.md) "Switching the UI".
+- Overlay of arch-zynthian-20261217-3: `yes | sudo pacman -S zynthian-ui-tomita` (0_git20261213-2,
+  published) removes zynthian-ui (2610_git20261215223711-1) after "Remove zynthian-ui? [y/N]"; the
+  dependents (zynthian-kiosk, zynthian-desktop, zynthian-webconf) depend on `zynthian-ui`
+  unversioned: nothing to change. `systemctl restart greetd` and a reboot (ZYNTHIAN_UI=qt or tk):
+  `python3 ./zynthian_main.py` in cage, screenshot shows the Tk mixer, no tracebacks in
+  `journalctl -t zynthian-kiosk`, webconf up; `zynthian-desktop --ui tk` under xvfb-run too.
+  `yes | sudo pacman -S zynthian-ui` back ("Remove zynthian-ui-tomita? [y/N]"): the Qt UI again.
+- Fixed: zynthian-kiosk 1-2: tomita's tree has no `desktop/zynthian_firstrun.sh`, so
+  zynthian-firstrun.service failed at every boot and the kiosk logged "No such file": the service
+  has `ConditionPathExists=` (skipped), the kiosk calls it only if present (tomita's launcher runs
+  setup_desktop.sh itself). zynthian-desktop 1-8: `--ui tk` warned "zynthian_desktop.sh has no
+  start_ui any more" with tomita's launcher: only warned now when the tree has a Qt UI (else
+  there's only one UI to start). Both tested in the overlay (local builds, pacman -U).
+- Local note: out/x86_64 held a stale zynthian-jalv (20261128) that shadowed the published one
+  (fm1player-lv2 needs >= 20261212) in `build.sh --published`: removed from the local repository.
+

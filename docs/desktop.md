@@ -155,7 +155,7 @@ which copies the patches and rewrites the PKGBUILD's sync block (`_nura_commit`,
 the patch list and checksums). Not followed by track.yml: the series has to fit the commit. It
 provides `zynthian-ui` and conflicts with zynthian-ui and zynthian-ui-testing; switch as above
 (`sudo pacman -S zynthian-ui-tomita`, back with `sudo pacman -S zynthian-ui`). zynthian-desktop
-starts its Tk UI (the tree has no Qt UI, so "zynthian (Qt)" falls back to Tk too). The snapshot
+starts its Tk UI (the tree has no Qt UI, so "zynthian (Qt)" falls back to Tk too). In a test VM's kiosk: [test-vm.md](test-vm.md) "Switching the UI". The snapshot
 test: `gh workflow run test-snapshots.yml -f ui=zynthian-ui-tomita`.
 
 ## Where zynthian keeps things

@@ -167,6 +167,27 @@ running" check, restart_ui.py) also match a shell whose command line contains th
 after a session restart. Write such patterns as `zynthian_qt_main[.]py` or pipe the script in
 (`vm.sh ssh NAME bash -s < script`).
 
+## Switching the UI: upstream's Tk UI (zynthian-ui-tomita)
+
+`zynthian-ui-tomita` (upstream zynthian-ui, branch tomita, Tk UI; [desktop.md](desktop.md)
+"zynthian as upstream ships it") provides `zynthian-ui` and conflicts with it, so it replaces the
+Qt UI in an overlay; zynthian-kiosk, zynthian-desktop, zynthian-webconf and uniwidgets depend on
+`zynthian-ui` without a version and accept it. In the guest (`tools/vm.sh ssh NAME`):
+
+```sh
+sudo pacman -S zynthian-ui-tomita     # "Remove zynthian-ui? [y/N]": y (--noconfirm answers N: use `yes |`)
+sudo systemctl restart greetd         # the kiosk starts the Tk UI (this tree has no zynthian_qt_main.py)
+sudo pacman -S zynthian-ui            # back: "Remove zynthian-ui-tomita? [y/N]": y
+sudo systemctl restart greetd
+```
+
+Non-interactively: `yes | sudo pacman -S zynthian-ui-tomita`. The kiosk falls back to Tk by
+itself; `ZYNTHIAN_UI=tk` in `/etc/default/zynthian` isn't needed (and with zynthian-ui installed it
+starts zynthian-ui's own Tk UI). Outside the kiosk (greetd stopped, an X server):
+`zynthian-desktop --ui tk`, e.g. `xvfb-run -s "-screen 0 1280x800x24" zynthian-desktop --ui tk`.
+The process is `python3 ./zynthian_main.py` (the Qt UI's is `zynthian_qt_main.py`); the log is the
+same (`journalctl -t zynthian-kiosk`). Configuration and snapshots stay across the switch.
+
 ## A test run, for example
 
 ```sh
