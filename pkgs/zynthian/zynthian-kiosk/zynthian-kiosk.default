@@ -1,0 +1,4 @@
+# zynthian-kiosk: the user greetd logs in by itself into the kiosk (cage with zynthian), read at each
+# greetd start (sudo systemctl restart greetd). zynthian-kiosk-setup USER sets it and prepares
+# the user (groups, lingering, webconf from boot). Not an existing user: no automatic login.
+KIOSK_USER=user

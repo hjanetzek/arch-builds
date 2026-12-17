@@ -1,0 +1,69 @@
+# zynthian-kiosk: takes over from arch-builds' tools/zynthian-kiosk.sh before the package (the
+# files it wrote carry the marker below): its session scripts in /usr/local/bin (they'd come first
+# in PATH), its greetd drop-in and tinydm alias in /etc/systemd/system, and its
+# /etc/greetd/config.toml (unused while this package is installed: greetd runs with
+# --config /run/zynthian-kiosk/greetd.toml; set back to greetd's default so that greetd still works
+# after this package is removed). Files without the marker are left alone.
+_marker='arch-builds tools/zynthian-kiosk.sh'
+
+_migrate() {
+	local f
+	for f in /usr/local/bin/zynthian-cage /usr/local/bin/zynthian-kiosk \
+		/etc/systemd/system/greetd.service.d/50-zynthian-kiosk.conf \
+		/etc/systemd/system/greetd.service.d/50-zynthian-vm.conf; do
+		if [ -f "$f" ] && grep -qF "$_marker" "$f"; then
+			rm -f "$f" && echo "zynthian-kiosk: removed $f (from tools/zynthian-kiosk.sh)"
+		fi
+	done
+	rmdir /etc/systemd/system/greetd.service.d 2>/dev/null || true
+	if [ "$(readlink /etc/systemd/system/tinydm.service 2>/dev/null)" = /usr/lib/systemd/system/greetd.service ]; then
+		rm -f /etc/systemd/system/tinydm.service
+	fi
+	f=/etc/greetd/config.toml
+	if [ -f "$f" ] && grep -qF "$_marker" "$f"; then
+		cat >"$f" <<'EOT'
+[terminal]
+# The VT to run the greeter on. Can be "next", "current" or a number
+# designating the VT.
+vt = 1
+
+# The default session, also known as the greeter.
+[default_session]
+
+# `agreety` is the bundled agetty/login-lookalike. You can replace `/bin/sh`
+# with whatever you want started, such as `sway`.
+command = "agreety --cmd /bin/sh"
+
+# The user to run the command as. The privileges this user must have depends
+# on the greeter. A graphical greeter may for example require the user to be
+# in the `video` group.
+user = "greeter"
+EOT
+		echo "zynthian-kiosk: $f set back to greetd's default (the kiosk's greetd configuration: /etc/default/zynthian-kiosk)"
+		_migrated=1
+	fi
+}
+
+post_install() {
+	_migrated=
+	_migrate
+	if [ -n "$_migrated" ]; then
+		echo "zynthian-kiosk: an existing kiosk taken over; start the packaged session with: systemctl restart greetd"
+	else
+		cat <<'MSG'
+zynthian-kiosk: set up the kiosk's user once, as root (USER: default "user"):
+  zynthian-kiosk-setup USER     # autologin user, groups, lingering, webconf, greetd enabled
+  systemctl restart greetd      # or reboot
+Settings: /etc/default/zynthian (the UI, output), /etc/default/zynthian-kiosk (the user),
+/etc/default/zynthian-cage (cage's environment; template in /usr/share/zynthian-kiosk/).
+MSG
+	fi
+}
+
+post_upgrade() {
+	_migrate
+}
+
+post_remove() {
+	echo "zynthian-kiosk: greetd uses /etc/greetd/config.toml again (systemctl restart greetd)"
+}

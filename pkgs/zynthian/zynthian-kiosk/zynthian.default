@@ -1,0 +1,16 @@
+# Settings of zynthian's kiosk session (zynthian-kiosk: /usr/lib/zynthian-kiosk/zynthian-kiosk),
+# read at each session start: sudo systemctl restart greetd. As Nura's /etc/default/zynthian.
+
+# UI: qt or tk
+ZYNTHIAN_UI=qt
+# Output scale for the Qt UI (wlr-randr --scale; empty: 1)
+#ZYNTHIAN_OUTPUT_SCALE=
+# Output mode WxH (wlr-randr --custom-mode). Default under QEMU: the SMBIOS SKU nura-screen=WxH or
+# zynthian-screen=WxH (run_qemu.sh -R, vm.sh start -R), else 1280x800; on hardware its preferred mode
+#ZYNTHIAN_OUTPUT_MODE=1280x800
+# Output rotation (wlr-randr --transform: normal, 90, 180, 270, flipped, ...)
+#ZYNTHIAN_OUTPUT_TRANSFORM=
+#ZYNTHIAN_QT_THEME=
+# The UI's websocket (port 8370) on all addresses (default: localhost only; from outside through
+# webconf's bridge ws://HOST:8080/zynws)
+#ZYNTHIAN_UI_WS_BIND=0.0.0.0

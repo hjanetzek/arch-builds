@@ -1,0 +1,10 @@
+# Template for /etc/default/zynthian-cage (zynthian-kiosk; absent by default): cage's own
+# environment, sourced by /usr/lib/zynthian-kiosk/zynthian-cage before cage starts, after its
+# defaults, so values here win. Shell VAR=value lines, all exported; a file with a syntax error
+# (sh -n) is skipped with a message in the journal (journalctl -t zynthian-kiosk). Read at each
+# session start: sudo systemctl restart greetd.
+#   sudo cp /usr/share/zynthian-kiosk/zynthian-cage.example /etc/default/zynthian-cage
+
+# The hardware cursor under QEMU too (the default there is a software cursor:
+# WLR_NO_HARDWARE_CURSORS=1)
+#WLR_NO_HARDWARE_CURSORS=0

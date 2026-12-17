@@ -1,0 +1,27 @@
+#!/bin/sh
+# greetd's configuration for the zynthian kiosk (zynthian-kiosk; greetd.service's drop-in
+# 60-zynthian-kiosk.conf runs this before each greetd start and starts greetd with
+# --config /run/zynthian-kiosk/greetd.toml). greetd has no drop-in directory and its
+# /etc/greetd/config.toml belongs to the greetd package, so the kiosk's configuration is made here,
+# from KIOSK_USER in /etc/default/zynthian-kiosk (default "user"): that user is logged in by itself
+# (initial_session) into cage with zynthian; when the session ends, agreety asks for a login whose
+# command is the kiosk again. No user KIOSK_USER: agreety only.
+set -u
+KIOSK_USER=user
+if [ -f /etc/default/zynthian-kiosk ]; then
+	if sh -n /etc/default/zynthian-kiosk; then . /etc/default/zynthian-kiosk
+	else echo "zynthian-kiosk: syntax error in /etc/default/zynthian-kiosk, KIOSK_USER=user" >&2; fi
+fi
+out=/run/zynthian-kiosk/greetd.toml
+mkdir -p /run/zynthian-kiosk
+{
+	echo "# made by /usr/lib/zynthian-kiosk/greetd-config at greetd's start (zynthian-kiosk); settings: /etc/default/zynthian-kiosk"
+	printf '[terminal]\nvt = 1\n\n[general]\nsource_profile = false\n\n'
+	if printf '%s' "$KIOSK_USER" | grep -qxE '[a-z_][a-z0-9_.-]*[$]?' && getent passwd "$KIOSK_USER" >/dev/null; then
+		printf '[initial_session]\ncommand = "/usr/lib/zynthian-kiosk/zynthian-cage"\nuser = "%s"\n\n' "$KIOSK_USER"
+	else
+		echo "zynthian-kiosk: KIOSK_USER=$KIOSK_USER (/etc/default/zynthian-kiosk) is no user: no automatic login" >&2
+	fi
+	printf '[default_session]\ncommand = "agreety --cmd /usr/lib/zynthian-kiosk/zynthian-cage"\nuser = "greeter"\n'
+} >"$out.new"
+mv "$out.new" "$out"

@@ -1,0 +1,79 @@
+# Maintainer: arch-builds <https://github.com/hjanetzek/arch-builds>
+# zynthian as a kiosk: the machine boots into zynthian's Qt UI full-screen (greetd -> cage ->
+# zynthian-desktop), the Arch counterpart of Nura's postmarketos-ui-zynthian (nura-builds
+# aports/zynthian/postmarketos-ui-zynthian; tinydm there, greetd here). Used by the public QEMU
+# image and the zynthian test VMs (docs/qemu-image.md, docs/test-vm.md); `pacman -Syu` brings kiosk
+# fixes to existing installs.
+# - greetd: its /etc/greetd/config.toml belongs to greetd and it has no drop-in directory, so a
+#   drop-in for greetd.service (60-zynthian-kiosk.conf) starts it with
+#   --config /run/zynthian-kiosk/greetd.toml, made before each start (greetd-config) from
+#   /etc/default/zynthian-kiosk (KIOSK_USER, default "user": logged in by itself). The drop-in also
+#   removes greetd's once-per-boot run file (so a greetd restart restarts the kiosk) and sets the
+#   real-time limits; tinydm.service is an alias (zynthian-ui's sync_ui.sh -r)
+# - the session: /usr/lib/zynthian-kiosk/zynthian-cage (cage's environment: a software cursor under
+#   QEMU, /etc/default/zynthian-cage) and zynthian-kiosk in cage (first run, audio wait, the output
+#   mode from the SMBIOS SKU under QEMU, /etc/default/zynthian, then zynthian-desktop: the rescan,
+#   the restart loop)
+# - zynthian-firstrun.service (user): the user's zynthian directories before zynthian-webconf
+# - zynthian-kiosk-setup USER: once per machine (autologin user, groups, lingering, webconf from
+#   boot, greetd enabled)
+# Per machine, not here: passwords, sudo, SSH, the firewall, the ALSA sequencer timer for VMs
+# (tools/zynthian-kiosk.sh, tools/image-qemu/setup.sh, tools/vm-zynthian-setup.sh).
+pkgname=zynthian-kiosk
+pkgver=1
+pkgrel=1
+pkgdesc="zynthian synthesizer platform as a kiosk (greetd, cage, the Qt UI full-screen)"
+arch=('any')
+url="https://github.com/hjanetzek/arch-builds/blob/main/docs/qemu-image.md"
+license=('GPL-3.0-or-later')
+# As postmarketos-ui-zynthian's depends where Arch has them (gigtools, jack_capture: not packaged
+# here; jalv, setbfree, sfizz, linuxsampler, zynaddsubfx, fluidsynth, zynthian-puredata,
+# zynthian-packages, the soundfont: through zynthian-desktop), plus the session's tools, the
+# PipeWire stack (pipewire-jack named: zynthian-desktop's jack would otherwise be offered as jack2)
+# and nura's own engines (enabled by zynthian-sys-config's defaults). No noto-fonts (107 MB: the
+# public image's size limit): zynthian-ui brings its fonts.
+depends=('bash' 'python' 'procps-ng' 'systemd' 'shadow'
+	'greetd' 'cage' 'xorg-xwayland' 'qt6-wayland' 'mesa' 'wlr-randr' 'grim' 'jq' 'socat'
+	'pipewire' 'pipewire-alsa' 'pipewire-jack' 'wireplumber' 'rtkit' 'alsa-utils'
+	'realtime-privileges'
+	'zynthian-desktop' 'zynthian-ui' 'zynthian-webconf' 'zynthian-sys-config' 'zynthian-packages'
+	'zynthian-help' 'uniwidgets' 'drivenbymoss' 'zynthian-lv2-plugins' 'anton-ctrl'
+	'edrumsynth-lv2' 'fm1player-lv2' 'mdt-va-lv2')
+backup=('etc/default/zynthian'
+	'etc/default/zynthian-kiosk')
+install=zynthian-kiosk.install
+source=(zynthian-cage
+	zynthian-kiosk
+	greetd-config
+	zynthian-kiosk-setup
+	60-zynthian-kiosk.conf
+	zynthian-firstrun.service
+	zynthian-webconf-firstrun.conf
+	zynthian.default
+	zynthian-kiosk.default
+	zynthian-cage.example)
+sha512sums=('88d73d56dc62487b787ff2cc593cf1e313bdb1af908267d5a6cd361404b30c314c0cebf4a8a3f3ee7eb7ac939a5c13af22fd2cbc48e4044e1bb7cd360dcc1a80'
+            '474ae13d168e6a5f0fe533e9db33945daa5745d553407085a8ba0c6f65f540e982db4ff137a9690dadc9653c33e3f32057cdace2e1964175b33ef3f0179a2aeb'
+            '398530832e2cf7886d5a6de0e2c1a04fbd6b0dac784e14a0487707db2ed824b2b189066c0f30785e1155e2213bc86e505738197ac2e8e607fe925ccfe12bf2d9'
+            'a62d9735bf83b4d278918e3063e1ef349a42ae1937065d2f13969fefe7452a75b4dcd500251449bed18ddc6b449e38cc5d360b440022a715c4b1576317b0c8c9'
+            '93774a1f8b6e5824cdd8ba33569805c1a84671ce7cdee7aff08d22b75e91ab4462d51502645dc633b92202b9eb4c64b8447629abacc6ecb6f188d92e02682bd1'
+            'f7bddfa8d33eeab5658fc1931f38c8ab75589dfc07275525ac46e3efff99929a241d8fd83a9c39657dc29ba41c6f075acbf4140ad53d041cfa06f6b59cf5738e'
+            'e984d6e30534b87c250759026a866626e18b156d95daea49811a4f79e72692a6cdcbe641f12316447054f593d129875df6bc42aae48e19c05a589749b1bfad92'
+            '71a6cd88079d2bd2947c846f413ec1a3a09d685ac4d18e5d1d332253f24597d986412ba24782d50c9cd0c85ef34f1f2d83fd61ef46eb0d89792c52261ac0519b'
+            '6106ef67d8cb9c85b3a0a4e69118f9f441b0629c29966178ddbf20b9afc5fe06769e243427db59bf9d3a86c13a36777836ef150ec003da338ec63bf016b5edc2'
+            'b920d1e48f05f897c5e5b2d10fa5fe2c373bede05b25831990e853083a480d0725da8211dad5ecef8e0900e5402db853018c661feabd1ea637f06f6ff4d49807')
+
+package() {
+	install -Dm755 zynthian-cage zynthian-kiosk greetd-config -t "$pkgdir"/usr/lib/zynthian-kiosk/
+	install -Dm755 zynthian-kiosk-setup -t "$pkgdir"/usr/bin/
+	install -Dm644 60-zynthian-kiosk.conf -t "$pkgdir"/usr/lib/systemd/system/greetd.service.d/
+	# `systemctl restart tinydm` (Nura's display manager; zynthian-ui's sync_ui.sh -r) restarts greetd
+	ln -s greetd.service "$pkgdir"/usr/lib/systemd/system/tinydm.service
+	install -Dm644 zynthian-firstrun.service -t "$pkgdir"/usr/lib/systemd/user/
+	install -Dm644 zynthian-webconf-firstrun.conf \
+		"$pkgdir"/usr/lib/systemd/user/zynthian-webconf.service.d/50-zynthian-firstrun.conf
+	install -Dm644 zynthian.default "$pkgdir"/etc/default/zynthian
+	install -Dm644 zynthian-kiosk.default "$pkgdir"/etc/default/zynthian-kiosk
+	# /etc/default/zynthian-cage is absent by default (zynthian-ui's tools/qemu_setup.sh writes it)
+	install -Dm644 zynthian-cage.example -t "$pkgdir"/usr/share/zynthian-kiosk/
+}

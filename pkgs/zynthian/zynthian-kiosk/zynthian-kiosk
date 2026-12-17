@@ -1,0 +1,51 @@
+#!/bin/bash
+# In cage (zynthian-kiosk, /usr/lib/zynthian-kiosk/zynthian-cage): zynthian's Qt UI full-screen, as
+# Nura's kiosk session (postmarketos-ui-zynthian zynthian-session.sh + /etc/cage-ui/zynthian.sh).
+# Settings: /etc/default/zynthian (ZYNTHIAN_UI, ZYNTHIAN_OUTPUT_SCALE, ZYNTHIAN_OUTPUT_MODE,
+# ZYNTHIAN_UI_WS_BIND, ...), read at each session start: sudo systemctl restart greetd.
+set -u
+ZYNTHIAN_UI=qt
+[ -f /etc/default/zynthian ] && . /etc/default/zynthian
+[ -f /usr/share/zynthian/zynthian-ui/zynthian_qt_main.py ] || ZYNTHIAN_UI=tk
+export ZYNTHIAN_UI
+[ -z "${ZYNTHIAN_QT_THEME:-}" ] || export ZYNTHIAN_QT_THEME
+# The UI's websocket (8370): zynthian's default is localhost only (remote clients use webconf's
+# bridge ws://HOST:8080/zynws); the test VMs set 0.0.0.0 (QEMU's forward connects to 10.0.2.15)
+[ -z "${ZYNTHIAN_UI_WS_BIND:-}" ] || export ZYNTHIAN_UI_WS_BIND
+
+# After a session restart (systemctl restart greetd) the old zynthian may still be shutting down
+# (the launcher got SIGHUP): wait for it, or zynthian-desktop says "already running" and ends
+for _ in $(seq 150); do pgrep -u "$(id -u)" -f 'zynthian_qt_main\.py|zynthian_main\.py' >/dev/null || break; sleep 0.2; done
+
+# The user's configuration and data directories (as webconf's first start would; the user service
+# zynthian-firstrun.service does the same before webconf)
+/usr/share/zynthian/zynthian-ui/desktop/zynthian_firstrun.sh || true
+# PipeWire's default sink (WirePlumber sets it up after the login), up to 10 s
+for _ in $(seq 100); do wpctl inspect @DEFAULT_AUDIO_SINK@ >/dev/null 2>&1 && break; sleep 0.1; done
+
+# The output mode in a VM (as Nura's zynthian-session.sh): QEMU's GTK window reports its first
+# size, the firmware's 640x480, as the preferred mode, so without ZYNTHIAN_OUTPUT_MODE the size
+# comes from the SMBIOS SKU "nura-screen=WxH" (or "zynthian-screen=WxH": zynthian-ui's run_qemu.sh
+# -R, arch-builds' vm-run.sh -R), else 1280x800. Real hardware: its preferred mode.
+if [ -z "${ZYNTHIAN_OUTPUT_MODE:-}" ]; then
+	case "$(cat /sys/class/dmi/id/sys_vendor 2>/dev/null)" in
+	QEMU*)
+		ZYNTHIAN_OUTPUT_MODE=$(sed -n 's/^\(nura\|zynthian\)-screen=\([0-9]*x[0-9]*\)$/\2/p' /sys/class/dmi/id/product_sku 2>/dev/null)
+		ZYNTHIAN_OUTPUT_MODE=${ZYNTHIAN_OUTPUT_MODE:-1280x800}
+		;;
+	esac
+fi
+
+# The output: mode, rotation, scale (in a VM scale 1, at the VM's screen size)
+outputs() { wlr-randr --json 2>/dev/null | python3 -c 'import json,sys; [print(o["name"]) for o in json.load(sys.stdin) if o.get("enabled")]'; }
+for o in $(outputs); do
+	[ -z "${ZYNTHIAN_OUTPUT_MODE:-}" ] || wlr-randr --output "$o" --custom-mode "$ZYNTHIAN_OUTPUT_MODE" || true
+	[ -z "${ZYNTHIAN_OUTPUT_TRANSFORM:-}" ] || wlr-randr --output "$o" --transform "$ZYNTHIAN_OUTPUT_TRANSFORM" || true
+	[ -z "${ZYNTHIAN_OUTPUT_SCALE:-}" ] || [ "$ZYNTHIAN_UI" != qt ] || wlr-randr --output "$o" --scale "$ZYNTHIAN_OUTPUT_SCALE" || true
+done
+
+export ZYNTHIAN_FULLSCREEN=1 ZYNTHIAN_UI_SCALE=auto
+export QT_QPA_PLATFORM=wayland QT_WAYLAND_DISABLE_WINDOWDECORATION=1
+# zynthian-desktop: the JACK check, PipeWire's period, the engine rescan; then zynthian-ui's
+# launcher with its restart loop (RESTART_UI, exit status 100/102: zynthian starts again here)
+exec /usr/bin/zynthian-desktop

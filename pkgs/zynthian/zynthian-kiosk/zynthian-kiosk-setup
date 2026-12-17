@@ -1,0 +1,36 @@
+#!/bin/sh
+# zynthian-kiosk-setup [USER]: make USER the kiosk's user, once per machine (as root; also in a
+# chroot without a running systemd, e.g. an image build). USER defaults to KIOSK_USER from
+# /etc/default/zynthian-kiosk ("user"). Idempotent.
+#   - KIOSK_USER=USER in /etc/default/zynthian-kiosk (greetd logs USER in by itself)
+#   - USER in the groups realtime, audio, video, input
+#   - USER's services from boot (lingering): PipeWire, WirePlumber, zynthian-webconf (port 8080,
+#     enabled for all users)
+#   - greetd enabled (the display manager), the graphical target the default
+# Not done here (per machine): passwords, sudo, SSH, the firewall.
+set -eu
+KIOSK_USER=user
+[ -f /etc/default/zynthian-kiosk ] && . /etc/default/zynthian-kiosk
+user=${1:-$KIOSK_USER}
+[ "$(id -u)" = 0 ] || { echo "zynthian-kiosk-setup: run as root" >&2; exit 1; }
+getent passwd "$user" >/dev/null || { echo "zynthian-kiosk-setup: no user $user" >&2; exit 1; }
+
+f=/etc/default/zynthian-kiosk
+if grep -q '^#\?KIOSK_USER=' "$f" 2>/dev/null; then
+	sed -i "s/^#\?KIOSK_USER=.*/KIOSK_USER=$user/" "$f"
+else
+	echo "KIOSK_USER=$user" >>"$f"
+fi
+
+usermod -aG realtime,audio,video,input "$user"
+
+if [ -d /run/systemd/system ]; then
+	loginctl enable-linger "$user"
+else
+	install -d /var/lib/systemd/linger
+	touch "/var/lib/systemd/linger/$user"
+fi
+systemctl --global enable -q zynthian-webconf.service
+systemctl enable -q greetd.service
+systemctl set-default -q graphical.target
+echo "zynthian-kiosk-setup: $user is the kiosk's user; start it with: systemctl restart greetd"

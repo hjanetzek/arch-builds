@@ -1,0 +1,11 @@
+# zynthian's first run for the user (zynthian-kiosk, as Nura's postmarketos-ui-zynthian): the
+# configuration and data directories, before zynthian-webconf (its drop-in
+# zynthian-webconf.service.d/50-zynthian-firstrun.conf), which starts from boot (lingering) and
+# reads them. The kiosk session runs the same script.
+[Unit]
+Description=zynthian's configuration and data directories (first run)
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/share/zynthian/zynthian-ui/desktop/zynthian_firstrun.sh
