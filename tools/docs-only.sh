@@ -6,7 +6,9 @@
 # install or build from). The skipped commits ride along with the next change that isn't
 # documentation.
 #
-#   docs-only.sh REPO OLD NEW      REPO: owner/name; OLD, NEW: full commit SHAs
+#   docs-only.sh REPO OLD NEW      REPO: owner/name or owner/name@branch (the patterns of that
+#                                  key in docs-only.conf; GitHub's API gets owner/name); OLD, NEW:
+#                                  full commit SHAs
 #   docs-only.sh --match REPO PATH...   the paths that match REPO's patterns (tests)
 #   docs-only.sh --configured REPO      exit 0 when docs-only.conf has REPO
 #
@@ -89,7 +91,7 @@ res=$(patterns "$repo")
 [[ -n $res ]] || exit 1
 range="$repo ${old:0:12}..${new:0:12}"
 
-if ! out=$(gh api "repos/$repo/compare/$old...$new" \
+if ! out=$(gh api "repos/${repo%%@*}/compare/$old...$new" \
 	--jq '.status, (.files | length), (.files[] | .filename, (.previous_filename // empty))' 2>&1); then
 	note "$range: GitHub's compare failed (${out//$'\n'/ }): not only documentation"
 	exit 1
