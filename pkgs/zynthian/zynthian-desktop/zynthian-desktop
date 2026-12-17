@@ -83,7 +83,8 @@ if [ -n "$force_ui" ]; then
 		say "this zynthian-ui has no Qt UI: starting the Tk UI"
 		force_ui=tk
 	fi
-	grep -q '^start_ui()' "$uidir/desktop/zynthian_desktop.sh" 2>/dev/null ||
+	# (only a tree with both UIs can start the wrong one: upstream's, zynthian-ui-tomita, has just Tk)
+	[ ! -f "$uidir/zynthian_qt_main.py" ] || grep -q '^start_ui()' "$uidir/desktop/zynthian_desktop.sh" 2>/dev/null ||
 		say "zynthian_desktop.sh has no start_ui any more: --ui $force_ui may not win over the configuration"
 	export ZYNTHIAN_UI=$force_ui ZYNTHIAN_DESKTOP_FORCE_UI=$force_ui
 	unset ZYNTHIAN_FULLSCREEN QT_WAYLAND_DISABLE_WINDOWDECORATION
