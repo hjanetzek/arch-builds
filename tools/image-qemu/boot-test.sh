@@ -90,6 +90,8 @@ for i in $(seq 180); do vssh 'ss -Hltn "sport = :8370" | grep -q .' 2>/dev/null 
 echo "UI websocket up after $(( $(date +%s) - t0 )) s"
 check "boot finished, no failed units" vssh 'systemctl is-system-running --wait; systemctl --failed --no-legend'
 check "greetd, cage, zynthian Qt UI" vssh 'systemctl is-active greetd && pgrep -a cage && pgrep -af "zynthian_qt_main[.]py"'
+# cage's environment (zynthian-cage): a software cursor under QEMU (no /etc/default/zynthian-cage)
+check "cage with WLR_NO_HARDWARE_CURSORS=1 (QEMU)" vssh 'tr "\\0" "\\n" </proc/$(pgrep -xo cage)/environ | grep -x WLR_NO_HARDWARE_CURSORS=1'
 check "websocket 8370 on localhost only" vssh 'a=$(ss -Hltn "sport = :8370" | awk "{print \$4}"); echo $a; [ -n "$a" ] && ! echo "$a" | grep -qvE "^(127[.]0[.]0[.]1|\[::1\]):8370$"'
 check "webconf on 8080 through the forward" curl -fsS -o /dev/null -w '%{http_code}' --retry 20 --retry-delay 3 --retry-all-errors "http://127.0.0.1:$web_port/"
 check "PipeWire + JACK" vssh 'systemctl --user is-active pipewire wireplumber && pw-jack jack_lsp 2>/dev/null | head -n 5 || pw-cli info 0 | head -n 3'

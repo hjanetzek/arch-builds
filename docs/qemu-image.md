@@ -177,6 +177,16 @@ qemu-system-x86_64 -nodefaults -machine q35 -enable-kvm -cpu host -smp 4 -m 4G \
   (`-smbios type=1,sku=nura-screen=1280x800`: zynthian-ui's `run_qemu.sh -R WxH` passes it), else
   1280x800. On real hardware: its preferred mode. Output scale 1 (`ZYNTHIAN_OUTPUT_SCALE`).
   Changed settings: `sudo systemctl restart greetd`.
+- The cursor: under QEMU (DMI vendor `QEMU`) cage draws a software cursor
+  (`WLR_NO_HARDWARE_CURSORS=1`, set in `/usr/local/bin/zynthian-cage` before cage starts): with
+  virtio-gpu's hardware cursor plane the pointer showed upside down or not at all in QEMU's GTK
+  window (`gl=on`) on some hosts.
+- cage's environment: `/etc/default/zynthian` is read inside cage, too late for cage itself;
+  `/etc/default/zynthian-cage` (absent by default; shell `VAR=value` lines, all exported) is
+  sourced by `zynthian-cage` after the QEMU default, so its values win
+  (`WLR_NO_HARDWARE_CURSORS=0` brings the hardware cursor back; `WLR_RENDERER=pixman`, ...). A
+  file with a syntax error (`sh -n`) is skipped with a message in the journal (`zynthian-kiosk`).
+  Tools like zynthian-ui's `run_qemu.sh` can write it; then `sudo systemctl restart greetd`.
 - Then `ssh -p 2222 user@localhost`, webconf at `http://localhost:8080`, the UI's websocket
   through `ws://localhost:8080/zynws`.
 - Screenshots: QEMU's `screendump` has no surface with virgl; `grim` in the guest works
@@ -192,7 +202,8 @@ tools/image-qemu/boot-test.sh [-g] out/images/zynthian-qemu/zynthian-arch-amd64.
 `boot-test.sh` boots an overlay (KVM, OVMF, 4 vCPUs, 4G, headless; `-g` virgl through
 egl-headless, else plain virtio-vga as in CI; `-S nura-screen=WxH` an SMBIOS SKU; `-s SIZE` a
 larger disk) and checks: SSH with the password only, the boot
-without failed units, greetd + cage + `zynthian_qt_main.py`, the websocket on localhost only,
+without failed units, greetd + cage + `zynthian_qt_main.py`, cage's environment
+(`WLR_NO_HARDWARE_CURSORS=1`), the websocket on localhost only,
 webconf through the forward, PipeWire, sudo asking for the password, no `authorized_keys` and no
 `NOPASSWD`, the first-boot state (machine id, host keys, pacman keyring with arch-builds' key), no
 firewall, the engine list (KR-106, eDrumSynth, FM1Player enabled), the root's size; then a

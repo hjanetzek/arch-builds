@@ -41,7 +41,12 @@ first boot.
   `ZYNTHIAN_OUTPUT_MODE` is set (QEMU's GTK window would otherwise start at 640x480; as Nura's
   kiosk and zynthian-ui's `run_qemu.sh -R`; `zynthian-screen=WxH` works too; no SKU: 1280x800). Settings: `/etc/default/zynthian` (`ZYNTHIAN_UI`, `ZYNTHIAN_OUTPUT_SCALE`,
   `ZYNTHIAN_OUTPUT_MODE`, `ZYNTHIAN_OUTPUT_TRANSFORM`, `ZYNTHIAN_QT_THEME`, `ZYNTHIAN_UI_WS_BIND`),
-  read at each session start. Log: `journalctl -t zynthian-kiosk` (cage, the launcher and zynthian).
+  read at each session start. cage's own environment (set in `zynthian-cage` before cage starts):
+  under QEMU `WLR_NO_HARDWARE_CURSORS=1` (a software cursor: virtio-gpu's cursor plane showed
+  upside down or not at all in QEMU's GTK window with `gl=on` on some hosts), then
+  `/etc/default/zynthian-cage` if present (absent by default; `VAR=value` lines, exported; its
+  values win, e.g. `WLR_NO_HARDWARE_CURSORS=0`; skipped after a syntax error).
+  Log: `journalctl -t zynthian-kiosk` (cage, the launcher and zynthian).
   The kiosk (packages, scripts, greetd and its drop-in `50-zynthian-kiosk.conf`, linger, webconf,
   the sequencer timer) is `tools/zynthian-kiosk.sh`, shared with the public image
   ([qemu-image.md](qemu-image.md)); `tools/vm-base.sh` and `vm.sh setup-deps` send it in front of

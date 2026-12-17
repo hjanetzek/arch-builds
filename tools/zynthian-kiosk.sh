@@ -81,6 +81,23 @@ kiosk_setup() {
 # greetd's session (arch-builds tools/zynthian-kiosk.sh): cage full-screen with zynthian, as Nura's kiosk
 export XDG_SESSION_TYPE=wayland XDG_CURRENT_DESKTOP=cage
 export DBUS_SESSION_BUS_ADDRESS=unix:path=$XDG_RUNTIME_DIR/bus
+# cage's own environment (/etc/default/zynthian is read inside cage, too late for it), as Nura's
+# 61-zynthian-cage-env.sh: under QEMU a software cursor (virtio-gpu's hardware cursor plane shows
+# upside down or not at all in QEMU's GTK window with gl=on on some hosts), then
+# /etc/default/zynthian-cage (absent by default: VAR=value lines, exported; its values win, e.g.
+# WLR_NO_HARDWARE_CURSORS=0; skipped after a syntax error, which would end this shell)
+case "$(cat /sys/class/dmi/id/sys_vendor 2>/dev/null)" in
+QEMU*) export WLR_NO_HARDWARE_CURSORS=1 ;;
+esac
+if [ -f /etc/default/zynthian-cage ]; then
+	if sh -n /etc/default/zynthian-cage; then
+		set -a
+		. /etc/default/zynthian-cage
+		set +a
+	else
+		echo "zynthian-cage: syntax error in /etc/default/zynthian-cage, not sourced" >&2
+	fi
+fi
 # -d: no client-side decorations; -s: VT switching
 exec systemd-cat -t zynthian-kiosk cage -d -s -- /usr/local/bin/zynthian-kiosk
 EOF
