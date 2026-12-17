@@ -95,7 +95,7 @@ if [ -f /etc/default/zynthian-cage ]; then
 		. /etc/default/zynthian-cage
 		set +a
 	else
-		echo "zynthian-cage: syntax error in /etc/default/zynthian-cage, not sourced" >&2
+		echo "zynthian-cage: syntax error in /etc/default/zynthian-cage, not sourced" | systemd-cat -t zynthian-kiosk -p warning
 	fi
 fi
 # -d: no client-side decorations; -s: VT switching
