@@ -18,8 +18,10 @@ export ZYNTHIAN_UI
 for _ in $(seq 150); do pgrep -u "$(id -u)" -f 'zynthian_qt_main\.py|zynthian_main\.py' >/dev/null || break; sleep 0.2; done
 
 # The user's configuration and data directories (as webconf's first start would; the user service
-# zynthian-firstrun.service does the same before webconf)
-/usr/share/zynthian/zynthian-ui/desktop/zynthian_firstrun.sh || true
+# zynthian-firstrun.service does the same before webconf). Upstream's Tk UI (zynthian-ui-tomita)
+# has no such script: its launcher sets up the directories itself
+f=/usr/share/zynthian/zynthian-ui/desktop/zynthian_firstrun.sh
+[ ! -x "$f" ] || "$f" || true
 # PipeWire's default sink (WirePlumber sets it up after the login), up to 10 s
 for _ in $(seq 100); do wpctl inspect @DEFAULT_AUDIO_SINK@ >/dev/null 2>&1 && break; sleep 0.1; done
 

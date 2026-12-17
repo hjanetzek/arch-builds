@@ -4,6 +4,8 @@
 # reads them. The kiosk session runs the same script.
 [Unit]
 Description=zynthian's configuration and data directories (first run)
+# Upstream's Tk UI (zynthian-ui-tomita) has no first-run script: skipped there, not failed
+ConditionPathExists=/usr/share/zynthian/zynthian-ui/desktop/zynthian_firstrun.sh
 
 [Service]
 Type=oneshot
