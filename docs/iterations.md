@@ -860,3 +860,20 @@ running it. (zynthian-ui-vangelis was asked for too, then dropped by the user: n
 - Local note: out/x86_64 held a stale zynthian-jalv (20261128) that shadowed the published one
   (fm1player-lv2 needs >= 20261212) in `build.sh --published`: removed from the local repository.
 
+
+## 24. zynthian-ui-tomita from strand/port
+
+The user (2026-12-17): the Tk UI of the Qt/Tk compare pair built from hjanetzek/zynthian-ui's
+branch `strand/port` (upstream tomita + the strands devtools, upstream and port: what we propose
+upstream) instead of upstream tomita + nura-builds' patch series, to test the proposals
+continuously.
+
+**Status:** done (2026-12-17); [desktop.md](desktop.md), [ci.md](ci.md) "zynthian-ui-tomita".
+- pkgs/zynthian/zynthian-ui-tomita 0_git20261215220123-1: strand/port a2a600494b30 as a tarball, no
+  patches; tracked by track.yml (`time,forced`: a force push to an older committer time raises
+  pkgrel). tools/zynthian-upstream-sync.sh retired (nothing else used the series).
+- Compared with the old series (qt6-port: strand/port is a complete Tk tree): in strand/port but
+  the ctrldev user driver folders (strand ctrldev, deliberately: not needed for the Tk UI) and the
+  three touch-keypad LED patches (0026-0028: they still apply to strand/port, i.e. not there).
+- The tree now has `desktop/zynthian_firstrun.sh` (zynthian-kiosk runs it again; the comments in
+  zynthian-kiosk about tomita having none are stale, harmless).

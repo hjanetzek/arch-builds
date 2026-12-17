@@ -14,6 +14,9 @@
 # _p<YYYYMMDDhhmmss>; the base before it (2610, 1.12.1, ...) stays as it is. When the new
 # commit's date isn't later than the recipe's (a second commit on the same day, a force push to
 # an older commit), pkgver stays and pkgrel goes up: versions only ever go up, so pacman upgrades.
+# With the flag time (pkgver with the commit's time) such a commit is skipped, unless the branch
+# also has the flag forced (a force-pushed branch, zynthian-ui-tomita's strand/port): there a
+# branch head at an older time is moved to, pkgver stays and pkgrel goes up.
 # With --ref, a commit older than the recipe's (an ancestor of it) is skipped.
 # A new pkgver starts at pkgrel 1.
 #
@@ -36,7 +39,8 @@ cd "$ROOT"
 # zynthian targets; also moved with every zynthian-ui release and testing build). zynthian-data and zynthian-sys-config follow upstream zynthian's
 # repositories (fixed commits): not here.
 # The fourth column: flags (time: pkgver with the commit's time; dispatch: normally moved by the
-# repository's CI (repository_dispatch), a tip younger than three hours is left to it; "-": none).
+# repository's CI (repository_dispatch), a tip younger than three hours is left to it; forced: a
+# force-pushed branch, a head older than the recipe's commit is still moved to (pkgrel up); "-": none).
 BRANCHES="
 pkgs/zynthian/zynthian-ui          hjanetzek/zynthian-ui        main     time,dispatch
 pkgs/zynthian/zynthian-ui-testing  hjanetzek/zynthian-ui        testing  time,dispatch
@@ -46,6 +50,7 @@ pkgs/zynthian/zynthian-packages    hjanetzek/zynthian-packages  nura     -
 pkgs/zynthian/zynthian-jalv        hjanetzek/jalv               nura     -
 pkgs/zynthian/drivenbymoss         hjanetzek/drivenbymoss-rust  main     dispatch
 pkgs/zynthian/uniwidgets           hjanetzek/uniwidgets         master   time
+pkgs/zynthian/zynthian-ui-tomita   hjanetzek/zynthian-ui        strand/port time,forced
 "
 
 commit='' only='' ref=''
@@ -135,7 +140,13 @@ while read -r dir repo branch flags; do
 		[[ $pkgver =~ ^(.*_git)([0-9]{8}|[0-9]{14})$ ]] ||
 			die "$f: pkgver $pkgver doesn't end in _git<date> or _git<date-time>"
 		newver=${BASH_REMATCH[1]}${d[1]}${d[2]}${d[3]}${d[4]}${d[5]}${d[6]} newrel=1
-		if (($(vcmp "$newver-$newrel" "$pkgver-$pkgrel") <= 0)); then
+		if (($(vcmp "$newver-$newrel" "$pkgver-$pkgrel") <= 0)) &&
+			[[ -z $ref && ,$flags, == *,forced,* && $tip != "$old" ]]; then
+			# a force push to a commit with an older (or the same) time: its tree, the version
+			# not back (pkgver stays, pkgrel up)
+			note "${dir##*/}: $repo $what ($newver) isn't newer than the recipe ($pkgver-$pkgrel at ${old:0:12}), a force push: pkgrel up"
+			newver=$pkgver newrel=$((pkgrel + 1))
+		elif (($(vcmp "$newver-$newrel" "$pkgver-$pkgrel") <= 0)); then
 			note "${dir##*/}: $repo $what ($newver) isn't newer than the recipe ($pkgver-$pkgrel at ${old:0:12}): skipped"
 			continue
 		fi

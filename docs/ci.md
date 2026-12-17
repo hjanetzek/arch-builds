@@ -130,6 +130,20 @@ uniwidgets` before the build, built with zynthian-ui(-testing) when its recipe's
 published), and by `track.yml` within three hours of a push. uniwidgets' own CI dispatches
 nothing (yet). The base `0.2.1` stays until raised by hand with uniwidgets' version.
 
+### zynthian-ui-tomita: strand/port, force-pushed
+
+zynthian-ui-tomita (the Tk UI) is built from hjanetzek/zynthian-ui's branch `strand/port` (upstream
+tomita with our proposals: the strands devtools, upstream and port; [desktop.md](desktop.md)) since
+2026-12-17, a tracked recipe (`tools/track-branches.sh`, flags `time,forced`: `pkgver`
+`0_git<commit time>`, before that `0_git20261213` with a patch series). Only track.yml moves it
+(no dispatch), within three hours of a push. The branch is force-pushed when its strands are
+placed (rebased); the rewritten commits get the current committer time, so the version still goes
+up. `forced`: should a head ever have an older committer time than the recipe's (a reset to an
+older commit), it's still moved to, `pkgver` stays and `pkgrel` goes up (the log: "a force push:
+pkgrel up"); without `forced` such a head is skipped. A force-pushed head isn't a descendant of
+the recipe's commit, so the documentation-only check (below; zynthian-ui's patterns) doesn't skip
+it.
+
 ### Documentation-only commits
 
 A branch head whose commits since the recipe's `_commit` change only documentation isn't moved to
@@ -142,7 +156,7 @@ change that isn't documentation (the version then follows that commit's time). O
 heads (track.yml, the receivers' uniwidgets move): a commit asked for with `--ref` (dispatches,
 ease-release) is always moved to. Configured, because their packages neither install nor build
 from those files: uniwidgets (`README*.md` anywhere, `docs/**`, `.claude/**`, top-level `*.md`;
-not `LICENSE`: installed), zynthian-ui and zynthian-ui-testing (top-level `*.md`, `docs/**`,
+not `LICENSE`: installed), zynthian-ui, zynthian-ui-testing and zynthian-ui-tomita (top-level `*.md`, `docs/**`,
 `.claude/**`: READMEs below the top level can be installed), zyncoder and jalv (the default list,
 `LICENSE` included: they install neither). Not zynthian-webconf and zynthian-packages (they install
 their whole tree, README and docs included) nor drivenbymoss (moved by its dispatch; its tree

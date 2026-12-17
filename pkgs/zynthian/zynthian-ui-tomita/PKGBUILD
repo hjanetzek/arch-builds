@@ -1,105 +1,34 @@
 # Maintainer: arch-builds <https://github.com/hjanetzek/arch-builds>
 # From nura-builds aports/zynthian-upstream/zynthian-ui-tomita, written by hand (modelled on
-# pkgs/zynthian/zynthian-ui): zynthian-ui from upstream (github.com/zynthian/zynthian-ui, branch
-# tomita, zynthian's development branch), the Tk UI, unmodified except for the port's patches
-# (git format-patch files next to this file): desktop mode (ZYNTHIAN_DESKTOP=1, no Raspberry Pi
-# hardware), directories from the environment instead of /zynthian, native libraries from
-# ZYNTHIAN_LIB_DIR, the install script and launcher (desktop/), PipeWire, and a few fixes needed to
-# run (each patch says what and why; nura-builds' docs/zynthian-upstream.md has the overview).
-# For those who want zynthian as upstream ships it; zynthian-ui is the Qt UI port.
+# pkgs/zynthian/zynthian-ui): the Tk UI as we propose it for upstream: hjanetzek/zynthian-ui's
+# branch strand/port, which is upstream zynthian-ui (github.com/zynthian/zynthian-ui, branch tomita,
+# zynthian's development branch) plus the strands devtools (tools/, tests), upstream (our fixes
+# proposed upstream) and port (desktop mode, ZYNTHIAN_DESKTOP=1, no Raspberry Pi hardware;
+# directories from the environment; PipeWire; desktop/install.sh, the launcher and the first-run
+# script); not the strands above it (tkabs, loadopt, qt, ctrldev, anton, docs). So the Qt/Tk
+# comparisons run against what we propose, continuously. For those who want zynthian's Tk UI;
+# zynthian-ui is the Qt UI port.
 #
-# The upstream commit and the series are nura-builds' (the same files, the same checksums), taken
-# over with tools/zynthian-upstream-sync.sh from a nura-builds commit (_nura_commit, nura-builds'
-# branch main): nura-builds moves the series to a newer upstream commit
-# (tools/update-zynthian-upstream.sh there), this package follows with the sync tool. Not followed
-# by tools/track-branches.sh (the series has to fit the commit).
+# The branch's commit as a tarball, no patches. tools/track-branches.sh (track.yml, every three
+# hours) follows strand/port: _commit, pkgver's date-time (the commit's committer time, UTC) and
+# the checksum; strand/port is force-pushed on placements (its strands are rebased), the committer
+# time still only grows; should a force push go back to an older time, pkgver stays and pkgrel
+# goes up (the flag "forced" there), so versions never go back. Documentation-only commits aren't
+# followed (tools/docs-only.conf, as zynthian-ui).
 #
 # Installs where zynthian-ui does (desktop/install.sh ui) and provides it, so zynthian-desktop works
 # with it (its launcher falls back to the Tk UI: this tree has no Qt UI); conflicts with the other
 # zynthian-ui packages. The Python packages Arch doesn't have are bundled as in zynthian-ui.
 pkgname=zynthian-ui-tomita
-# >>> zynthian-upstream-sync (tools/zynthian-upstream-sync.sh writes this block: don't edit)
-# the series of nura-builds aports/zynthian-upstream/zynthian-ui-tomita, nura-builds commit (branch main):
-_nura_commit=a753f319a0f6398dcee67d8834c3943206ea0204
-_commit=606ecf3b6c8ac598b77e57fbd6cc54ff297ca8f5
-pkgver=0_git20261213
-pkgrel=2
-_tarball_sha512sum=23901b11cad6d207b622cf75f374027c612f11cb44373facd78da81942cdfe8730460df2edc0f8a0708a0c951ac3221e945e677677fcf76e7af0f5b74122878b
-_patches=(
-	0001-Make-all-directories-configurable-through-environmen.patch
-	0002-Add-desktop-mode-ZYNTHIAN_DESKTOP-1.patch
-	0003-Run-without-Raspberry-Pi-hardware.patch
-	0004-Add-desktop-Linux-setup-and-launcher.patch
-	0005-Load-native-libraries-from-ZYNTHIAN_LIB_DIR-when-set.patch
-	0006-ctrldev-load-user-drivers-without-a-link-in-the-code.patch
-	0007-Desktop-mode-don-t-run-update_zynthian_sys.sh.patch
-	0008-Add-install-script-and-installed-mode-for-packages.patch
-	0009-zynclippy-fix-printf-formats-for-64-bit-sizes.patch
-	0010-Help-viewer-optional-run-without-tkinterweb-and-bs4.patch
-	0011-Desktop-mode-don-t-look-for-the-RBPi-audio-device.patch
-	0012-install.sh-bundled-Python-path-and-fonts-launcher-fu.patch
-	0013-setup_desktop.sh-copy-factory-files-without-preservi.patch
-	0014-Desktop-mode-hide-engines-whose-program-isn-t-instal.patch
-	0015-Engines-run-interactive-engine-shells-with-TERM-dumb.patch
-	0016-Audio-player-no-crash-at-exit-after-playing-a-file.patch
-	0017-Snapshots-map-ZynthianOS-data-paths-to-this-system-s.patch
-	0018-puredata-engine-find-the-Organelle-abstractions-wher.patch
-	0019-ALSA-mixer-skip-controls-the-mixer-list-can-t-match-.patch
-	0020-Main-output-under-PipeWire-hardware-outputs-found-by.patch
-	0021-UI-scale-ZYNTHIAN_UI_SCALE-factor-or-auto-for-the-fo.patch
-	0022-Audio-recorder-find-jack_capture-in-PATH.patch
-	0023-desktop-launcher-environment-setup-and-install-scrip.patch
-	0024-zynseq-read-uint8_t-results-as-unsigned.patch
-	0025-zynseq-bool-results-read-as-bool.patch
-	0026-Touch-keypad-LEDs-skip-unchanged-colors-cache-recolo.patch
-	0027-Touch-keypad-LEDs-draw-on-show-like-the-LED-strip-AL.patch
-	0028-Update-the-touch-keypad-LEDs-right-after-a-screen-ch.patch
-	0029-zynlibs-printf-formats-for-32-bit-size_t-uint64_t-th.patch
-	0030-desktop-zynthian-widget-bundles-on-LV2_PATH-lv2-widg.patch
-	0031-audio2midi-engine-native-library-and-help-page-throu.patch
-	0032-Content-packs-beside-a-read-only-zynthian-data-ZYNTH.patch
-	)
-_patch_sha512sums=(
-	'4156c93953703e534be555322cc11924574ddaaf90fa90a667176e4424309a6475078b7492c7e909be19b27cfea52c3b07622b1e75a6edb4b447d2f3f912de06'
-	'e8e9dae63b93055fc11bd01fd1a4794dd8a7a7accde06da6329f949b5101244504c65b1934b9eceed1682bafc98ecfe69b530b8aa7f3fa9ea153d697e5fec755'
-	'22982d35711634c6ae507baedf43e876642c55421cce94bbbe48c29d0fc7acdded0f26de99cd99c29885e07802e917e129d7bbb42b524875f2b8bac51d40dfff'
-	'387ee886a8d63800ea1cf58ab105db8f3693e1eb946c152e3cdeda37672d53b831718977dbbf5cdfd140b0595c741392293dcd6abdea9dfb293670a7efd021ad'
-	'b282ebb9fbb2459fbab66f66fb033a787d765632053eebb5c773cada35e6dff5cdb402b17ff98ad603d8bff2c82dec8d01457e5d567204419239c1168fa036a5'
-	'22b8f952dc122d70714fe6c5546adb9c89723cfc46e47c0f686ed45bf66dc2ece756493ed4ef2e2b5ddd65090df9b747741f53ef60e1841b6b5ceea1c569ea0b'
-	'93c28a984a15e437410d72e522bbfa360922c2889dee56a61c2ae5c93e75cf61d63b41260a76ce23562a589e07b93c0a0013375b1cedd34ebf43b018c903d56a'
-	'a5d9a745bd14cfd1ae5bdd04681fb80aa06aaad35123f700598d385096083569fc8ed1e946f4a5b2de0de984a7cecb74c264359eb640d7342bc82032b8e36174'
-	'0b77b8a8465285f3d92efce579f1f987e20dfebc67c8b48fbbbff84ba5aac6c82fb2a34da54269151de335dc5d2b2ed3a8821fe2d519cbdf440fddc2acb03f27'
-	'8f98ab3926385eb1170bee27fee731b9ee92feeedab690e852ddffd7ea7cd51c6b82a5b2a2c5db0ee1a904197538f88c62e4faf05e7f4cccdd9c9248fc52eb91'
-	'c6d8760eadaa694df034165d0c0fc5372fadb941b761a1b1b1b61aeeed94d8f6b4b56a899f60e2b908685a8eeffc57a320359626bd54576fe12f7264fe1f237b'
-	'305b8c57a1551e79b6181b3ac0e0b8ef0b44e86e17100bca0a95818a04f2348b89a57b79966377e5d63a99bb951690372e3280754ae3ca6e8c7dadb196ff4e03'
-	'ee4eba948d74be5864670e219d8beeeb671bf8350d4a63a0c8aa45f0644b66a616982ee1c6c43b956036e526548bfa9a7228234120415c9981ed1dd322bda08c'
-	'7a13c62a7a9f6280e3a0b1000113cfa5d7c022cb07b9037c2a9b8b44c79d3a652b541bdb7dbc8ab528b959ded3e2945b06ace7e3d11b8560916ce283bc2a074c'
-	'cb581012a896ea5ebabc3e61688a7e787f3c2d3969214f6628787eb719eaf7e52d4e84af4c39530c4f8daa5686676547e6bf8f926098ccdb563c58506bf9d493'
-	'0929d109d963fbda01b4abd73d836d32e17528015be6acb6a84aaf23ad0f21a15fec4061cf846f3b9b2e4884ef09111cc61eab8f60c6ab3465ce42685379efdb'
-	'3cb0f61b66cda50e095740698fa747b476feabb3d79b8d86390cab34afc38b9ed014d0d77cc4687de18e4a311ed54a9cc73c62bac0fabbf5ed4f65e2f01d038a'
-	'f4d1a84cf458c46ea2aa0c7e264019fa2b7cb71863f34c5bd16c5c7b90652c161329762d2c7e322a279bae4641f367ee8aa9bf20b08439ca4b982f3422af0de4'
-	'2b78baabcbb5d32b335aa77a813532d05cc9b1bcc942eb44460cda4969daa2504d86bc89483fc28079999ea5e98d884dcfaa6e8f8f21e3ffa44cc271c4f89328'
-	'd66925b4b5368ce3322ce9085af735c75e57f5da745639db378a5d12e1bf5673c93e7034851710da2f7f8448171d1c086448cb578ac6b209e7b0975ecf19044b'
-	'8598e60927b4ae3398982c90e21ec7fda9c1c54e9e256206a25cca5e8f10cbe4c309e03b89c7d8e3a2d149452053755b262053d7240ece10476564fe4d1fa149'
-	'c29483067525685c153b7e4166dde520ff9c5772093520d52bd9ea05bcb3d0dbe7f6ecdbc54db1336207ef80b96aae8b16ddd7473412f0dbe0c8919bf2d7d496'
-	'32ee3b544a54aab154c3ebad34ca29fdbe1c435e973866daaaadb56e3b337fcca92704ceecbe0eeb5937c2cc7e93b158bf7b3886ff9a63b645c225e0230310a0'
-	'97a5493342138c8ad32140a3d7998fcb2c783206780ab19725fb8a848cded63f9ff48113fad0e2f3b353d0f496635fa122b6efc54962603575e884835c01075f'
-	'69bcaa062ac262c07acfcc8aa02c4a308fe3bc0ccd5c7a507b609fe0c17a8f00ff32de73e21aa6cde41890cd3d2ecae1a2f296ce33da538d8b390759c3f91128'
-	'df2560facb84c1100bd69249856e24df10ecbccf36f8e7302622f392a5b3156155fb712de517dbcca9953a35ea61f39dca52684d263aa998126bdd85c7edab30'
-	'3fdd8630a552574d7c5caab24746e9858dfe6fc99c87c6e1a50c377b83767f26380931a9ad7bc64eb17ac249426db0942ebec5bc2d1cad40fd8d1e95831d327c'
-	'70713791fb18dd1b49248245e5f5107c34f2a35737c4e9d21404ae8265d9904f41ac46c0e4095a174c727b31bd147cc5466558afa6d01065e4b442f6c380b275'
-	'ca5521c7661824566e1d10d53c50ee7535d5f50adab93d67b151226a8ec13997e5dc776971da61ac732fa4b7666b55434d008cc60d65df84eb30d581c394d86d'
-	'f000da6f15063e4840d665de9d21bb0974d18296d2a02a1f55029f3a4d9be8814d5477cc3db7dcdd78b9bb2b8e229859a22f51322ca1b96f6734b98c7fe22dd9'
-	'9aa2b7978003a2e19d88affd38df69a624c42ff26c996154b50420c2872a3f292cf30edd60f21c73635432f60244eb09e1c2c82bac033d36477a901dd4606715'
-	'27410c75dfa6f61f09c2bb6fbac267d3cdb71a40e549f4a3d21c00d2b6f6463229bb36cf97aed119941895de18ee3dd32644510cb1d2401415b159e1b17dc81c'
-	)
-# <<< zynthian-upstream-sync
+_commit=a2a600494b304a866974b8efaaa1a0f0d89b414e
+pkgver=0_git20261215220123
+pkgrel=1
 _pyliblo3_commit=029b83a03b4f24d905f818591903411753901273
 provides=("zynthian-ui=$pkgver")
 conflicts=('zynthian-ui' 'zynthian-ui-testing')
-pkgdesc="zynthian synthesizer platform: user interface and engine manager (upstream tomita, Tk UI)"
+pkgdesc="zynthian synthesizer platform: user interface and engine manager (upstream tomita with our proposals: strand/port, Tk UI)"
 arch=('x86_64' 'aarch64' 'armv7h')
-url="https://github.com/zynthian/zynthian-ui"
+url="https://github.com/hjanetzek/zynthian-ui/tree/strand/port"
 license=('GPL-3.0-or-later')
 depends=('glibc' 'libgcc' 'libstdc++'
          'bash' 'ffmpeg' 'ttf-dejavu' 'lilv' 'lv2' 'python' 'tk'
@@ -140,7 +69,7 @@ _pysdists="
 	"
 noextract=($_pywheels $_pysdists)
 _src=zynthian-ui-$_commit
-source=("$_src.tar.gz::https://github.com/zynthian/zynthian-ui/archive/$_commit.tar.gz"
+source=("$_src.tar.gz::https://github.com/hjanetzek/zynthian-ui/archive/$_commit.tar.gz"
         "https://files.pythonhosted.org/packages/54/dd/ba4f56992e958a2b6a4a0603a7bf69f5de275538eee4041e77e1f9882719/jack_client-0.5.7-py3-none-any.whl"
         "https://files.pythonhosted.org/packages/b1/d1/5e338af9ca6ed0786cd5bb03f6d60de1c325728c1189014f3b59aae7403c/soundfile-0.14.0-py2.py3-none-any.whl"
         "https://files.pythonhosted.org/packages/1b/4b/762472e90fc105a0897964f719d40728e6830c91a0f80e1fe90463b05c45/alsa_midi-1.0.4-py3-none-any.whl"
@@ -153,9 +82,8 @@ source=("$_src.tar.gz::https://github.com/zynthian/zynthian-ui/archive/$_commit.
         "https://files.pythonhosted.org/packages/8e/9e/510086a9ed0dee3830da838f9207f5c787487813d5eb74eb19fe306e6a3e/websocket_server-0.6.4-py3-none-any.whl"
         "https://files.pythonhosted.org/packages/3d/a2/d8e0d8fd7abf509ead4a2cb0fb24e5758b5330166bf9223d5cb9f98a7e8d/sox-1.5.0.tar.gz"
         "https://files.pythonhosted.org/packages/3d/3c/d1f552e63b2c1f4ea462c1f788801f88a64a22f3c59275a8596564abb5fe/hwmon-1.0.tar.gz"
-        "pyliblo3-$_pyliblo3_commit.tar.gz::https://github.com/gesellkammer/pyliblo3/archive/$_pyliblo3_commit.tar.gz"
-        "${_patches[@]}")
-sha512sums=("$_tarball_sha512sum"
+        "pyliblo3-$_pyliblo3_commit.tar.gz::https://github.com/gesellkammer/pyliblo3/archive/$_pyliblo3_commit.tar.gz")
+sha512sums=('aee55dc0b3f3bd723cce42d59feda07096bd741453ee54326c6a00925f69ebebc1d8c381fbd5d44a9cff7e48395cf0b5a2813438e4d7d78bba1e7cb4d7d7bfc7'
             '43bae9f9891d0359f0c840891ef12834aa2172917587fe028273636d5fc9160efc44f203827feda7fb603d1a237175f1ba5412611cb556288ce51101981c85a9'
             'bdbe5e7d7d7271aceb92f15e256d8708c10aa53221d8f2a72b96c30346d943184a8400edb61e5eb72e96a1dd6bad98885d9a598a0f8e0dcf5aa8c2bcb0205b0f'
             '75301069d039ed0a6ba5b050a707b122fffb7072206a992f0a67287ed79e11cce8e6489daa9e340beaf7b2871e870f0127b0282a0ada26a62de5e535b0bd9616'
@@ -168,15 +96,10 @@ sha512sums=("$_tarball_sha512sum"
             '7682b602b2ff5e11e209b489f84788fb05db1669d24fa1e6b3a962b0f10cb1ba7d7be265569b308501c53fe9c2dc9da3aef13a72da2ff9c3c7634314062ed1a7'
             '32e25b411c62a2c7d1b2e9351052707938c7f8ae39c7df80fc01a6509ee4fb908f4abeba8a4e6040b36cd04a9099b1f5d160b7f2b1854a9362cf13b2f0c1a284'
             'fd06e30c529cef41f6b5746b341fdd33735c8c9bb09b68f71407f855ae193cd2a21fa396b26801a610d069635ac8a63b09dc8b1482fb692545dc0db454cef16b'
-            '89a5586f2eac5155877954c05febbb6ef7304dc8dd0b38b813cceac0dbd82a0779b1e6c869381dce95db63ca5945acd222508de1c8ee0fef2ba2babe83eab5cb'
-            "${_patch_sha512sums[@]}")
+            '89a5586f2eac5155877954c05febbb6ef7304dc8dd0b38b813cceac0dbd82a0779b1e6c869381dce95db63ca5945acd222508de1c8ee0fef2ba2babe83eab5cb')
 
 prepare() {
 	cd "$srcdir/$_src"
-	local p
-	for p in "${_patches[@]}"; do
-		patch -Np1 -i "$srcdir/$p"
-	done
 	# The zynlibs build with -Werror, and Arch's -D_FORTIFY_SOURCE=3 turns unchecked fread()
 	# results into warnings (warn_unused_result, zynsmf, zynseq); Alpine's flags didn't
 	sed -i -e '/^add_definitions(-Werror)$/d' -e 's/PRIVATE -Werror)/PRIVATE)/' \

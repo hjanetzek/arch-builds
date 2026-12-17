@@ -138,22 +138,23 @@ then start zynthian again. The configuration, snapshots and presets stay. Both p
 their branch: a CI job looks for new commits every three hours and builds and publishes them
 (their version is the commit's date).
 
-## zynthian as upstream ships it: zynthian-ui-tomita
+## zynthian's Tk UI as we propose it upstream: zynthian-ui-tomita
 
-`zynthian-ui-tomita` is upstream zynthian-ui ([zynthian/zynthian-ui](https://github.com/zynthian/zynthian-ui),
-branch `tomita`, zynthian's development branch): the Tk UI, with only the port patches that let it
-run on a desktop (desktop mode, directories from the environment, the install script, PipeWire,
-some fixes). The same commit and the same patches as nura-builds' zynthian-ui-tomita: the series
-comes from nura-builds (`aports/zynthian-upstream/zynthian-ui-tomita`, moved to a newer upstream
-commit there with `tools/update-zynthian-upstream.sh`) and is taken over with
+`zynthian-ui-tomita` is the Tk UI from the branch `strand/port` of
+[hjanetzek/zynthian-ui](https://github.com/hjanetzek/zynthian-ui/tree/strand/port): upstream
+zynthian-ui ([zynthian/zynthian-ui](https://github.com/zynthian/zynthian-ui), branch `tomita`,
+zynthian's development branch) plus our proposals for upstream: the strands `devtools` (tools/,
+tests), `upstream` (fixes of upstream code) and `port` (desktop mode, directories from the
+environment, PipeWire, the install script, launcher and first-run script). Not the strands above
+it (the Qt UI, tkabs, loadopt, ctrldev, ...). So the Qt/Tk comparisons always run against what we
+propose upstream. Built from the branch's commit as a tarball, no patches; track.yml follows the
+branch every three hours (`tools/track-branches.sh`, flags `time,forced`: `pkgver`
+`0_git<committer time>`; the branch is force-pushed when its strands are rebased, and a head at an
+older time would raise `pkgrel` instead, so the version never goes back). Documentation-only
+commits aren't followed (as zynthian-ui). Until 2026-12-17 (0_git20261213-2) it was upstream tomita
+plus a patch series taken over from nura-builds (`tools/zynthian-upstream-sync.sh`, retired).
 
-```sh
-tools/zynthian-upstream-sync.sh [NURA_BUILDS_CHECKOUT]   # or: --fetch <nura-builds commit>
-```
-
-which copies the patches and rewrites the PKGBUILD's sync block (`_nura_commit`, `_commit`, `pkgver`,
-the patch list and checksums). Not followed by track.yml: the series has to fit the commit. It
-provides `zynthian-ui` and conflicts with zynthian-ui and zynthian-ui-testing; switch as above
+It provides `zynthian-ui` and conflicts with zynthian-ui and zynthian-ui-testing; switch as above
 (`sudo pacman -S zynthian-ui-tomita`, back with `sudo pacman -S zynthian-ui`). zynthian-desktop
 starts its Tk UI (the tree has no Qt UI, so "zynthian (Qt)" falls back to Tk too). In a test VM's kiosk: [test-vm.md](test-vm.md) "Switching the UI". The snapshot
 test: `gh workflow run test-snapshots.yml -f ui=zynthian-ui-tomita`.
