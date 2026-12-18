@@ -12,8 +12,8 @@
 # install their own declaration of the widget (edrumsynth-zyngui.lv2, another UI URI): zynthian
 # would show two widgets, hence the conflict with them.
 pkgname=edrumsynth-lv2
-_commit=3212c7f397f44c430a91df2303e989c329b89bc8
-pkgver=0.5.0
+_commit=67171b84ece0652aebac3cbe95a14fbef51938e5
+pkgver=0.5.2
 pkgrel=1
 pkgdesc="eDrumSynth: synthesized drums (MicroDexed-touch's drum engine) as an LV2 instrument"
 arch=('x86_64' 'aarch64' 'armv7h')
@@ -28,7 +28,7 @@ makedepends=('cmake' 'ninja' 'lv2')
 # lv2 ships lv2_validate, so the TTL validators run here too (sord_validate; lv2lint where installed)
 checkdepends=('python' 'lilv' 'sord' 'lv2lint')
 source=("$pkgname-$_commit.tar.gz::https://github.com/hjanetzek/mdt-lv2/archive/$_commit.tar.gz")
-sha512sums=('31c10afeddeee50a4216edc890ddce2a5276e8e2edfb68c59cd0d60d5e3af8d95ae5f11bf1cc11f6a457189942e65141a6bc6488d6e6e76423a8f8a1213ce6c3')
+sha512sums=('6a28fc95b1c35ecad58c538fe3d4bea1f275ee1b7e954a70a0c6685bff1b39b94e2ce0ec3a9c06cb796916638cabd16b66023384f7fa8bb4d835548e82df292e')
 
 build() {
 	cd "$srcdir/mdt-lv2-$_commit/lxrdrums"
