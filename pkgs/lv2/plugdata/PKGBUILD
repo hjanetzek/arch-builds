@@ -41,7 +41,7 @@ _libraries_xz=dd4a1b259936880e04669b43e778828b60619860
 # not on GitHub (Bitbucket), so not found by gh-submodule-sources.py
 _libraries_fuzzysearchdatabase=23122d1ff60d936fd766361a30210c954e0c5449
 pkgver=0.9.4_git20261103
-pkgrel=2
+pkgrel=3
 pkgdesc="Pure Data with a modern GUI (standalone and LV2)"
 arch=('aarch64' 'x86_64')
 url="https://github.com/plugdata-team/plugdata"
@@ -169,8 +169,17 @@ build() {
 package() {
 	cd "$srcdir/$pkgname-$_commit"
 	# outputs in Plugins/ (Standalone/plugdata, LV2/*.lv2). The standalone program unpacks its
-	# resources (abstractions, help, fonts) into the user's ~/Documents/plugdata on the first start.
-	install -Dm755 Plugins/Standalone/plugdata "$pkgdir"/usr/bin/plugdata
+	# resources (abstractions, help, fonts) into the user's ~/Documents/plugdata on the first start,
+	# from plugdata-resources.bin, which it looks for next to its executable (package_resources.py's
+	# getResourceFile(); without it: JUCE assertions in BinaryData.h, then SIGSEGV at once). So the
+	# program and its resources live in /usr/lib/plugdata, and /usr/bin/plugdata starts it (a script,
+	# not a symlink: JUCE's executable path could be the link's).
+	install -Dm755 Plugins/Standalone/plugdata "$pkgdir"/usr/lib/plugdata/plugdata
+	install -Dm644 Plugins/LV2/plugdata.lv2/plugdata-resources.bin \
+		"$pkgdir"/usr/lib/plugdata/plugdata-resources.bin
+	install -d "$pkgdir"/usr/bin
+	printf '#!/bin/sh\nexec /usr/lib/plugdata/plugdata "$@"\n' > "$pkgdir"/usr/bin/plugdata
+	chmod 755 "$pkgdir"/usr/bin/plugdata
 	mkdir -p "$pkgdir"/usr/lib/lv2
 	cp -r Plugins/LV2/plugdata.lv2 Plugins/LV2/plugdata-fx.lv2 "$pkgdir"/usr/lib/lv2/
 	[ -f "$pkgdir"/usr/lib/lv2/plugdata.lv2/manifest.ttl ] || { echo "plugdata.lv2: no manifest.ttl" >&2; return 1; }
