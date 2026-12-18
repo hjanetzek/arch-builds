@@ -114,7 +114,7 @@ build() {
 	# zyntpi (C, the writer of jalv's timed automation; zynthian-ui 0cebaeb75, on testing) only in
 	# trees that have it, as nura-builds' recipe: install.sh installs it when it's in the tree
 	local lib
-	for lib in zynsmf zynseq zynaudioplayer zynmixer zynclippy zynaudio2midi zyntpi; do
+	for lib in zynsmf zynseq zynaudioplayer zynmixer zynclippy zynaudio2midi zyntpi zynmod; do
 		[ -d zynlibs/$lib ] || continue
 		cmake -S zynlibs/$lib -B zynlibs/$lib/build \
 			-DCMAKE_BUILD_TYPE=None \
