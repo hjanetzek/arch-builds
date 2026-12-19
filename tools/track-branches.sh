@@ -44,10 +44,10 @@ cd "$ROOT"
 BRANCHES="
 pkgs/zynthian/zynthian-ui          hjanetzek/zynthian-ui        main     time,dispatch
 pkgs/zynthian/zynthian-ui-testing  hjanetzek/zynthian-ui        testing  time,dispatch
-pkgs/zynthian/zyncoder             hjanetzek/zyncoder           nura     -
-pkgs/zynthian/zynthian-webconf     hjanetzek/zynthian-webconf   nura     -
-pkgs/zynthian/zynthian-packages    hjanetzek/zynthian-packages  nura     -
-pkgs/zynthian/zynthian-jalv        hjanetzek/jalv               nura     -
+pkgs/zynthian/zyncoder             hjanetzek/zyncoder           ease     -
+pkgs/zynthian/zynthian-webconf     hjanetzek/zynthian-webconf   ease     -
+pkgs/zynthian/zynthian-packages    hjanetzek/zynthian-packages  ease     -
+pkgs/zynthian/zynthian-jalv        hjanetzek/jalv               ease     -
 pkgs/zynthian/drivenbymoss         hjanetzek/drivenbymoss-rust  main     dispatch
 pkgs/zynthian/uniwidgets           hjanetzek/uniwidgets         master   time
 pkgs/zynthian/zynthian-ui-tomita   hjanetzek/zynthian-ui        strand/port time,forced
