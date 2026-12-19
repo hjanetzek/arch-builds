@@ -146,7 +146,7 @@ the dummy driver) without import errors; describe what's missing for a real run.
 **Status:** done (2026-12-03), from the published repository rather than `out/x86_64`, on x86_64
 and aarch64.
 - **Sources:** nura-builds builds zynthian-ui, zyncoder, zynthian-webconf and zynthian-packages
-  from checkouts (`targets/zynthian.sh`: hjanetzek's branches `main`/`nura`, pmbootstrap `--src`,
+  from checkouts (`targets/zynthian.sh`: hjanetzek's branches `main`/`nura` (now `ease`), pmbootstrap `--src`,
   which skips `$source`; hence `seed-distfiles.sh`, which puts zynthian-ui's bundled Python wheels
   and sdists into pmbootstrap's distfiles cache). Here: each branch's commit as a GitHub tarball
   (`_commit`, pkgver `<base>_git<commit date>`), the Python packages as ordinary sources
@@ -507,7 +507,7 @@ that pin a commit of a fork's branch updated by CI when the branch moves.
   per ui at a time.
 - `.github/workflows/track.yml` (every three hours at :23, and by hand; `dry_run`) with
   `tools/track-branches.sh`: zynthian-ui main, zynthian-ui-testing testing, zyncoder,
-  zynthian-webconf, zynthian-packages nura, zynthian-jalv (jalv nura), drivenbymoss
+  zynthian-webconf, zynthian-packages nura, zynthian-jalv (jalv nura; now `ease`), drivenbymoss
   (drivenbymoss-rust main; nura-builds pins it by hand). Where a tip (git ls-remote) isn't the
   recipe's `_commit`: `_commit`, pkgver's date (`_git<YYYYMMDD>`, drivenbymoss
   `_p<YYYYMMDDhhmmss>`, the commit's committer date from GitHub's API; a commit that isn't later

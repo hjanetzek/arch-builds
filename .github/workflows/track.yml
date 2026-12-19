@@ -1,5 +1,5 @@
 # Follow the branches of hjanetzek's forks that zynthian's packages are built from (zynthian-ui
-# main and testing, zyncoder, zynthian-webconf, zynthian-packages nura, jalv nura, drivenbymoss-rust
+# main and testing, zyncoder, zynthian-webconf, zynthian-packages ease, jalv ease, drivenbymoss-rust
 # main, uniwidgets master, zynthian-ui strand/port: zynthian-ui-tomita): tools/track-branches.sh compares each branch's tip (git ls-remote) with the recipe's
 # _commit and, where it moved, updates _commit, pkgver (the commit's date) and the checksum, one
 # commit per recipe. A tip whose commits since the recipe's change only documentation isn't moved

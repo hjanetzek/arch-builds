@@ -119,6 +119,9 @@ three hours (`TRACK_GRACE`) to the dispatch, and skips a tip whose version isn't
 recipe's, so it doesn't build what a dispatch built. When zynthian-ui's CI doesn't dispatch (its
 tests failed, the token expired), the poll builds the branch after three to six hours, as before.
 
+The forks' branch `nura` (zyncoder, zynthian-webconf, zynthian-packages, jalv) was renamed `ease` on
+2026-12-19 (`BRANCHES` follows it): ease names the audio distribution work on Nura and Arch, not only zynthian.
+
 ### uniwidgets: master's head, no tags
 
 uniwidgets (zynthian-ui and its variants depend on it) is a tracked recipe since 2026-12-15

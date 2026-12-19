@@ -32,9 +32,9 @@ ROOT=$(cd "$(dirname "$0")/.." && pwd)
 cd "$ROOT"
 
 # recipe directory, repository, branch: the branches nura-builds' targets/zynthian.sh builds
-# (zynthian-ui main, zyncoder/zynthian-packages/zynthian-webconf nura), zynthian-ui's testing
+# (zynthian-ui main, zyncoder/zynthian-packages/zynthian-webconf ease), zynthian-ui's testing
 # branch (zynthian-ui-testing, nura-builds' targets/zynthian-testing.sh), zynthian's jalv fork
-# (nura: zynthian's asyncli plus the topic branches), DrivenByMoss' Rust port (main; normally
+# (ease: zynthian's asyncli plus the topic branches), DrivenByMoss' Rust port (main; normally
 # moved by drivenbymoss-rust's CI: drivenbymoss-release.yml) and uniwidgets (master, as nura-builds'
 # zynthian targets; also moved with every zynthian-ui release and testing build). zynthian-data and zynthian-sys-config follow upstream zynthian's
 # repositories (fixed commits): not here.
