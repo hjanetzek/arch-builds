@@ -11,9 +11,9 @@
 # of Cargo.lock (network). The udev rule is in /usr/lib/udev/rules.d (nura-builds: /etc, because
 # of postmarketOS' mkinitfs trigger; its post-install reload is systemd's alpm hook here).
 pkgname=drivenbymoss
-pkgver=26.1.0_p20261219035033
+pkgver=26.1.0_p20261219151356
 pkgrel=1
-_commit=f2eb45e3e3d4a8fb56ea6201e8e39379ff9e07c2
+_commit=8f3ebea714aa0338824b3064026e3aa3d4bcff02
 pkgdesc="Controller support for zynthian (DrivenByMoss Rust port): core library, Python binding"
 arch=('x86_64' 'aarch64' 'armv7h')
 url="https://github.com/hjanetzek/drivenbymoss-rust"
@@ -25,7 +25,7 @@ makedepends=('cargo' 'cmake' 'ninja')
 # which Rust's link of the cdylib drops: 'undefined symbol: lua_absindex' at load time
 options=('!lto')
 source=("drivenbymoss-rust-$_commit.tar.gz::https://github.com/hjanetzek/drivenbymoss-rust/archive/$_commit.tar.gz")
-sha512sums=('44ae47768fb560d8b6465d83eb1ca926c9c447dfe105371fe32b6ea883d2aa20f0a8bbfb431d2918184c92a8f929bb1c0ff010e7fcb93d97291c2e7f2d93a0ee')
+sha512sums=('0d95a9b87e4c0223e46b2d4c0fe6e09a685837d2e952bd3f55c898a619e0dde31a1ce07ab027c3a076700fefc228945b08e66a39c6c8611e8bbf515a002cd9b2')
 
 prepare() {
 	cd "$srcdir/drivenbymoss-rust-$_commit"
