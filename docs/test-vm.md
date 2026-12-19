@@ -117,10 +117,12 @@ tools/vm.sh screenshot NAME FILE.png
   must say who runs it and why). `new` requires:
   - `--owner WHO`: the session or agent that runs it (e.g. `qt6-port`, `device-testing`; default
     `$VM_OWNER`), A-Z a-z 0-9 `.` `_` `-`, at most 40 characters; stored as `OWNER=` in vm.env.
-  - `--purpose TEXT`: one line, at most 200 characters; stored in `NAME/purpose`, which is only read
-    (`head -n 1`), never sourced, so any text is safe.
+  - `--purpose TEXT`: one line, at most 200 characters (default `$VM_PURPOSE`); stored in
+    `NAME/purpose`, which is only read (`head -n 1`), never sourced, so any text is safe.
   - a descriptive NAME: 6-40 characters of `a-z`, `0-9` and `-`, with at least one hyphen (not first
-    or last), e.g. `qt6-compare-tk`, `kiosk-boot-test`; `ls`, `pc2`, `test` are refused.
+    or last), e.g. `qt6-compare-tk`, `kiosk-boot-test`; `ls`, `pc2`, `test` are refused. A path
+    (`DIR/NAME`, e.g. zynthian-ui's test_vm.sh / qemu_compare.sh with `-d DIR`): the VM goes to
+    that directory, the rule applies to its last part.
 
   Existing VMs keep working: `start`, `stop`, `ssh`, `rm`, `port`, `screenshot` don't check the
   name, and VMs without an owner show `?` in `list`. `start` keeps `OWNER=` when it rewrites

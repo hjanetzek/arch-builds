@@ -9,7 +9,7 @@ Usage: vm.sh base [--variant zynthian|desktop] create|refresh|gc|path|list
                                       started); prints SSH_PORT= WEB_PORT= WS_PORT=, writes
                                       NAME/vm.env (OWNER=) and NAME/purpose
                                       WHO: your session or agent name (default $VM_OWNER)
-                                      TEXT: one line, why the VM exists
+                                      TEXT: one line, why the VM exists (default $VM_PURPOSE)
                                       NAME: 6-40 characters of a-z 0-9 -, at least one hyphen, says
                                       what it is for (qt6-compare-tk; not ls, pc2, test)
        vm.sh start NAME [--headless|--gtk] [-m MEM] [-c CPUS] [-R WxH]
@@ -74,7 +74,7 @@ case $cmd in
 		exec "$tools_dir/vm-base.sh" --variant "$variant" "$1"
 		;;
 	new)
-		owner=${VM_OWNER:-} purpose='' vmname=''
+		owner=${VM_OWNER:-} purpose=${VM_PURPOSE:-} vmname=''
 		while [ $# -gt 0 ]; do
 			case $1 in
 				--variant | --owner | --purpose)

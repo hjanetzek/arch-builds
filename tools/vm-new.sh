@@ -14,8 +14,9 @@ Usage: vm-new.sh [options] --owner WHO --purpose TEXT NAME
        vm-new.sh rm NAME                     kill it and delete its directory
 
   --owner WHO      who runs it: your session or agent name (default $VM_OWNER); required for new
-  --purpose TEXT   one line, why it exists; required for new
-  NAME (new only)  6-40 characters of a-z 0-9 -, at least one hyphen, descriptive (qt6-compare-tk)
+  --purpose TEXT   one line, why it exists (default $VM_PURPOSE); required for new
+  NAME (new only)  6-40 characters of a-z 0-9 -, at least one hyphen, descriptive (qt6-compare-tk); a path DIR/NAME:
+                   the VM in DIR/NAME, the rule for NAME
   --variant desktop|zynthian  the base of a new VM (default desktop; ARCH_BUILDS_VM_VARIANT)
   --no-start  create only
   -D gtk      a window on the host'"'"'s desktop instead of headless
@@ -30,7 +31,7 @@ tools_dir=$(cd "$(dirname "$0")" && pwd)
 
 usage() { printf '%s\n' "$usage_text"; exit "${1:-0}"; }
 
-start=1 runopts= cmd= name= owner=${VM_OWNER:-} purpose=
+start=1 runopts= cmd= name= owner=${VM_OWNER:-} purpose=${VM_PURPOSE:-}
 while [ $# -gt 0 ]; do
 	case $1 in
 		--no-start) start=0 ;;
@@ -98,7 +99,8 @@ do_start() {
 case $cmd in
 	new)
 		need_name
-		check_new_name "$name"
+		# a path (DIR outside the VM root, e.g. zynthian-ui's -d DIR): the rule for its last part
+		check_new_name "$(basename "$name")"
 		check_owner "$owner"
 		check_purpose "$purpose"
 		[ ! -e "$dir/disk.qcow2" ] || die "$dir exists (vm-new.sh start $name)"
