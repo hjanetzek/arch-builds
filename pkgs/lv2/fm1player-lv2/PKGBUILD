@@ -45,7 +45,7 @@
 # (fonts), CC0-1.0 (samples, FoMni-1's Chordian data), CC-BY-4.0 (GR!MM's VocalSet wavetables), a
 # public-domain image (ZEN-1); NOTICE in the bundle.
 pkgname=fm1player-lv2
-_commit=2b57fd05dea6796a1ae325451ab53ee8aab225d8
+_commit=009f05ed8edf8fb657ee30294aca088ae8c2ae59
 # the firmware trees of the cores not gated, at the commits firmware-sources.txt pins (one per
 # line, in its order)
 _fm1vst=fbea202ab2d3e42922e34301e90043ee0aaee13f
@@ -76,8 +76,8 @@ _fomni=ba4797684aa09496f8a8b533396468221559ef1f
 _amb=b552bd0b62843894b737e43c90c63b323fb409ca
 _amb_base=97bb325e54d1f5a2187228956a350a2416f1c9f7
 _amb_bsp=7a9d4da25e966b7635b6282f6da87025a4568e7e
-pkgver=0.2.2_git20261214
-pkgrel=2
+pkgver=0.2.2_git20261218
+pkgrel=1
 pkgdesc="FM1Player: FM-1 firmware cores (ChoralRoot, Felucca, GR!MM, ZEN-1, ...) as an LV2 instrument"
 arch=('x86_64' 'aarch64')
 url="https://github.com/hjanetzek/fm1player-zynthian"
@@ -119,7 +119,7 @@ source=("fm1player-zynthian-$_commit.tar.gz::https://github.com/hjanetzek/fm1pla
         "fm1-amb-$_amb.tar.gz::https://github.com/charlesvestal/fm1-amb/archive/$_amb.tar.gz"
         "fm1-base-$_amb_base.tar.gz::https://github.com/charlesvestal/fm1-base/archive/$_amb_base.tar.gz"
         "felucca-bsp-$_amb_bsp.tar.gz::https://github.com/hugelton/felucca-bsp/archive/$_amb_bsp.tar.gz")
-sha512sums=('7dd249c75f38a7281b300d3dde4e471328b129dbd1878cc4e8a869d02bbeea088423b13fcba94a1ecfa0a5c560a291f24ced75496c3846b957fb58e7297e721d'
+sha512sums=('b02ef1c262a0817049239fd37bbf8e94c660da06a3d4eaf8f6e43182cbde2cc5df6c93f8de356c680f8f60557adaafca9d03c7fa9f3d547340070417cc7590dd'
             '0e3004f8ba0cbc38589b24a5d349df1fe354d18b544a852c7c3a4790ca1b32083190a0372cea7eec3d860e28a881dd5f092ec73cc6a12491d059e5defee33584'
             '119a3eab3af97b6f96c35340bda65cabf3eb2debcfc17ca57e3e73ed18479503819737ea1405513764f7a63134169dcb9ec6d2d6d583be184f52716c9aa2e99e'
             '9372413d1106378d8f127a70f5cec6bee22996ebdc71c83778beb7090caae626c16a1fa9c16193f53df955a2716afd70e1c4325b88093f7d5e093951ea876dce'
