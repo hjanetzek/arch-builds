@@ -20,7 +20,7 @@ _commit=a5e4b4a43639d104885ff7a9be25caf283c981bd
 _eurorack=f4cfa7697095a28d292bff758beb51deb49b5a86
 _stmlib=e3bd7c9cc00e4364166f9905c0509b6ffd0535ec
 pkgver=0.5.0_git20261203
-pkgrel=1
+pkgrel=2
 pkgdesc="AMYboard USB expander: libamyx, amyx-test, amyx-dsp, a bring-up check, udev and WirePlumber rules"
 arch=('x86_64' 'aarch64' 'armv7h')
 url="https://github.com/hjanetzek/amyx"
@@ -62,7 +62,8 @@ prepare() {
 
 build() {
 	cd "$srcdir/amyx-$_commit/host"
-	# AMYX_LV2_CV_PARAMS off: zynthian doesn't route CV ports (default on, for CV-routing hosts).
+	# AMYX_LV2_CV_PARAMS: amyx's default (on): the plugins' CV parameter ports (the user, 2026-12-19:
+	# build with them; hosts that don't route CV leave them unconnected)
 	# AMYX_DSP_TEST_EXTRA_PLUGIN off: amyx's own test plugin for its out-of-tree hook (oot_gain,
 	# URI example.org) is on by default in a top-level build and would end up in the LV2 package
 	cmake -B build -G Ninja \
@@ -70,7 +71,6 @@ build() {
 		-DCMAKE_INSTALL_PREFIX=/usr \
 		-DCMAKE_INSTALL_LIBDIR=lib \
 		-DAMYX_WITH_SDL=OFF \
-		-DAMYX_LV2_CV_PARAMS=OFF \
 		-DAMYX_DSP_MI_SRC="$srcdir"/mi-src \
 		-DAMYX_DSP_TEST_EXTRA_PLUGIN=OFF
 	cmake --build build
