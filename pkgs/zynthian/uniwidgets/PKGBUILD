@@ -15,8 +15,8 @@
 # the v<version> tag's archive). nura-builds builds it from a checkout of master (--src). The base
 # (0.2.1) stays: raise it by hand with uniwidgets' version.
 pkgname=uniwidgets
-_commit=c2069e22676def299de33d159decbfc54f45d7c7
-pkgver=0.4.0_git20261217175815
+_commit=0f5d2ed89ad06875f953667d9b906962cd93b1cb
+pkgver=0.4.0_git20261218195431
 pkgrel=1
 pkgdesc="One widget declaration for zynthian's Tk and Qt UIs and a standalone runner"
 arch=('any')
@@ -32,7 +32,7 @@ optdepends=('pyside6: the Qt parts (the Qt UI of zynthian, uniwidgets-run)'
             'zynthian-jalv: the LV2 host zynthian runs the plugins in'
             'python-pillow: third-party Tk widgets that use PIL images, on the Qt shim')
 source=("$pkgname-$_commit.tar.gz::https://github.com/hjanetzek/uniwidgets/archive/$_commit.tar.gz")
-sha512sums=('acaf85b10bdb359b14c8964df823597fde094b771a1390fcb054abc983b26b2032387b2ee38b9c28c004265e1a55b75e5c47e23a18c40c3364ef1a34e9c87b53')
+sha512sums=('5f027902e2a8412218a983c76a8b7569796ba757c46294de7d0a0466c66c2be2c78027e944cc58e4b3ddcc1718919c623099737f0673ba09679485ae04bb9ed4')
 
 build() {
 	cd "$pkgname-$_commit"
