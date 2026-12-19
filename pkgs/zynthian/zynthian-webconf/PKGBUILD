@@ -13,8 +13,8 @@
 # --now zynthian-webconf. nura-builds' nftables snippet (postmarketOS' /etc/nftables.d) and the
 # OpenRC service are left out.
 pkgname=zynthian-webconf
-_commit=557ec726d756b2452467803e5b3ffa7ae21c5049
-pkgver=2610_git20261213
+_commit=a5222609943c1634fd765ab4cc32b18525011457
+pkgver=2610_git20261219
 pkgrel=1
 pkgdesc="zynthian synthesizer platform: web configuration"
 arch=('any')
@@ -38,7 +38,7 @@ source=("$pkgname-$_commit.tar.gz::https://github.com/hjanetzek/zynthian-webconf
         "https://files.pythonhosted.org/packages/c4/22/02b15214b8942378e042c3d71bb1b06bd04c16ad38655f5b9c2837edf3a0/xstatic_term_js-0.0.7.1-py3-none-any.whl"
         "https://files.pythonhosted.org/packages/fa/7c/b1f4b760d66e795fcaecef42f4aff1cc34a16f9c391d2ab086a51ba5736a/tornadostreamform-0.2.2.tar.gz")
 # the wheels' and the sdist's: requirements.txt's pins
-sha256sums=('1843e5c6f97c153b17c032057b7eabda8068e2b80eebecfc67951431a6826cf9'
+sha256sums=('78718d2ade650abef790e48c8e791d490cc01597bfbf1e9a00595ef59b6c0e0d'
             '29aac34f77105275a9dcf75ef7ee7ead0458596758fc63bbc0f256a33b5ab15a'
             'ff8f9c5132c400f2f308eb6c998ca5530899926ec71c89818ef46bc854e98989'
             '3fca54e1e28f1700b4408e4ed225342eee874d44141e8a9bf10d783bae1b0add'
