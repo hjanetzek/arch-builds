@@ -47,6 +47,10 @@ Read [docs/PLAN.md](docs/PLAN.md) (why, what, decisions) and [docs/iterations.md
   - the zynthian test VM base (no KDE: greetd + cage + zynthian's Qt UI, the test dependencies) is
     `/mnt/ssd860/qemu/arch-zynthian/` next to `arch-base/`; `tools/vm.sh` is the command line for
     both (docs/test-vm.md).
+  - new VMs (user, 2026-12-19): a descriptive name (6-40 characters of a-z 0-9 -, at least one
+    hyphen, e.g. `qt6-compare-tk`), `--owner` (your session's name) and `--purpose` (one line):
+    `tools/vm.sh new --owner WHO --purpose TEXT NAME`. `tools/vm.sh list` shows who runs what,
+    `tools/vm.sh idle` the running VMs nobody used for 12 h.
   - lessons from qt6-port: flatten a fresh base by booting it once as an overlay, then
     `qemu-img convert` (trims don't shrink a standalone qcow2), `discard=unmap`; OpenGL needs a
     render node (`/dev/dri/renderD128`, egl-headless when headless): fail clearly, no silent

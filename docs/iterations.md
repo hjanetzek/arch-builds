@@ -877,3 +877,23 @@ continuously.
   three touch-keypad LED patches (0026-0028: they still apply to strand/port, i.e. not there).
 - The tree now has `desktop/zynthian_firstrun.sh` (zynthian-kiosk runs it again; the comments in
   zynthian-kiosk about tomita having none are stale, harmless).
+
+## 25. Test VM names, owners and purposes
+
+The user (2026-12-19): test VM names must be descriptive, and each VM must say who runs it and
+why (several sessions share `/mnt/ssd860/qemu`; names like `ls`, `pc2`, `test` say nothing).
+
+**Status:** done (2026-12-19); [test-vm.md](test-vm.md) "The CLI".
+- `vm.sh new` / `vm-new.sh NAME` require `--owner WHO` (default `$VM_OWNER`; A-Z a-z 0-9 . _ -,
+  `OWNER=` in vm.env, kept by `start`) and `--purpose TEXT` (one line, in `NAME/purpose`, read with
+  `head -n 1`, never sourced); missing ones fail with an example. New names: 6-40 characters of
+  a-z 0-9 -, at least one hyphen, not at either end. Existing VMs keep working (only `new` checks).
+- `list`: NAME, OWNER (`?` for older VMs), PURPOSE (40 characters), STATE, CREATED, LAST ACTIVITY
+  (newer mtime of serial.log and disk.qcow2), PORTS, aligned. `idle [HOURS]` (default 12): running
+  VMs without activity that long; stops nothing. vm-base.sh's work VM: owner `vm-base`.
+- Callers: no script or workflow ran `vm.sh new` (vm-snapshot-test.sh takes an existing VM);
+  docs (test-vm.md's example, desktop.md, AGENTS.md) updated.
+- Tested: `ls`, `pc2`, `test`, `abcdef` refused; missing/invalid owner and purpose refused;
+  `vm.sh new --owner device-testing --purpose "vm.sh naming test" vmnames-check`, start (4 vCPUs,
+  OWNER kept), list, idle 0 / idle, rm; shellcheck: no new findings beyond the scripts' existing
+  `VAR=` style (SC1007).

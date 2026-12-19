@@ -3,14 +3,19 @@ usage_text='A test VM: a copy-on-write overlay of an Arch base VM (tools/vm-base
 its session logs in by itself (desktop: Plasma; zynthian: cage with zynthian'"'"'s Qt UI).
 tools/vm.sh is the stable interface around this (docs/test-vm.md).
 
-Usage: vm-new.sh [options] NAME              create /mnt/ssd860/qemu/NAME and start it
+Usage: vm-new.sh [options] --owner WHO --purpose TEXT NAME
+                                             create /mnt/ssd860/qemu/NAME and start it
        vm-new.sh [options] start NAME        start an existing one
        vm-new.sh stop NAME                   power it off (kill after 90 s)
        vm-new.sh ssh NAME [CMD...]           a shell (or CMD) as "user"
        vm-new.sh screenshot NAME FILE.png    the screen (QEMU screendump; virgl: spectacle in the session)
-       vm-new.sh list                        the overlays: base, size, state, ports
+       vm-new.sh list                        the overlays: owner, purpose, state, age, activity, ports
+       vm-new.sh idle [HOURS]                running VMs without activity for HOURS (default 12)
        vm-new.sh rm NAME                     kill it and delete its directory
 
+  --owner WHO      who runs it: your session or agent name (default $VM_OWNER); required for new
+  --purpose TEXT   one line, why it exists; required for new
+  NAME (new only)  6-40 characters of a-z 0-9 -, at least one hyphen, descriptive (qt6-compare-tk)
   --variant desktop|zynthian  the base of a new VM (default desktop; ARCH_BUILDS_VM_VARIANT)
   --no-start  create only
   -D gtk      a window on the host'"'"'s desktop instead of headless
@@ -25,10 +30,14 @@ tools_dir=$(cd "$(dirname "$0")" && pwd)
 
 usage() { printf '%s\n' "$usage_text"; exit "${1:-0}"; }
 
-start=1 runopts= cmd= name=
+start=1 runopts= cmd= name= owner=${VM_OWNER:-} purpose=
 while [ $# -gt 0 ]; do
 	case $1 in
 		--no-start) start=0 ;;
+		--owner) [ $# -ge 2 ] || usage 1; owner=$2; shift ;;
+		--owner=*) owner=${1#--owner=} ;;
+		--purpose) [ $# -ge 2 ] || usage 1; purpose=$2; shift ;;
+		--purpose=*) purpose=${1#--purpose=} ;;
 		--variant) set_variant "$2"; shift ;;
 		--variant=*) set_variant "${1#--variant=}" ;;
 		-m | -c | -R | -A | -D) runopts="$runopts $1 $2"; shift ;;
@@ -38,6 +47,7 @@ while [ $# -gt 0 ]; do
 			if [ -z "$cmd" ]; then
 				case $1 in
 					start | stop | rm | list | ssh | screenshot) cmd=$1 ;;
+					idle) cmd=idle ;;
 					*) cmd=new name=$1 ;;
 				esac
 			elif [ -z "$name" ]; then
@@ -88,19 +98,23 @@ do_start() {
 case $cmd in
 	new)
 		need_name
+		check_new_name "$name"
+		check_owner "$owner"
+		check_purpose "$purpose"
 		[ ! -e "$dir/disk.qcow2" ] || die "$dir exists (vm-new.sh start $name)"
 		[ -e "$current" ] || die "no base: tools/vm-base.sh --variant $vm_variant create"
 		b=$(readlink -f "$current")
 		mkdir -p "$dir"
 		qemu-img create -q -f qcow2 -b "$b" -F qcow2 "$dir/disk.qcow2"
+		printf '%s\n' "$purpose" >"$dir/purpose"
 		mkdir -p "${ports_lock%/*}"
 		exec 8>"$ports_lock"
 		flock 8
-		BASE=$b CREATED= VARIANT=$vm_variant
+		BASE=$b CREATED= VARIANT=$vm_variant OWNER=$owner
 		pick_ports "$dir"
 		vm_env_write "$dir"
 		flock -u 8
-		echo "$name: overlay of $(basename "$b")"
+		echo "$name: overlay of $(basename "$b") (owner $owner: $purpose)"
 		[ $start = 0 ] || do_start
 		;;
 	start) need_name; do_start ;;
@@ -140,9 +154,13 @@ case $cmd in
 				;;
 		esac
 		;;
-	list)
-		printf '%-24s %-26s %6s  %-8s %s\n' NAME BASE SIZE STATE "PORTS (ssh web ws)"
-		for f in "$vm_root"/*/disk.qcow2; do
+	list | idle)
+		if [ "$cmd" = idle ]; then
+			name=${name:-12}
+			case $name in '' | *[!0-9]*) die "idle HOURS: a whole number of hours" ;; esac
+			limit=$(($(date +%s) - name * 3600))
+		fi
+		rows=$(for f in "$vm_root"/*/disk.qcow2; do
 			[ -f "$f" ] || continue
 			dir=$(dirname "$f")
 			[ -f "$dir/vm.env" ] || continue
@@ -150,8 +168,24 @@ case $cmd in
 			[ -n "$(variant_of_base "$BASE")" ] || continue
 			state=stopped
 			[ -z "$(vm_pid "$dir")" ] || state=running
-			printf '%-24s %-26s %6s  %-8s %s %s %s\n' "$(basename "$dir")" "$(basename "$BASE" .qcow2)" \
-				"$(alloc_of "$f")" "$state" "$SSH_PORT" "$WEB_PORT" "$WS_PORT"
-		done
+			act=$(activity_of "$dir")
+			if [ "$cmd" = idle ]; then
+				[ $state = running ] && [ "${act:-0}" -le "$limit" ] || continue
+			fi
+			p=$(purpose_of "$dir") || p=
+			# tab-separated: purposes have spaces
+			printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "$(basename "$dir")" "${OWNER:-?}" "${p:--}" "$state" \
+				"$(ago "$(created_of "$dir")")" "$(ago "$act")" "$SSH_PORT $WEB_PORT $WS_PORT"
+		done)
+		if [ "$cmd" = idle ] && [ -z "$rows" ]; then
+			echo "no running VM idle for ${name}h or longer" >&2
+			exit 0
+		fi
+		{
+			printf 'NAME\tOWNER\tPURPOSE\tSTATE\tCREATED\tLAST ACTIVITY\tPORTS (ssh web ws)\n'
+			[ -z "$rows" ] || printf '%s\n' "$rows"
+		} | awk -F '\t' '{ if (NR > 1 && length($3) > 40) $3 = substr($3, 1, 39) "~"
+			for (i = 1; i <= NF; i++) { c[NR, i] = $i; if (length($i) > w[i]) w[i] = length($i) } n = NF > n ? NF : n }
+			END { for (r = 1; r <= NR; r++) { line = ""; for (i = 1; i < n; i++) line = line sprintf("%-" w[i] "s  ", c[r, i]); print line c[r, n] } }'
 		;;
 esac

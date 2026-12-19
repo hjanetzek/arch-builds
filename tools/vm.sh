@@ -4,15 +4,23 @@ tools/vm-new.sh (both keep working). Variants: zynthian (default here: greetd + 
 Qt UI, webconf, and zynthian-ui'"'"'s test dependencies) and desktop (KDE Plasma).
 
 Usage: vm.sh base [--variant zynthian|desktop] create|refresh|gc|path|list
-       vm.sh new [--variant zynthian|desktop] NAME
+       vm.sh new [--variant zynthian|desktop] --owner WHO --purpose TEXT NAME
                                       an overlay of the current base version in $VM_ROOT/NAME (not
-                                      started); prints SSH_PORT= WEB_PORT= WS_PORT=, writes NAME/vm.env
+                                      started); prints SSH_PORT= WEB_PORT= WS_PORT=, writes
+                                      NAME/vm.env (OWNER=) and NAME/purpose
+                                      WHO: your session or agent name (default $VM_OWNER)
+                                      TEXT: one line, why the VM exists
+                                      NAME: 6-40 characters of a-z 0-9 -, at least one hyphen, says
+                                      what it is for (qt6-compare-tk; not ls, pc2, test)
        vm.sh start NAME [--headless|--gtk] [-m MEM] [-c CPUS] [-R WxH]
                                       start it (default headless, 4 vCPUs, 6G, 1280x800) and wait
                                       for SSH; prints the ports again
        vm.sh stop NAME                power it off (sudo poweroff; killed after 90 s)
        vm.sh rm NAME                  kill it and delete its directory
-       vm.sh list                     the overlays: base, size, state, ports
+       vm.sh list                     the overlays: name, owner, purpose, state, created, last
+                                      activity (serial console or disk written), ports
+       vm.sh idle [HOURS]             running VMs without activity for HOURS (default 12); stops
+                                      nothing
        vm.sh ssh NAME [CMD...]        a shell (or CMD) as "user" (key login, passwordless sudo)
        vm.sh port NAME ssh|web|ws     a host port: SSH (guest 22), webconf (guest 8080), the UI
                                       websocket (guest 8370)
@@ -66,11 +74,24 @@ case $cmd in
 		exec "$tools_dir/vm-base.sh" --variant "$variant" "$1"
 		;;
 	new)
-		take_variant "$@"
-		shift "$n"
-		[ $# -eq 1 ] || usage 1
-		"$tools_dir/vm-new.sh" --variant "$variant" --no-start "$1" >&2
-		need_vm "$1"
+		owner=${VM_OWNER:-} purpose='' vmname=''
+		while [ $# -gt 0 ]; do
+			case $1 in
+				--variant | --owner | --purpose)
+					[ $# -ge 2 ] || usage 1
+					case $1 in --variant) variant=$2 ;; --owner) owner=$2 ;; *) purpose=$2 ;; esac
+					shift ;;
+				--variant=*) variant=${1#--variant=} ;;
+				--owner=*) owner=${1#--owner=} ;;
+				--purpose=*) purpose=${1#--purpose=} ;;
+				-*) usage 1 ;;
+				*) [ -z "$vmname" ] || usage 1; vmname=$1 ;;
+			esac
+			shift
+		done
+		[ -n "$vmname" ] || die "vm.sh new: NAME missing, $new_vm_example"
+		"$tools_dir/vm-new.sh" --variant "$variant" --no-start --owner "$owner" --purpose "$purpose" "$vmname" >&2
+		need_vm "$vmname"
 		print_ports
 		;;
 	start)
@@ -96,7 +117,12 @@ case $cmd in
 		exec "$tools_dir/vm-new.sh" "$cmd" "$@" >&2
 		;;
 	list)
-		exec "$tools_dir/vm-new.sh" list "$@"
+		[ $# -eq 0 ] || usage 1
+		exec "$tools_dir/vm-new.sh" list
+		;;
+	idle)
+		[ $# -le 1 ] || usage 1
+		exec "$tools_dir/vm-new.sh" idle "$@"
 		;;
 	ssh)
 		need_vm "${1:-}"

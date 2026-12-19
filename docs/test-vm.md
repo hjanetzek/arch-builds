@@ -100,21 +100,39 @@ first boot.
 
 ```
 tools/vm.sh base [--variant zynthian|desktop] create|refresh|gc|path|list
-tools/vm.sh new [--variant zynthian|desktop] NAME     # overlay of the current base; not started
+tools/vm.sh new [--variant zynthian|desktop] --owner WHO --purpose TEXT NAME
+                                                      # overlay of the current base; not started
 tools/vm.sh start NAME [--headless|--gtk] [-m MEM] [-c CPUS] [-R WxH]
 tools/vm.sh stop NAME
 tools/vm.sh rm NAME
 tools/vm.sh list
+tools/vm.sh idle [HOURS]                              # running, no activity for HOURS (default 12)
 tools/vm.sh ssh NAME [CMD...]
 tools/vm.sh port NAME ssh|web|ws
 tools/vm.sh setup-deps NAME                           # zynthian variant, running
 tools/vm.sh screenshot NAME FILE.png
 ```
 
+- Names, owner and purpose (the user, 2026-12-19: several sessions share the VM root, and each VM
+  must say who runs it and why). `new` requires:
+  - `--owner WHO`: the session or agent that runs it (e.g. `qt6-port`, `device-testing`; default
+    `$VM_OWNER`), A-Z a-z 0-9 `.` `_` `-`, at most 40 characters; stored as `OWNER=` in vm.env.
+  - `--purpose TEXT`: one line, at most 200 characters; stored in `NAME/purpose`, which is only read
+    (`head -n 1`), never sourced, so any text is safe.
+  - a descriptive NAME: 6-40 characters of `a-z`, `0-9` and `-`, with at least one hyphen (not first
+    or last), e.g. `qt6-compare-tk`, `kiosk-boot-test`; `ls`, `pc2`, `test` are refused.
+
+  Existing VMs keep working: `start`, `stop`, `ssh`, `rm`, `port`, `screenshot` don't check the
+  name, and VMs without an owner show `?` in `list`. `start` keeps `OWNER=` when it rewrites
+  vm.env. vm-base.sh's work VM has owner `vm-base`.
+- `list`: NAME, OWNER, PURPOSE (cut at 40 characters), STATE (running/stopped), CREATED (vm.env's
+  `CREATED=`), LAST ACTIVITY (the newer mtime of `serial.log` and `disk.qcow2`), PORTS; plain text,
+  aligned. `idle [HOURS]`: the same columns for running VMs without activity for HOURS (default
+  12); it stops nothing (ask the owner, or stop your own).
 - Output: `new` and `start` print only `SSH_PORT=`, `WEB_PORT=`, `WS_PORT=` on stdout (one each,
   eval-able); every human message (progress, "running", errors; also `stop`, `rm`) goes to
   stderr only. `list`, `port`, `ssh`, `base path`/`list` print their result on stdout. `new` writes `$VM_ROOT/NAME/vm.env` (`BASE=`, `SSH_PORT=`, `WEB_PORT=`,
-  `WS_PORT=`, `CREATED=`, `VARIANT=`). An overlay keeps its base version: a later `base refresh`
+  `WS_PORT=`, `CREATED=`, `VARIANT=`, `OWNER=`) and `NAME/purpose`. An overlay keeps its base version: a later `base refresh`
   doesn't change it.
 - `start`: headless by default (virgl through `egl-headless` on the host's render node), `--gtk` a
   window (`gtk,gl=on`, needs a desktop session); 4 vCPUs, 6G, 1280x800 by default; waits for SSH.
@@ -191,14 +209,14 @@ same (`journalctl -t zynthian-kiosk`). Configuration and snapshots stay across t
 ## A test run, for example
 
 ```sh
-eval "$(tools/vm.sh new mytest)"           # SSH_PORT= WEB_PORT= WS_PORT=
-tools/vm.sh start mytest >/dev/null        # about 20 s to SSH; zynthian up about 10 s later
-tools/vm.sh ssh mytest '. /etc/profile.d/zyntest.sh; . /opt/jack/env.sh;
+eval "$(tools/vm.sh new --owner qt6-port --purpose "pytest suite on the Qt UI" qt6-pytest-run)"
+tools/vm.sh start qt6-pytest-run >/dev/null   # about 20 s to SSH; zynthian up about 10 s later
+tools/vm.sh ssh qt6-pytest-run '. /etc/profile.d/zyntest.sh; . /opt/jack/env.sh;
     cd ~/zynthian-ui-test/TREE && xvfb-run -a python3 -m pytest -q'
 curl -s http://127.0.0.1:$WEB_PORT/login >/dev/null && echo webconf OK   # login: user / raspberry
-tools/vm.sh ssh mytest python3 - 120 < ~/bastel/github/zynthian-ui/tools/restart_ui.py
-tools/vm.sh screenshot mytest /tmp/mytest.png
-tools/vm.sh stop mytest && tools/vm.sh rm mytest
+tools/vm.sh ssh qt6-pytest-run python3 - 120 < ~/bastel/github/zynthian-ui/tools/restart_ui.py
+tools/vm.sh screenshot qt6-pytest-run /tmp/qt6-pytest-run.png
+tools/vm.sh stop qt6-pytest-run && tools/vm.sh rm qt6-pytest-run
 ```
 
 ## Measured

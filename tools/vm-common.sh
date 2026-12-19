@@ -8,7 +8,11 @@
 #   $vm_root/arch-base/.lock.ports              ours (port allocation, all variants)
 #   $vm_root/NAME/disk.qcow2                    an overlay of a concrete base version
 #   $vm_root/NAME/vm.env                        BASE=, SSH_PORT=, WEB_PORT=, WS_PORT= (qt6-port's
-#                                               format), VARIANT=
+#                                               format), VARIANT=, CREATED=, OWNER=
+#   $vm_root/NAME/purpose                       one line: why it exists (read, never sourced)
+#
+# New VMs (vm-new.sh / vm.sh new) need an owner (who runs it: a session or agent name), a purpose
+# and a descriptive name (check_new_name); existing VMs keep working without them.
 #
 # Variants (ARCH_BUILDS_VM_VARIANT or --variant; PREFIX): desktop (arch-base: KDE Plasma,
 # tools/vm-desktop-setup.sh; the default of vm-base.sh / vm-new.sh) and zynthian (arch-zynthian:
@@ -107,15 +111,69 @@ SSH_PORT=$SSH_PORT
 WEB_PORT=$WEB_PORT
 WS_PORT=$WS_PORT
 CREATED=${CREATED:-$(date -Iseconds)}
+OWNER=${OWNER:-}
 EOF
 	mv "$1/vm.env.tmp" "$1/vm.env"
 }
 
 load_env() {
-	BASE= SSH_PORT= WEB_PORT= WS_PORT= CREATED= VARIANT=
+	BASE= SSH_PORT= WEB_PORT= WS_PORT= CREATED= VARIANT= OWNER=
 	# shellcheck disable=SC1091
 	. "$1/vm.env"
 	[ -n "$VARIANT" ] || VARIANT=$(variant_of_base "$BASE")
+}
+
+# Names of new VMs: descriptive, so everybody can tell them apart (user, 2026-12-19)
+check_new_name() {
+	case $1 in
+		*[!a-z0-9-]* | -* | *-) ok=0 ;;
+		*-*) ok=1 ;;
+		*) ok=0 ;;
+	esac
+	[ "${#1}" -ge 6 ] && [ "${#1}" -le 40 ] || ok=0
+	[ "$ok" = 1 ] || die "'$1': not a name for a new VM. Names are 6-40 characters of a-z, 0-9 and '-',
+with at least one '-' (not first or last), and say what the VM is for: e.g. qt6-compare-tk or
+kiosk-boot-test, not ls, pc2 or test."
+}
+
+new_vm_example='e.g. tools/vm.sh new --owner qt6-port --purpose "Qt vs Tk UI comparison" qt6-compare-tk'
+
+# OWNER: who runs the VM (a session or agent name); in vm.env, so only safe characters
+check_owner() {
+	[ -n "$1" ] || die "--owner NAME is required (who runs this VM: your session or agent name; or
+set VM_OWNER), $new_vm_example"
+	case $1 in
+		*[!A-Za-z0-9._-]*) die "--owner '$1': only A-Z a-z 0-9 . _ - (a session or agent name)" ;;
+	esac
+	[ "${#1}" -le 40 ] || die "--owner '$1': at most 40 characters"
+}
+
+# PURPOSE: one line, why the VM exists; in DIR/purpose (read with purpose_of, never sourced)
+check_purpose() {
+	[ -n "$(printf '%s' "$1" | tr -d '[:space:]')" ] ||
+		die "--purpose TEXT is required (one line: why this VM exists), $new_vm_example"
+	[ "$(printf '%s' "$1" | wc -l)" -eq 0 ] || die "--purpose: one line only"
+	[ "${#1}" -le 200 ] || die "--purpose: at most 200 characters"
+}
+
+purpose_of() { [ -f "$1/purpose" ] && head -n 1 "$1/purpose" | tr -d '[:cntrl:]'; }
+
+# activity_of DIR: when the VM last did something, its serial console or its disk written
+# (epoch seconds of the newer mtime)
+activity_of() { stat -c %Y "$1/serial.log" "$1/disk.qcow2" 2>/dev/null | sort -n | tail -n 1; }
+
+# created_of DIR (after load_env): epoch seconds of CREATED=, else the directory's mtime
+created_of() { date -d "$CREATED" +%s 2>/dev/null || stat -c %Y "$1"; }
+
+# ago EPOCH: "35s ago", "12m ago", "3h ago", "4d ago"
+ago() {
+	[ -n "$1" ] || { echo '?'; return 0; }
+	d=$(($(date +%s) - $1))
+	[ "$d" -ge 0 ] || d=0
+	if [ "$d" -lt 60 ]; then echo "${d}s ago"
+	elif [ "$d" -lt 3600 ]; then echo "$((d / 60))m ago"
+	elif [ "$d" -lt 172800 ]; then echo "$((d / 3600))h ago"
+	else echo "$((d / 86400))d ago"; fi
 }
 
 # start_vm DIR [vm-run.sh options...]: in the background (run.log in DIR), wait for sshd

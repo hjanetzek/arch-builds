@@ -133,7 +133,8 @@ EOF
 # The work VM: boot, setup, metadata, poweroff
 prepare() {
 	pick_ports "$work"
-	BASE=$(backing_of "$work/disk.qcow2") CREATED=
+	BASE=$(backing_of "$work/disk.qcow2") CREATED= OWNER=vm-base
+	echo "the $vm_variant base's work VM (tools/vm-base.sh create/refresh)" >"$work/purpose"
 	vm_env_write "$work"
 	step "booting (SSH $SSH_PORT)"
 	start_vm "$work" -c 4 "$@"
