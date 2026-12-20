@@ -35,8 +35,9 @@ cd "$ROOT"
 # (zynthian-ui main, zyncoder/zynthian-packages/zynthian-webconf ease), zynthian-ui's testing
 # branch (zynthian-ui-testing, nura-builds' targets/zynthian-testing.sh), zynthian's jalv fork
 # (ease: zynthian's asyncli plus the topic branches), DrivenByMoss' Rust port (main; normally
-# moved by drivenbymoss-rust's CI: drivenbymoss-release.yml) and uniwidgets (master, as nura-builds'
-# zynthian targets; also moved with every zynthian-ui release and testing build). zynthian-data and zynthian-sys-config follow upstream zynthian's
+# moved by drivenbymoss-rust's CI: drivenbymoss-release.yml), uniwidgets (master, as nura-builds'
+# zynthian targets; also moved with every zynthian-ui release and testing build) and ease-mpe (main,
+# as nura-builds' zynthian targets). zynthian-data and zynthian-sys-config follow upstream zynthian's
 # repositories (fixed commits): not here.
 # The fourth column: flags (time: pkgver with the commit's time; dispatch: normally moved by the
 # repository's CI (repository_dispatch), a tip younger than three hours is left to it; forced: a
@@ -50,6 +51,7 @@ pkgs/zynthian/zynthian-packages    hjanetzek/zynthian-packages  ease     -
 pkgs/zynthian/zynthian-jalv        hjanetzek/jalv               ease     -
 pkgs/zynthian/drivenbymoss         hjanetzek/drivenbymoss-rust  main     dispatch
 pkgs/zynthian/uniwidgets           hjanetzek/uniwidgets         master   time
+pkgs/zynthian/ease-mpe             hjanetzek/ease-mpe           main     time
 pkgs/zynthian/zynthian-ui-tomita   hjanetzek/zynthian-ui        strand/port time,forced
 "
 

@@ -133,6 +133,16 @@ uniwidgets` before the build, built with zynthian-ui(-testing) when its recipe's
 published), and by `track.yml` within three hours of a push. uniwidgets' own CI dispatches
 nothing (yet). The base `0.2.1` stays until raised by hand with uniwidgets' version.
 
+### ease-mpe: main's head, no tags
+
+ease-mpe (the touchscreen MPE instrument and its QML module; zynthian-ui's Qt6 port is to depend
+on it) is a tracked recipe since 2026-12-20 like uniwidgets (`tools/track-branches.sh`, branch
+`main`, flag `time`: `pkgver` `0.2.0_git<commit time>`), as nura-builds builds it from a checkout
+of main with every zynthian build. Only track.yml moves it (no dispatch, not moved with
+zynthian-ui releases yet), within three hours of a push. The base `0.2.0` (`ease_mpe.__version__`)
+stays until raised by hand. `arch=any` for now: when the native library (libeasempe) arrives,
+the recipe becomes arch-specific and gains jack.
+
 ### zynthian-ui-tomita: strand/port, force-pushed
 
 zynthian-ui-tomita (the Tk UI) is built from hjanetzek/zynthian-ui's branch `strand/port` (upstream
@@ -159,7 +169,8 @@ change that isn't documentation (the version then follows that commit's time). O
 heads (track.yml, the receivers' uniwidgets move): a commit asked for with `--ref` (dispatches,
 ease-release) is always moved to. Configured, because their packages neither install nor build
 from those files: uniwidgets (`README*.md` anywhere, `docs/**`, `.claude/**`, top-level `*.md`;
-not `LICENSE`: installed), zynthian-ui, zynthian-ui-testing and zynthian-ui-tomita (top-level `*.md`, `docs/**`,
+not `LICENSE`: installed), ease-mpe (`README*.md`, `doc/**`, `.claude/**`, top-level `*.md`),
+zynthian-ui, zynthian-ui-testing and zynthian-ui-tomita (top-level `*.md`, `docs/**`,
 `.claude/**`: READMEs below the top level can be installed), zyncoder and jalv (the default list,
 `LICENSE` included: they install neither). Not zynthian-webconf and zynthian-packages (they install
 their whole tree, README and docs included) nor drivenbymoss (moved by its dispatch; its tree

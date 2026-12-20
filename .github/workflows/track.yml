@@ -1,9 +1,9 @@
 # Follow the branches of hjanetzek's forks that zynthian's packages are built from (zynthian-ui
 # main and testing, zyncoder, zynthian-webconf, zynthian-packages ease, jalv ease, drivenbymoss-rust
-# main, uniwidgets master, zynthian-ui strand/port: zynthian-ui-tomita): tools/track-branches.sh compares each branch's tip (git ls-remote) with the recipe's
+# main, uniwidgets master, ease-mpe main, zynthian-ui strand/port: zynthian-ui-tomita): tools/track-branches.sh compares each branch's tip (git ls-remote) with the recipe's
 # _commit and, where it moved, updates _commit, pkgver (the commit's date) and the checksum, one
 # commit per recipe. A tip whose commits since the recipe's change only documentation isn't moved
-# to (the repositories and files in tools/docs-only.conf: uniwidgets, zynthian-ui, zyncoder, jalv;
+# to (the repositories and files in tools/docs-only.conf: uniwidgets, ease-mpe, zynthian-ui, zyncoder, jalv;
 # the log says "changes only documentation ...: skipped"). The commits are pushed to main with
 # the GITHUB_TOKEN, which starts no workflow: the build (plan, publish, then the snapshot test) is
 # started here.
