@@ -1,0 +1,39 @@
+--- a/VASTvaporizer/Source/Plugin/VASTPreset/VASTPresetData.cpp
++++ b/VASTvaporizer/Source/Plugin/VASTPreset/VASTPresetData.cpp
+@@ -214,10 +214,33 @@
+ 	}
+ 	int l_numUserPresets = 0; //factory is 1
+ 	
++	// The program numbers (host program changes, LV2 presets) are indices into this list, so its
++	// order must not depend on the file system's directory order: the factory presets first (their
++	// numbers don't change with the user's presets), then the user folder's; in each folder the
++	// presets directly in it first, then those in its subfolders, each sorted by path.
+ 	Array<File> l_presetFiles;
+-	FileSearchPath sPath = FileSearchPath(myProcessor->m_UserPresetRootFolder);
+-	sPath.addIfNotAlreadyThere(File(myProcessor->getVSTPath()).getChildFile("Presets").getFullPathName()); //add search path for factory presets in app folder (not configurable) //not needed with symlink solution	
+-	sPath.findChildFiles(l_presetFiles, File::findFiles, true, "*.vvp");
++	struct PresetFileOrder {
++		File root;
++		int compareElements(const File& a, const File& b) const {
++			const bool atop = a.getParentDirectory() == root, btop = b.getParentDirectory() == root;
++			if (atop != btop)
++				return atop ? -1 : 1;
++			return a.getFullPathName().compare(b.getFullPathName());
++		}
++	};
++	auto addPresetFiles = [&l_presetFiles](const File& folder, const File& skip) {
++		Array<File> l_found = folder.findChildFiles(File::findFiles, true, "*.vvp");
++		if (skip != File())
++			l_found.removeIf([&skip](const File& f) { return f.isAChildOf(skip); });
++		PresetFileOrder l_order{ folder };
++		l_found.sort(l_order, true);
++		l_presetFiles.addArray(l_found);
++	};
++	const File l_factoryFolder = File(myProcessor->getVSTPath()).getChildFile("Presets");
++	const File l_userFolder = File(myProcessor->m_UserPresetRootFolder);
++	addPresetFiles(l_factoryFolder, File());
++	if (l_userFolder != l_factoryFolder && !l_userFolder.isAChildOf(l_factoryFolder))
++		addPresetFiles(l_userFolder, l_factoryFolder); // (a user folder around the factory folder)
+ 	
+ 	for (int i = 0; i < l_presetFiles.size(); i++) {
+ 		VASTPresetElement* l_PresetArray = new VASTPresetElement(); //new OK because of owned Array
