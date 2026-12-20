@@ -28,8 +28,8 @@
 # New versions: the `nura` commit in _commit (no patch files here).
 pkgbase=zynthian-jalv
 pkgname=('zynthian-jalv' 'zynthian-jalv-gtk')
-_commit=b8992773a258f38465b42ade63ad0e60f65fd8e6
-pkgver=1.12.1_git20261219
+_commit=56314c71df5cd2e9b4fa3ff9468ccec2b160916d
+pkgver=1.12.2_git20261220
 pkgrel=1
 pkgdesc="zynthian's jalv: LV2 host with the asynchronous command line zynthian uses"
 arch=('x86_64' 'aarch64' 'armv7h')
@@ -37,7 +37,7 @@ url="https://github.com/hjanetzek/jalv"
 license=('ISC')
 makedepends=('gtk3' 'jack' 'lilv' 'lv2' 'meson' 'serd' 'sord' 'sratom' 'suil' 'zix')
 source=("$pkgbase-$_commit.tar.gz::https://github.com/hjanetzek/jalv/archive/$_commit.tar.gz")
-sha512sums=('51eaf65f4762e4e228918f28e10d521f6b932fd4a43e852206affc921e32f2215b6ce588c0340eecc901c0203439efd6ca80344de8bbbef1f0f6927ef212eac6')
+sha512sums=('cd5df082180eda28e06e244724420a818f1e9531b92244da4540fbbbfb36bbca558f555ea866dd062494551f41bea57b8900b5b4d4fc057f9b5d6b496c06994e')
 
 build() {
 	cd "$srcdir/jalv-$_commit"
@@ -46,6 +46,9 @@ build() {
 		-Djack=enabled \
 		-Dgtk3=enabled \
 		-Dqt5=disabled \
+		-Dqt6=disabled \
+		-Dman=disabled \
+		-Dman_html=disabled \
 		-Dportaudio=disabled \
 		-Dsuil=enabled \
 		-Dtests=disabled \
