@@ -27,9 +27,12 @@ pkgname=zynthian-ui-testing
 _commit=d58711dfde4b0a0e1e63199b55be4ef3d92bba23
 _pyliblo3_commit=029b83a03b4f24d905f818591903411753901273
 pkgver=2610_git20261219233919
-pkgrel=1
+pkgrel=2
 provides=("zynthian-ui=$pkgver")
 conflicts=("zynthian-ui")
+# pacman group zynthian-testing: all testing packages (pacman -S zynthian-testing; zynthian-ui's
+# vm_new.sh --testing). A new *-testing package joins it with provides/conflicts of its release package.
+groups=('zynthian-testing')
 pkgdesc="zynthian synthesizer platform: user interface and engine manager (testing branch)"
 arch=('x86_64' 'aarch64' 'armv7h')
 url="https://github.com/hjanetzek/zynthian-ui"
