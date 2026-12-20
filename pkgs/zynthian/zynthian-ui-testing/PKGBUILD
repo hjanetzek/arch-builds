@@ -31,7 +31,7 @@ pkgrel=2
 provides=("zynthian-ui=$pkgver")
 conflicts=("zynthian-ui")
 # pacman group zynthian-testing: all testing packages (pacman -S zynthian-testing; zynthian-ui's
-# vm_new.sh --testing). A new *-testing package joins it with provides/conflicts of its release package.
+# vm_new.sh --testing); a new *-testing package joins it, with provides/conflicts of its release one
 groups=('zynthian-testing')
 pkgdesc="zynthian synthesizer platform: user interface and engine manager (testing branch)"
 arch=('x86_64' 'aarch64' 'armv7h')

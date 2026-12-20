@@ -3,7 +3,7 @@
 # branch testing of hjanetzek/zynthian-ui (work in progress) instead of main, as its own package
 # (nura-builds' scripts/zynthian-ui-testing.sh, which generates its recipe at build time). The same
 # build and paths; provides zynthian-ui and conflicts with it, so a desktop has one of them
-# (pacman -S zynthian-ui-testing / pacman -S zynthian-ui switches).
+# (pacman -S zynthian-ui-testing / pacman -S zynthian-ui switches); in the pacman group zynthian-testing.
 #
 #   tools/zynthian-ui-testing.sh           regenerate (after a change of zynthian-ui's PKGBUILD)
 #   tools/zynthian-ui-testing.sh --check   exit 1 if the file isn't what this would write (CI)
@@ -50,7 +50,11 @@ generate() { # PKGREL
 		-e "s/^sha512sums=('[0-9a-f]*'$/sha512sums=('$sum'/" \
 		-e 's|hjanetzek/zynthian-ui (branch main,|hjanetzek/zynthian-ui (here: branch testing,|' \
 		"$src" |
-		awk '{ print } /^pkgrel=/ { print "provides=(\"zynthian-ui=$pkgver\")"; print "conflicts=(\"zynthian-ui\")" }'
+		awk '{ print } /^pkgrel=/ {
+			print "provides=(\"zynthian-ui=$pkgver\")"; print "conflicts=(\"zynthian-ui\")"
+			print "# pacman group zynthian-testing: all testing packages (pacman -S zynthian-testing; zynthian-ui'"'"'s"
+			print "# vm_new.sh --testing); a new *-testing package joins it, with provides/conflicts of its release one"
+			print "groups=('"'"'zynthian-testing'"'"')" }'
 }
 
 new=$(generate "$pkgrel")
