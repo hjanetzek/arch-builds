@@ -93,7 +93,7 @@ What our packages get in practice (grep of `pkgs/*/PKGBUILD`): the build system 
   mdt-va, amyx-bazzline, the mod-* Makefiles with NOOPT, ...): **-O2**, the distribution's.
 - Own fast-math: avldrums (`-ffast-math -fno-finite-math-only -O3`), foo-yc20 (`-ffast-math`),
   fluidplug (removed together with the x86 flags), DPF (above). amyx' DSP code
-  (amyboard-usbif's dsp-host) forces strict FP (`-fno-fast-math ...` after `$CFLAGS`) on
+  (amyx-usbif's dsp-host) forces strict FP (`-fno-fast-math ...` after `$CFLAGS`) on
   purpose, so a set-wide math flag reaches only libamyx and the tools there.
 
 ## Measurements

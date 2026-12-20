@@ -9,7 +9,12 @@
       The extra compiler flags of the recipe's set on ARCH (sets/*.sh CFLAGS_<arch>).
   tools/ci-plan.py --update-manifest OUT --arch ARCH [--db FILE] [--manifest FILE] PKGBASE...
       The manifest after publishing: entries for the given (just built) pkgbases, adopted entries for
-      recipes published at their version without one, the others kept.
+      recipes published at their version without one, the others kept (but those of pkgbases with
+      neither a recipe nor a package in the database: renamed or removed recipes).
+  tools/ci-plan.py --unbuilt NAME...
+      The given package names that no recipe builds (pkgname): tools/ci-publish.sh drops what a new
+      package replaces= from the repository only then (a renamed recipe's old name, not a package
+      that a -testing variant replaces).
 
 A WORD is a package directory (pkgs/lv2/foo-lv2), a package name (foo-lv2: found under pkgs/*/),
 "all" (every recipe in a set) or "default" (iteration 2's five, the smoke test). The order follows
@@ -46,7 +51,7 @@ DEFAULT = [
     "pkgs/lv2/string-machine-lv2",
     "pkgs/lv2/mdt-va-lv2",
     "pkgs/zynthian/zynthian-sys-config",
-    "pkgs/lv2/amyboard-usbif",
+    "pkgs/lv2/amyx-usbif",
 ]
 FIELDS = ["pkgbase", "pkgname", "epoch", "pkgver", "pkgrel", "provides", "depends", "makedepends",
           "checkdepends", "arch"]
@@ -292,6 +297,10 @@ def update_manifest(args):
         manifest[i["base"]] = {"version": i["version"], "hash": recipe_hash(d, cflags), "set": s}
         if i["base"] not in built:
             note(f"{args.arch}: adopted {i['base']} {i['version']}")
+    bases = {read(d)["base"] for d in recipes()}
+    for base in [b for b in manifest if b not in bases and b not in published]:
+        note(f"{args.arch}: {base} has no recipe and isn't published: out of the manifest")
+        del manifest[base]
     with open(args.update_manifest, "w") as f:
         json.dump({"arch": args.arch, "packages": dict(sorted(manifest.items()))}, f, indent=1)
         f.write("\n")
@@ -303,6 +312,7 @@ def main():
     ap.add_argument("--plan", action="store_true")
     ap.add_argument("--cflags", action="store_true")
     ap.add_argument("--update-manifest", metavar="OUT")
+    ap.add_argument("--unbuilt", action="store_true")
     ap.add_argument("--db")
     ap.add_argument("--manifest")
     ap.add_argument("--sets")
@@ -318,6 +328,10 @@ def main():
         (d,) = [resolve(w)[0] for w in args.words]
         s = set_members().get(d)
         print(set_vars(s, args.arch)[f"CFLAGS_{args.arch}"] if s else "")
+        return
+    if args.unbuilt:
+        names = {n for d in recipes() for n in read(d)["pkgname"]}
+        print("\n".join(w for w in args.words if w not in names))
         return
     if args.update_manifest:
         if not args.arch:

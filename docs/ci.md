@@ -166,6 +166,21 @@ their whole tree, README and docs included) nor drivenbymoss (moved by its dispa
 vendors libraries with their READMEs, not checked file by file). nura-builds has the same script
 (`scripts/docs-only.sh`) with its own configuration for its `--src` checkouts.
 
+## Renamed packages
+
+A recipe that renames its packages (`git mv` of the directory, new `pkgbase`/`pkgname`) gives
+each new package `replaces=`, `conflicts=` and `provides=` its old name (`provides` with the
+version, `old=$pkgver-$pkgrel`), and continues the old `pkgrel` (the version doesn't go down).
+`pacman -Syu` then offers the new package on installed systems ("Replace old with new?"), and
+dependencies on the old name stay satisfied. When the new packages are published,
+`tools/ci-publish.sh` removes the old names from the database (`repo-remove`) and their files from
+the release: the names a new package `replaces=` that no recipe builds any more
+(`tools/ci-plan.py --unbuilt`). A name that a recipe still builds stays (a `-testing` package
+that replaces the release's). `ci-plan.py --update-manifest` drops manifest entries whose
+pkgbase has neither a recipe nor a package in the database. Example: `amyboard-usbif` ->
+`amyx-usbif` (with `amyboard-dsp-lv2` -> `amyx-dsp-lv2`), 2026-12-20; nura-builds does the
+same with Alpine's `provides`/`replaces` and its `sets/dropped.sh`.
+
 ## zynthian-ease releases (ease-release.yml)
 
 Releases are cut in hjanetzek/zynthian-ease (`releases/release.yml`; how, the secrets, the merged

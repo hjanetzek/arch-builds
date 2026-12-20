@@ -75,7 +75,7 @@ current). nura-builds' own fixes (performance, zynthian) → keep.
 
 - Alpine `-dev`, `-doc`, `-dbg`, `-openrc`, `-lang` subpackages: usually drop the split (Arch keeps
   headers and docs in the main package); OpenRC scripts: drop.
-- Real splits (e.g. `amyboard-usbif` → `amyboard-dsp-lv2`): `pkgname=(main other)`, one
+- Real splits (e.g. `amyx-usbif` → `amyx-dsp-lv2`): `pkgname=(main other)`, one
   `package_main()` / `package_other()` each; install into the build dir once (`DESTDIR="$srcdir/staging"`
   in build() or the first package function) and move the parts. `amove usr/lib/lv2` → `mkdir -p
   "$pkgdir"/usr/lib; mv "$srcdir"/staging/usr/lib/lv2 "$pkgdir"/usr/lib/`.

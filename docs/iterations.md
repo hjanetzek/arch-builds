@@ -45,7 +45,7 @@ iteration 1's tool:
 2. `lv2/string-machine-lv2` (a patch: default_prepare)
 3. `lv2/mdt-va-lv2`
 4. `zynthian/zynthian-sys-config` (two sources plus a Python merge step in package())
-5. `lv2/amyboard-usbif` (three packages: the main one, `-dev`, `amyboard-dsp-lv2`; install
+5. `lv2/amyboard-usbif` (now `lv2/amyx-usbif`; three packages: the main one, `-dev`, `amyboard-dsp-lv2`; install
    scripts; MI sources as extra tarballs; udev rule)
 
 Record per recipe what the converter got wrong and what you fixed by hand (in the commit message

@@ -208,7 +208,7 @@ Alpine-only identifiers were left from the conversion (all SPDX). Fixed besides 
   README (its attribution clause asks to keep it).
 
 Already fine: the CHOW plugins, Monique, amyx-bazzline-lv2 (fixed in ce397b6), aether-lv2,
-amyboard-usbif, ratatouille-lv2, pd-clocker, pd-ggee, pd-osc, linuxsampler, armadillo,
+amyboard-usbif (now amyx-usbif), ratatouille-lv2, pd-clocker, pd-ggee, pd-osc, linuxsampler, armadillo,
 python-pyalsaaudio, zynthian-jalv (files installed); everything under the GPL/LGPL/BSL-1.0 (common
 licences). Not changed: hello-arch-builds and hello-arch-builds-dep (0BSD without a file: test
 packages, in no set and not published).

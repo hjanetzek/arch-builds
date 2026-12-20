@@ -1,4 +1,4 @@
-# from nura-builds aports/lv2/amyboard-usbif: amyboard-usbif.post-install amyboard-usbif.post-upgrade
+# from nura-builds aports/lv2/amyx-usbif: amyx-usbif.post-install amyx-usbif.post-upgrade
 
 post_install() {
 	# Load the AMYboard's udev rule (/usr/lib/udev/rules.d/70-amyboard.rules). Only a reload: a trigger

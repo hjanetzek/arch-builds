@@ -158,8 +158,8 @@ Things to know when using Arch's packages:
 
 | Recipe | Group | nura-builds | Arch / AUR | Notes |
 |---|---|---|---|---|
-| `amyboard-usbif` | lv2 | 0.5.0_git20261203-r1 |  | converted in iteration 2 |
 | `amyx-bazzline-lv2` | lv2 | 0.3_git20261203-r0 |  | licence LXR02 Open-Source (non-commercial): LicenseRef + licence file |
+| `amyx-usbif` | lv2 | 0.5.0_git20261203-r3 |  | converted in iteration 2 (as `amyboard-usbif`; renamed 2026-12-20, `amyboard-dsp-lv2` → `amyx-dsp-lv2`) |
 | `edrumsynth-lv2` | lv2 | 0.3.2-r0 |  | converted in iterations 1-2 |
 | `mdt-va-lv2` | lv2 | 0.0.1_git20261123-r0 |  | converted in iteration 2 |
 | `mimid-lv2` | lv2 | 0_git20260918-r2 |  |  |

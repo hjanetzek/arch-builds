@@ -1,5 +1,6 @@
 # Maintainer: arch-builds <https://github.com/hjanetzek/arch-builds>
-# Converted from nura-builds aports/lv2/amyboard-usbif (0.5.0_git20261203-r1) by tools/apk2pkg.py.
+# Converted from nura-builds aports/lv2/amyboard-usbif (0.5.0_git20261203-r1) by tools/apk2pkg.py
+# (aports/lv2/amyx-usbif since 2026-12-20).
 # AMYboard USB expander (shorepine's ESP32-S3 Eurorack module as a class-compliant UAC2 + USB-MIDI
 # + CDC-ACM device): libamyx (the host side: card, MIDI, RtAudio/RtMidi), amyx-test, amyx-dsp (the
 # DSP slot harness), the udev rule (group audio, uaccess, no ModemManager, no sound server on its
@@ -12,15 +13,20 @@
 # source= tarballs, passed as AMYX_DSP_MI_SRC (configure fails without them). The DSP code is built
 # with strict FP whatever CFLAGS say (dsp-host: -fno-fast-math ... after them), so the plugins
 # set's armv7 -O3 -funsafe-math-optimizations reach only libamyx and the tools.
+# Until 2026-12-20 amyboard-usbif and amyboard-dsp-lv2 (up to 0.5.0_git20261203-2): each package
+# replaces, conflicts with and provides its old name, so pacman -Syu offers the switch on installed
+# systems; the old packages leave the repository when this one is published (tools/ci-publish.sh
+# removes what a new package's replaces= names). The installed files keep the hardware's names
+# (70-amyboard.rules, /dev/amyboard-repl, 60-amyboard-no-pipewire.conf, amyboard-bringup-check).
 # split package: the main package goes last, after the others have moved their files out of the staging directory
-pkgbase=amyboard-usbif
-pkgname=('amyboard-dsp-lv2' 'amyboard-usbif')
+pkgbase=amyx-usbif
+pkgname=('amyx-dsp-lv2' 'amyx-usbif')
 _commit=a5e4b4a43639d104885ff7a9be25caf283c981bd
 # the commits dsp/mi/fetch.sh pins
 _eurorack=f4cfa7697095a28d292bff758beb51deb49b5a86
 _stmlib=e3bd7c9cc00e4364166f9905c0509b6ffd0535ec
 pkgver=0.5.0_git20261203
-pkgrel=2
+pkgrel=3
 pkgdesc="AMYboard USB expander: libamyx, amyx-test, amyx-dsp, a bring-up check, udev and WirePlumber rules"
 arch=('x86_64' 'aarch64' 'armv7h')
 url="https://github.com/hjanetzek/amyx"
@@ -98,14 +104,17 @@ _stage() {
 	# holding the card); POSIX sh with busybox tools, aplay/lsusb used when there
 	install -Dm755 phone/bringup-check.sh "$srcdir/staging"/usr/bin/amyboard-bringup-check
 	# Arch: MIT needs its licence file in each package
-	install -Dm644 ../LICENSE "$srcdir/staging"/usr/share/licenses/amyboard-usbif/LICENSE
+	install -Dm644 ../LICENSE "$srcdir/staging"/usr/share/licenses/amyx-usbif/LICENSE
 	)
 }
 
-package_amyboard-dsp-lv2() {
+package_amyx-dsp-lv2() {
 	_stage
 	pkgdesc="AMYboard DSP plugins as LV2 (biquad_eq, am_reverb, macro_osc, modal_res)"
 	depends=('glibc')
+	provides=("amyboard-dsp-lv2=$pkgver-$pkgrel")
+	conflicts=('amyboard-dsp-lv2')
+	replaces=('amyboard-dsp-lv2')
 	_amove usr/lib/lv2
 	# amyx's licence, and stmlib's for the Mutable Instruments code in macro_osc/modal_res
 	# (eurorack's README: MIT for the STM32F projects, plaits and rings among them)
@@ -114,8 +123,11 @@ package_amyboard-dsp-lv2() {
 		"$pkgdir"/usr/share/licenses/$pkgname/LICENSE.stmlib
 }
 
-package_amyboard-usbif() {
-	install=amyboard-usbif.install
+package_amyx-usbif() {
+	install=amyx-usbif.install
+	provides=("amyboard-usbif=$pkgver-$pkgrel")
+	conflicts=('amyboard-usbif')
+	replaces=('amyboard-usbif')
 	_stage
 	cp -a "$srcdir/staging"/. "$pkgdir"/
 }

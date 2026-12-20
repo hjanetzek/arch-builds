@@ -17,6 +17,11 @@
 # repository: arch-builds.db (+ .sig) and arch-builds.files (+ .sig) as plain files (release
 # assets can't be symlinks; the .tar.gz names too, as repo-add writes them), the packages and
 # their .sig files.
+#
+# Renamed recipes: the names a new package replaces= (pacman: obsoletes) that no recipe builds any
+# more (tools/ci-plan.py --unbuilt) leave the database (repo-remove) and the release (their files)
+# with this publication; pacman -Syu then offers the new package on installed systems. A name
+# that a recipe still builds stays (a -testing variant that replaces the release's package).
 set -euo pipefail
 . "$(dirname "$0")/lib.sh"
 
@@ -71,8 +76,18 @@ NOTES
 fi
 cp "${pkgs[@]}" "$work/"
 
+# the replaced names no recipe builds (renamed recipes' old names): out of the repository
+replaced=$(for f in "${pkgs[@]}"; do
+	tar --zstd -xOf "$f" .PKGINFO | sed -n 's/^replaces = \([^<>=]*\).*/\1/p'
+done | sort -u)
+drop=
+# shellcheck disable=SC2086 # a list of names
+[[ -z $replaced ]] || drop=$("$ROOT/tools/ci-plan.py" --unbuilt $replaced | tr '\n' ' ')
+[[ -z $drop ]] || echo ">> replaced, without a recipe: $drop" >&2
+
 docker run --rm -v "$work:/work" -e ARCH_BUILDS_GPG_KEY -e KEY="$PUBLISHED_KEY" -e NAME="$name" \
-	-e HOST_UID="$(id -u)" -e HOST_GID="$(id -g)" docker.io/archlinux/archlinux:latest bash -euc '
+	-e DROP="$drop" -e HOST_UID="$(id -u)" -e HOST_GID="$(id -g)" \
+	docker.io/archlinux/archlinux:latest bash -euc '
 	GNUPGHOME=$(mktemp -d); export GNUPGHOME
 	gpg --batch --quiet --import <<<"$ARCH_BUILDS_GPG_KEY"
 	gpg --batch --list-secret-keys "$KEY" >/dev/null
@@ -81,6 +96,12 @@ docker run --rm -v "$work:/work" -e ARCH_BUILDS_GPG_KEY -e KEY="$PUBLISHED_KEY" 
 		gpg --batch --yes --detach-sign --no-armor -u "$KEY" "$f"
 	done
 	repo-add --sign --key "$KEY" "$NAME.db.tar.gz" *.pkg.tar.zst
+	# the dropped names the database has (repo-remove fails on a name it lacks)
+	gone=()
+	for p in $DROP; do
+		tar -tzf "$NAME.db.tar.gz" | sed -n "s|^\(.*\)-[^-]*-[^-]*/\$|\1|p" | grep -qxF "$p" && gone+=("$p")
+	done
+	((${#gone[@]} == 0)) || repo-remove --sign --key "$KEY" "$NAME.db.tar.gz" "${gone[@]}"
 	gpg --batch --quiet --verify "$NAME.db.tar.gz.sig" "$NAME.db.tar.gz"
 	for f in "$NAME.db" "$NAME.files" "$NAME.db.sig" "$NAME.files.sig"; do
 		cp --remove-destination "$(readlink -f "$f")" "$f"
@@ -96,10 +117,13 @@ for f in "${pkgs[@]}"; do
 	f=${f##*/}
 	newfile[$f]=1 newfile[$f.sig]=1 newname[$(pkgname_of "$f")]=1
 done
+declare -A dropname
+for p in $drop; do dropname[$p]=1; done
 obsolete=()
 while read -r a; do
 	[[ $a == *.pkg.tar.zst || $a == *.pkg.tar.zst.sig ]] || continue
 	[[ -n ${newname[$(pkgname_of "$a")]:-} && -z ${newfile[$a]:-} ]] && obsolete+=("$a")
+	[[ -n ${dropname[$(pkgname_of "$a")]:-} ]] && obsolete+=("$a")
 done < <(gh release view "$tag" -R "$repo" --json assets --jq '.assets[].name')
 
 # the manifest: the built pkgbases' recipe hashes (and adopted entries), against the new database
@@ -123,7 +147,7 @@ gh release upload "$tag" -R "$repo" --clobber "$name.db" "$name.db.sig" \
 	"$name.files" "$name.files.sig" "$name.db.tar.gz" "$name.db.tar.gz.sig" \
 	"$name.files.tar.gz" "$name.files.tar.gz.sig" $manifest
 for a in "${obsolete[@]}"; do
-	echo ">> removing the replaced $a" >&2
+	echo ">> removing the replaced (or dropped) $a" >&2
 	gh release delete-asset "$tag" "$a" -R "$repo" -y
 done
 echo ">> published to release $tag:" >&2
