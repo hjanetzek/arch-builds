@@ -7,11 +7,17 @@
 # opens). Data split: the factory patches, wavetables, skins and presets in -data (needed: installed with the
 # plugin by install_if),
 # the third-party patches and wavetables (334 MB) in the optional -data-3rdparty.
+# Presets: JUCE's LV2 helper writes one preset per program (Surge's patches) into manifest.ttl when
+# the plugin is built; Surge finds its data by SURGE_DATA_HOME there (the source's resources/data,
+# installed as /usr/share/surge-xt). surge-xt-lv2-presets.py sorts them into banks (as zynthian-sys'
+# lv2_factory_preset_banks_surge_xt.sh) and puts the third-party ones into a bundle of their own in
+# -data-3rdparty: the programs are indices into Surge's patch list, the factory patches first, so
+# the factory presets work with or without the third-party patches (checked at build time).
 # split package: the main package goes last, after the others have moved their files out of the staging directory
 pkgbase=surge-xt-lv2
 pkgname=('surge-xt-lv2-data' 'surge-xt-lv2-data-3rdparty' 'surge-xt-lv2')
 pkgver=1.3.4
-pkgrel=2
+pkgrel=3
 pkgdesc="Surge XT hybrid synthesizer (LV2)"
 arch=('aarch64' 'x86_64')
 url="https://surge-synthesizer.github.io"
@@ -29,8 +35,10 @@ makedepends=('alsa-lib'
              'libxrandr'
              'python'
              'ninja')
-source=("https://github.com/surge-synthesizer/releases-xt/releases/download/$pkgver/surge-src-$pkgver.tar.gz")
-sha512sums=('0cebb1645fd992cfac0236361bdd4c6a0b8ea702c2823971c90e159cbfa18fce163b2adf5cf99c118779cc42b25a0f189ee5f9dc59cec6bcccea9d46e0436480')
+source=("https://github.com/surge-synthesizer/releases-xt/releases/download/$pkgver/surge-src-$pkgver.tar.gz"
+        surge-xt-lv2-presets.py)
+sha512sums=('0cebb1645fd992cfac0236361bdd4c6a0b8ea702c2823971c90e159cbfa18fce163b2adf5cf99c118779cc42b25a0f189ee5f9dc59cec6bcccea9d46e0436480'
+            '6c021e522238eccafd8993a5dcdc15ca2f5ba90a24ab0de3a0ba81fab4a6a562a9a8b458eeab89b7782919e5afee373b37628979238c0ab59a6fdb911a64c49f')
 
 # Alpine's split model: package() installs everything once (here into $srcdir/staging, in the first
 # package function makepkg runs, inside fakeroot), subpackages move their parts out (amove).
@@ -68,7 +76,29 @@ build() {
 		-DSURGE_BUILD_FX=OFF \
 		-DSURGE_BUILD_TESTRUNNER=OFF \
 		-DSURGE_BUILD_CLAP=OFF
-	cmake --build build
+	# the LV2 helper instantiates the plugin: its data from the source, its user folders in $srcdir
+	export HOME="$srcdir/home" XDG_CONFIG_HOME="$srcdir/home/.config" XDG_DATA_HOME="$srcdir/home/.local/share"
+	mkdir -p "$HOME"
+	SURGE_DATA_HOME="$srcdir/surge/resources/data" cmake --build build
+	_presets_manifests
+}
+
+# The manifest with all patches, and one with the factory patches only (the helper run again on a
+# copy of the plugin), for surge-xt-lv2-presets.py
+_presets_manifests() {
+	local lv2 helper d
+	lv2=$(find build -type d -name 'Surge XT.lv2' -path '*LV2*' | head -n1)
+	helper=$(find build -type f -name juce_lv2_helper -perm -u+x | head -n1)
+	[[ -n $lv2 && -n $helper ]] || { echo "no LV2 bundle or helper in build/" >&2; return 1; }
+	cp "$lv2/manifest.ttl" "$srcdir/manifest-full.ttl"
+	rm -rf "$srcdir/data-factory" "$srcdir/factory-check"
+	mkdir -p "$srcdir/data-factory" "$srcdir/factory-check/Surge XT.lv2"
+	for d in "$srcdir"/surge/resources/data/*; do
+		case ${d##*/} in patches_3rdparty|wavetables_3rdparty) ;; *) ln -s "$d" "$srcdir/data-factory/" ;; esac
+	done
+	cp "$lv2"/*.so "$srcdir/factory-check/Surge XT.lv2/"
+	SURGE_DATA_HOME="$srcdir/data-factory" "$helper" "$srcdir/factory-check/Surge XT.lv2/$(basename "$lv2"/*.so)"
+	cp "$srcdir/factory-check/Surge XT.lv2/manifest.ttl" "$srcdir/manifest-factory.ttl"
 }
 
 # package() of the APKBUILD, into $srcdir/staging; run once
@@ -80,6 +110,9 @@ _stage() {
 	DESTDIR="$srcdir/staging" cmake --install build
 	# the CLI and other formats if any slipped through
 	rm -rf "$srcdir/staging"/usr/bin "$srcdir/staging"/usr/lib/vst3 "$srcdir/staging"/usr/lib/clap
+	# the presets in banks, the third-party ones in their own bundle (for -data-3rdparty)
+	python3 "$srcdir/surge-xt-lv2-presets.py" "$srcdir/manifest-full.ttl" "$srcdir/manifest-factory.ttl" \
+		"$srcdir/staging/usr/lib/lv2/Surge XT.lv2" "$srcdir/staging/usr/lib/lv2/surge-xt-3rdparty-presets.lv2"
 	)
 }
 
@@ -94,15 +127,17 @@ package_surge-xt-lv2-data() {
 	mkdir -p "$srcdir"/3rdparty
 	mv "$pkgdir"/usr/share/surge-xt/patches_3rdparty "$pkgdir"/usr/share/surge-xt/wavetables_3rdparty \
 		"$srcdir"/3rdparty/
+	mv "$srcdir"/staging/usr/lib/lv2/surge-xt-3rdparty-presets.lv2 "$srcdir"/3rdparty/
 }
 
 package_surge-xt-lv2-data-3rdparty() {
 	_stage
-	pkgdesc="$pkgdesc (third-party patches and wavetables)"
 	# optional: nothing depends on it, no install_if (a subpackage depending on a sibling is fine for
 	# pmbootstrap; only the main package depending on its own subpackage is a cycle)
 	depends=("surge-xt-lv2-data=$pkgver-$pkgrel")
-	mkdir -p "$pkgdir"/usr/share/surge-xt
+	pkgdesc="$pkgdesc (third-party patches, wavetables and presets)"
+	mkdir -p "$pkgdir"/usr/share/surge-xt "$pkgdir"/usr/lib/lv2
+	mv "$srcdir"/3rdparty/surge-xt-3rdparty-presets.lv2 "$pkgdir"/usr/lib/lv2/
 	mv "$srcdir"/3rdparty/* "$pkgdir"/usr/share/surge-xt/
 }
 
