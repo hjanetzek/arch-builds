@@ -48,7 +48,7 @@ pkgs/zynthian/zynthian-ui-testing  hjanetzek/zynthian-ui        testing  time,di
 pkgs/zynthian/zyncoder             hjanetzek/zyncoder           ease     -
 pkgs/zynthian/zynthian-webconf     hjanetzek/zynthian-webconf   ease     -
 pkgs/zynthian/zynthian-packages    hjanetzek/zynthian-packages  ease     -
-pkgs/zynthian/zynthian-jalv        hjanetzek/jalv               ease-1.10     -
+pkgs/zynthian/zynthian-jalv        hjanetzek/jalv               ease     -
 pkgs/zynthian/drivenbymoss         hjanetzek/drivenbymoss-rust  main     dispatch
 pkgs/zynthian/uniwidgets           hjanetzek/uniwidgets         master   time
 pkgs/zynthian/ease-mpe             hjanetzek/ease-mpe           main     time
