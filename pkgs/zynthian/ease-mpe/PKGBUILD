@@ -4,10 +4,10 @@
 # library and a QML module (EaseMpe) for hosts that embed its keygrid; zynthian-ui's Qt UI is to
 # depend on it, like uniwidgets. One package with both halves:
 # - the native C library libeasempe (native/, meson: evdev touches, the playing model, JACK MIDI;
-#   libeasempe.so.1, ABI 1, its header easempe.h and easempe.pc); its engine thread asks for
+#   libeasempe.so.2, ABI 2, its header easempe.h and easempe.pc); its engine thread asks for
 #   SCHED_FIFO 60 (the user needs RLIMIT_RTPRIO >= 60) and reads /dev/input/event* (group input);
 # - the Python package ease_mpe (its QML as package data; ease_mpe.native loads the system's
-#   libeasempe.so.1 through ctypes), the commands ease-mpe and ease-mpe-touch-probe. The MIDI
+#   libeasempe.so.2 through ctypes), the commands ease-mpe and ease-mpe-touch-probe. The MIDI
 #   output to ALSA loads libasound through ctypes, the window and the QML module need PySide6
 #   (pyproject's extra "gui": declared here).
 # The desktop file and the icon: meson's -Dinstall_data=true.
@@ -47,7 +47,7 @@ check() {
 	meson test -C native/build --print-errorlogs
 	# the GUI tests offscreen; the ALSA test skips without a sequencer (/dev/snd/seq); the native
 	# parity tests (tests/test_native.py) with the library just built
-	EASE_MPE_LIBRARY="$PWD/native/build/libeasempe.so.1" QT_QPA_PLATFORM=offscreen \
+	EASE_MPE_LIBRARY="$PWD/native/build/libeasempe.so.2" QT_QPA_PLATFORM=offscreen \
 		python -m unittest discover -s tests -t .
 }
 
