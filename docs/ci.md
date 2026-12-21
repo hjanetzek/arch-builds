@@ -201,13 +201,20 @@ each new package `replaces=`, `conflicts=` and `provides=` its old name (`provid
 version, `old=$pkgver-$pkgrel`), and continues the old `pkgrel` (the version doesn't go down).
 `pacman -Syu` then offers the new package on installed systems ("Replace old with new?"), and
 dependencies on the old name stay satisfied. When the new packages are published,
-`tools/ci-publish.sh` removes the old names from the database (`repo-remove`) and their files from
-the release: the names a new package `replaces=` that no recipe builds any more
+`tools/ci-publish.sh` removes the old names from the database (`repo-remove`), and their files from
+the release with the next publication (see below): the names a new package `replaces=` that no recipe builds any more
 (`tools/ci-plan.py --unbuilt`). A name that a recipe still builds stays (a `-testing` package
 that replaces the release's). `ci-plan.py --update-manifest` drops manifest entries whose
 pkgbase has neither a recipe nor a package in the database. Example: `amyboard-usbif` ->
 `amyx-usbif` (with `amyboard-dsp-lv2` -> `amyx-dsp-lv2`), 2026-12-20; nura-builds does the
 same with Alpine's `provides`/`replaces` and its `sets/dropped.sh`.
+
+Publication order (`tools/ci-publish.sh`): the new package files (+ `.sig`) are uploaded first,
+then the database, then the package files that neither the new database nor the one it replaced
+lists are deleted. What a publication replaces (an older version, a dropped name) thus stays in
+the release until the next publication to it: a client that synced the previous database a
+moment before (`pacman -Sy`, then `-S`) still finds its files. Between two publications a
+release holds the current files and those of the database before.
 
 ## zynthian-ease releases (ease-release.yml)
 

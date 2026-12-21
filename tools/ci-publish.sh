@@ -1,7 +1,7 @@
 #!/bin/bash
 # Publish built packages to the repository release ARCH (CI's publish job): sign each package
 # (.sig) and the database (repo-add --sign) with the CI key, upload them, and remove the assets of
-# the versions they replace.
+# the versions an earlier publication replaced.
 #
 #   ARCH_BUILDS_GPG_KEY=... GH_TOKEN=... tools/ci-publish.sh [--repo NAME] ARCH DIR
 #
@@ -22,6 +22,15 @@
 # more (tools/ci-plan.py --unbuilt) leave the database (repo-remove) and the release (their files)
 # with this publication; pacman -Syu then offers the new package on installed systems. A name
 # that a recipe still builds stays (a -testing variant that replaces the release's package).
+#
+# Order (pacman must never see a database entry without its file): the new packages (+ .sig)
+# first, then the database, then the old files. Old = the package files neither the new database
+# nor the one it replaces lists: what this publication replaces (an older version, a dropped
+# name) stays until the next one. A client that synced the previous database just before (pacman
+# -Sy, then -S a moment later; a VM check, a device's upgrade) still downloads what that database
+# lists; the files go with the next publication to the release. (A database replaced with
+# --clobber is missing for the moment of its upload: pacman -Sy fails then, it doesn't install
+# anything wrong.)
 set -euo pipefail
 . "$(dirname "$0")/lib.sh"
 
@@ -75,6 +84,8 @@ NOTES
 )"
 fi
 cp "${pkgs[@]}" "$work/"
+# the database this publication replaces, for the files it lists (kept until the next one)
+[[ ! -f $work/$name.db.tar.gz ]] || cp "$work/$name.db.tar.gz" "$work/previous.db"
 
 # the replaced names no recipe builds (renamed recipes' old names): out of the repository
 replaced=$(for f in "${pkgs[@]}"; do
@@ -109,21 +120,26 @@ docker run --rm -v "$work:/work" -e ARCH_BUILDS_GPG_KEY -e KEY="$PUBLISHED_KEY" 
 	chown -R "$HOST_UID:$HOST_GID" /work
 '
 
-# the package name of a package file name (name-pkgver-pkgrel-arch.pkg.tar.zst[.sig])
-pkgname_of() { local n=${1%.sig}; n=${n%.pkg.tar.zst}; n=${n%-*}; n=${n%-*}; echo "${n%-*}"; }
+# the package files (and their .sig) a database lists (%FILENAME% in its entries' desc)
+db_files() { tar -xzOf "$1" --wildcards '*/desc' | awk 'f { print; print $0 ".sig"; f = 0 } /^%FILENAME%$/ { f = 1 }'; }
 
-declare -A newfile newname
+declare -A newfile listed
 for f in "${pkgs[@]}"; do
 	f=${f##*/}
-	newfile[$f]=1 newfile[$f.sig]=1 newname[$(pkgname_of "$f")]=1
+	newfile[$f]=1 newfile[$f.sig]=1
 done
-declare -A dropname
-for p in $drop; do dropname[$p]=1; done
+while read -r f; do listed[$f]=1; done < <(
+	db_files "$work/$name.db.tar.gz"
+	[[ ! -f $work/previous.db ]] || db_files "$work/previous.db"
+)
+for f in "${!newfile[@]}"; do
+	[[ -n ${listed[$f]:-} ]] || die "$f: not in the new database"
+done
+# the package files neither database lists: replaced (or dropped) by an earlier publication
 obsolete=()
 while read -r a; do
 	[[ $a == *.pkg.tar.zst || $a == *.pkg.tar.zst.sig ]] || continue
-	[[ -n ${newname[$(pkgname_of "$a")]:-} && -z ${newfile[$a]:-} ]] && obsolete+=("$a")
-	[[ -n ${dropname[$(pkgname_of "$a")]:-} ]] && obsolete+=("$a")
+	[[ -n ${listed[$a]:-} ]] || obsolete+=("$a")
 done < <(gh release view "$tag" -R "$repo" --json assets --jq '.assets[].name')
 
 # the manifest: the built pkgbases' recipe hashes (and adopted entries), against the new database
@@ -140,14 +156,15 @@ if [[ -z $prerelease ]]; then
 fi
 
 cd "$work"
-# packages first, then the database that lists them, then the old versions' files
+# packages first, then the database that lists them, then the files of the versions replaced
+# before (see above)
 gh release upload "$tag" -R "$repo" --clobber ./*.pkg.tar.zst ./*.pkg.tar.zst.sig
 # shellcheck disable=SC2086 # manifest: a file or nothing
 gh release upload "$tag" -R "$repo" --clobber "$name.db" "$name.db.sig" \
 	"$name.files" "$name.files.sig" "$name.db.tar.gz" "$name.db.tar.gz.sig" \
 	"$name.files.tar.gz" "$name.files.tar.gz.sig" $manifest
 for a in "${obsolete[@]}"; do
-	echo ">> removing the replaced (or dropped) $a" >&2
+	echo ">> removing $a (replaced or dropped by an earlier publication)" >&2
 	gh release delete-asset "$tag" "$a" -R "$repo" -y
 done
 echo ">> published to release $tag:" >&2
