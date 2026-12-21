@@ -33,7 +33,14 @@ for a in "$@"; do
 		assets=
 		sleep $((i * 10))
 	done
-	have=$(grep -E "$re" <<<"$assets" | sed -E "s/$re/\\1/" | head -n 1 || true)
+	# the highest version among the assets: since ci-publish.sh keeps the files a publication
+	# replaces until the next one (1629f76), the previous version can still be there next to it
+	# (head -n 1 took that one: zynthian-testing run 50901797494 "NOT PUBLISHED")
+	have=
+	while read -r v; do
+		[[ -n $v ]] || continue
+		if [[ -z $have ]] || (($(vcmp "$v" "$have") > 0)); then have=$v; fi
+	done < <(grep -E "$re" <<<"$assets" | sed -E "s/$re/\\1/" || true)
 	if [[ -n $have ]] && (($(vcmp "$have" "$ver") >= 0)); then
 		msg="$prefix$a: $pkg $have"
 		[[ $have == "$ver" ]] || msg+=" (newer than $ver)"
