@@ -21,11 +21,11 @@
 # split package: the main package goes last, after the others have moved their files out of the staging directory
 pkgbase=amyx-usbif
 pkgname=('amyx-dsp-lv2' 'amyx-usbif')
-_commit=377bc12972d01001e9d570ec8eb2403200563fbc
+_commit=f9600b83ee5f08520289200996fa7855080fb66b
 # the commits dsp/mi/fetch.sh pins
 _eurorack=6db59b15814a8dd820b3a372e2a84aded53ce6b4
 _stmlib=e3bd7c9cc00e4364166f9905c0509b6ffd0535ec
-pkgver=0.5.0_git20261220
+pkgver=0.5.0_git20261221
 pkgrel=1
 pkgdesc="AMYboard USB expander: libamyx, amyx-test, amyx-dsp, a bring-up check, udev and WirePlumber rules"
 arch=('x86_64' 'aarch64' 'armv7h')
@@ -43,7 +43,7 @@ options=('!lto')
 source=("amyx-$_commit.tar.gz::https://github.com/hjanetzek/amyx/archive/$_commit.tar.gz"
         "amyx-mi-$_eurorack.tar.gz::https://github.com/hjanetzek/amyx-mi/archive/$_eurorack.tar.gz"
         "stmlib-$_stmlib.tar.gz::https://github.com/pichenettes/stmlib/archive/$_stmlib.tar.gz")
-sha512sums=('c0c37f7adc083b0b1ea29b4eff570e9e364c9402fdc467c22558f5ca969f308bef7ebcd10ab03caffa11694ff908c99ce83c9e2cc3b0e726f511790ed02df2ea'
+sha512sums=('30d0c0b26ed9d213fee32cec0a55a782e3e71549185a1d59db0b160d463c3918b8e5ef255bed1cad189e99cc58fd72160c84fffa7c784115d807fd8d00010db3'
             'cf757d4617a550167312a02b00a966b1d08c605354351ee0297529ffcf02a7cc29f8e43e1874d207a7cc00ed47ee9d9355e57be56215c1ba7c478c8141397f38'
             'f42ca88e2284d7f860f2c3e4b04b0ecdaa94c73f2e066d419d2e7f158701c447b8823218f93677b90e7797efc0fff36b2d4911567683e5e9cad9be6974344142')
 
