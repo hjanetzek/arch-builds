@@ -1,0 +1,22 @@
+# Maintainer: arch-builds <https://github.com/hjanetzek/arch-builds>
+# The plugins zynthian's test and demo performances use (zynthian-stuff performances/*.yaml:
+# electra-engine's MPE and clip-lane checks), for test VMs: zynthian-ui's vm_new.sh --test-plugins
+# installs it. A meta package, not in the group zynthian-testing (that group holds the testing
+# builds that replace release packages). The factory content (zynthian-factory-content, ~2.1 GB)
+# stays a separate download: the install message says how. As nura-builds' aports/lv2.
+# Add a plugin here when a test performance needs it.
+pkgname=zynthian-test-plugins
+pkgver=1
+pkgrel=1
+pkgdesc="Plugins for zynthian's test and demo performances (test VMs)"
+arch=('any')
+url="https://github.com/hjanetzek/arch-builds"
+license=('GPL-3.0-or-later')
+depends=('amyx-dsp-lv2'
+         'ams-lv2')
+install=zynthian-test-plugins.install
+
+package() {
+	# a meta package
+	mkdir -p "$pkgdir"
+}
