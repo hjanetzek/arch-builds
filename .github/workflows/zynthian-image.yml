@@ -50,9 +50,10 @@ jobs:
             img=$(gh release download "$TAG" -p "$NAME.packages.txt" -O - 2>/dev/null || true)
             repo=$(gh release view x86_64 --json assets --jq '.assets[].name')
             go=false
+            # (the newest: ci-publish.sh keeps a replaced version until the next publication)
             for p in zynthian-ui uniwidgets; do
               have=$(awk -v p=$p '$1 == p {print $2}' <<<"$img")
-              pub=$(grep -E "^$p-[^-]+-[^-]+-(x86_64|any)\.pkg\.tar\.zst$" <<<"$repo" | sed -E "s/^$p-([^-]+-[^-]+)-.*/\1/" | head -n 1)
+              pub=$(grep -E "^$p-[^-]+-[^-]+-(x86_64|any)\.pkg\.tar\.zst$" <<<"$repo" | sed -E "s/^$p-([^-]+-[^-]+)-.*/\1/" | sort -V | tail -n 1)
               echo "$p: image ${have:-none}, repository ${pub:-none}" | tee -a "$GITHUB_STEP_SUMMARY"
               [ "$have" = "$pub" ] || go=true
             done
