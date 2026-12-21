@@ -11,10 +11,10 @@
 # published repository (tools/ci-build.sh).
 #
 # After publishing (pushes to main, or test: true) the factory snapshot test runs
-# (test-snapshots.yml, started here: zynthian-ui-testing if the plan built only that, both if it
-# built both, zynthian-ui-tomita if it built that and neither of them, else zynthian-ui). Pushes
-# made with the GITHUB_TOKEN start no workflow, so
-# track.yml, which commits new branch commits, starts this one by workflow_dispatch.
+# (test-snapshots.yml, started here: zynthian-ui-testing if the plan built it or zyncoder-testing
+# and not zynthian-ui, both if it built both, zynthian-ui-tomita if it built that and neither of
+# them, else zynthian-ui). Pushes made with the GITHUB_TOKEN start no workflow, so track.yml, which
+# commits new branch commits, starts this one by workflow_dispatch.
 name: build
 run-name: "${{ github.event_name == 'workflow_dispatch' && format('build: {0}{1}', inputs.packages, inputs.reason && format(' ({0})', inputs.reason) || '') || '' }}"
 on:
@@ -61,6 +61,8 @@ jobs:
         with: { persist-credentials: false }
       - name: zynthian-ui-testing generated from zynthian-ui
         run: tools/zynthian-ui-testing.sh --check
+      - name: zyncoder-testing generated from zyncoder
+        run: tools/zyncoder-testing.sh --check
       - id: plan
         env:
           EVENT: ${{ github.event_name }}
@@ -179,7 +181,7 @@ jobs:
           for d in $BUILT; do
             case $d in
               */zynthian-ui) main=1 ;;
-              */zynthian-ui-testing) testing=1 ;;
+              */zynthian-ui-testing | */zyncoder-testing) testing=1 ;;
               */zynthian-ui-tomita) tomita=1 ;;
             esac
           done

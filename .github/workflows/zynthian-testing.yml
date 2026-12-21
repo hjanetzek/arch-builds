@@ -13,9 +13,12 @@
 #   committed and pushed to main; not newer than the recipe's version: nothing built for it.
 #   uniwidgets (zynthian-ui-testing depends on it) moved to master's head the same way
 #   (plugin-widgets pushes it untagged), as nura-builds' zynthian-testing target builds it; not
-#   when master's head changes only documentation since the recipe's (tools/docs-only.conf)
+#   when master's head changes only documentation since the recipe's (tools/docs-only.conf).
+#   zyncoder-testing (zynthian-ui-testing depends on it; tools/zyncoder-testing.sh) moved to the
+#   head of zyncoder's branch testing the same way: zyncoder has no CI that dispatches, so its
+#   pushes are built here (and by track.yml, every three hours)
 # build: here (not build.yml, so that a newer dispatch can cancel it), both architectures, what
-#   isn't published at its recipe's version (zynthian-ui-testing, uniwidgets)
+#   isn't published at its recipe's version (zynthian-ui-testing, uniwidgets, zyncoder-testing)
 # publish: into the releases x86_64 / aarch64 (tools/ci-publish.sh; the group publish-<arch> that
 #   build.yml's publish uses: never cancelled, never two at once), then both checked
 # test: the factory snapshot test (test-snapshots.yml, ui zynthian-ui-testing), waited for
@@ -41,6 +44,7 @@ env:
   DIR: pkgs/zynthian/zynthian-ui-testing
   PKG: zynthian-ui-testing
   UW: pkgs/zynthian/uniwidgets
+  ZC: pkgs/zynthian/zyncoder-testing
 
 jobs:
   recipe:
@@ -53,6 +57,7 @@ jobs:
       version: ${{ steps.recipe.outputs.version }}
       commit: ${{ steps.recipe.outputs.commit }}
       uw-version: ${{ steps.recipe.outputs.uw-version }}
+      zc-version: ${{ steps.recipe.outputs.zc-version }}
       dirs: ${{ steps.recipe.outputs.dirs }}
     steps:
       - uses: actions/checkout@v7
@@ -69,11 +74,16 @@ jobs:
           # uniwidgets at master's head (newer than the recipe: moved; else left; only
           # documentation since the recipe's commit: left, tools/docs-only.conf)
           tools/ci-push.sh moved-uw.txt tools/track-branches.sh --commit --only "${UW##*/}"
+          # zyncoder-testing at zyncoder testing's head (newer than the recipe: moved; else left;
+          # only documentation since the recipe's commit: left)
+          tools/ci-push.sh moved-zc.txt tools/track-branches.sh --commit --only "${ZC##*/}"
           uwver=$(bash -c '. "$1"; echo "$pkgver-$pkgrel"' - "$UW/PKGBUILD")
-          echo "uniwidgets: $uwver" >> "$GITHUB_STEP_SUMMARY"
-          { echo "uw-version=$uwver"; echo "commit=$(git rev-parse HEAD)"; } >> "$GITHUB_OUTPUT"
+          zcver=$(bash -c '. "$1"; echo "$pkgver-$pkgrel"' - "$ZC/PKGBUILD")
+          { echo "uniwidgets: $uwver"; echo; echo "zyncoder-testing: $zcver"; } >> "$GITHUB_STEP_SUMMARY"
+          { echo "uw-version=$uwver"; echo "zc-version=$zcver"; echo "commit=$(git rev-parse HEAD)"; } >> "$GITHUB_OUTPUT"
           dirs=
           tools/ci-check-release.sh uniwidgets "$uwver" x86_64 aarch64 2>/dev/null || dirs=$UW
+          tools/ci-check-release.sh zyncoder-testing "$zcver" x86_64 aarch64 2>/dev/null || dirs="${dirs:+$dirs }$ZC"
           read -r commit ver < <(bash -c '. "$1"; echo "$_commit $pkgver-$pkgrel"' - "$DIR/PKGBUILD")
           if [ "$commit" != "$REF" ]; then
             echo "### $PKG ${REF:0:12}: the recipe is past it (${commit:0:12}, $ver): nothing to do for it" | tee -a "$GITHUB_STEP_SUMMARY"
@@ -113,7 +123,7 @@ jobs:
         env:
           DIRS: ${{ needs.recipe.outputs.dirs }}
         run: |
-          # shellcheck disable=SC2086 # a list (uniwidgets first: zynthian-ui-testing depends on it)
+          # shellcheck disable=SC2086 # a list (uniwidgets, zyncoder-testing first: zynthian-ui-testing depends on them)
           tools/ci-build.sh "$ARCH" $DIRS
       - uses: actions/upload-artifact@v7
         with:
@@ -154,10 +164,11 @@ jobs:
           ARCH: ${{ matrix.arch }}
           VERSION: ${{ needs.recipe.outputs.version }}
           UW_VERSION: ${{ needs.recipe.outputs.uw-version }}
+          ZC_VERSION: ${{ needs.recipe.outputs.zc-version }}
         run: |
           # a newer one published meanwhile (by a newer dispatch, track.yml): not replaced by this
           # older one
-          for pv in "$PKG $VERSION" "uniwidgets $UW_VERSION"; do
+          for pv in "$PKG $VERSION" "uniwidgets $UW_VERSION" "zyncoder-testing $ZC_VERSION"; do
             read -r p v <<<"$pv"
             if [ -z "$v" ] || ! ls new/"$p"-[0-9]*.pkg.tar.zst >/dev/null 2>&1; then continue; fi
             if tools/ci-check-release.sh "$p" "$v" "$ARCH" 2>/dev/null; then
@@ -187,9 +198,11 @@ jobs:
         env:
           VERSION: ${{ needs.recipe.outputs.version }}
           UW_VERSION: ${{ needs.recipe.outputs.uw-version }}
+          ZC_VERSION: ${{ needs.recipe.outputs.zc-version }}
         run: |
           tools/ci-check-release.sh "$PKG" "$VERSION" x86_64 aarch64
           tools/ci-check-release.sh uniwidgets "$UW_VERSION" x86_64 aarch64
+          tools/ci-check-release.sh zyncoder-testing "$ZC_VERSION" x86_64 aarch64
       - name: Factory snapshot test (test-snapshots.yml)
         run: |
           tools/ci-run-workflow.sh --id-file test-run.id test-snapshots.yml "zynthian-ui-testing $REF" \

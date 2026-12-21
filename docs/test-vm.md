@@ -187,6 +187,23 @@ running" check, restart_ui.py) also match a shell whose command line contains th
 after a session restart. Write such patterns as `zynthian_qt_main[.]py` or pipe the script in
 (`vm.sh ssh NAME bash -s < script`).
 
+## Switching to the testing branches (zynthian-ui-testing, zyncoder-testing)
+
+The pacman group `zynthian-testing` has the packages built from the `testing` branches:
+`zynthian-ui-testing` (hjanetzek/zynthian-ui `testing`) and `zyncoder-testing` (hjanetzek/zyncoder
+`testing`, since 2026-12-21: new zyncore work lands there first, `ease` is the release branch).
+Each provides its release package and conflicts with it; zynthian-ui-testing depends on
+zyncoder-testing, so installing it brings zyncoder-testing along. In the guest:
+
+```sh
+yes | sudo pacman -S zynthian-ui-testing     # replaces zynthian-ui and zyncoder (both "Remove ...? [y/N]": y)
+sudo systemctl restart greetd
+yes | sudo pacman -S zynthian-ui zyncoder    # back; name zyncoder too: zyncoder-testing provides
+sudo systemctl restart greetd                # zyncoder, so pacman -S zynthian-ui alone keeps it
+```
+
+(`sudo pacman -S zynthian-testing` installs the whole group, interactively.)
+
 ## Switching the UI: the Tk UI (zynthian-ui-tomita)
 
 `zynthian-ui-tomita` (the Tk UI: upstream tomita with our proposals, hjanetzek/zynthian-ui

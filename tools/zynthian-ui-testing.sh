@@ -4,6 +4,8 @@
 # (nura-builds' scripts/zynthian-ui-testing.sh, which generates its recipe at build time). The same
 # build and paths; provides zynthian-ui and conflicts with it, so a desktop has one of them
 # (pacman -S zynthian-ui-testing / pacman -S zynthian-ui switches); in the pacman group zynthian-testing.
+# It depends on zyncoder-testing (tools/zyncoder-testing.sh: zyncoder's branch testing, provides
+# zyncoder) instead of zyncoder: the testing branches' zynlibs and zyncore go together.
 #
 #   tools/zynthian-ui-testing.sh           regenerate (after a change of zynthian-ui's PKGBUILD)
 #   tools/zynthian-ui-testing.sh --check   exit 1 if the file isn't what this would write (CI)
@@ -28,6 +30,8 @@ grep -q '^pkgname=zynthian-ui$' "$src" || die "$src: no pkgname=zynthian-ui"
 grep -qE '^(provides|conflicts|replaces|install)=' "$src" &&
 	die "$src has provides/conflicts/replaces/install now: adapt this script"
 grep -q "^sha512sums=('[0-9a-f]*'$" "$src" || die "$src: sha512sums doesn't start with the tarball's sum on its own line"
+(($(grep -c " 'zyncoder'\( \|)\|$\)" "$src") == 1)) ||
+	die "$src: not one depends entry 'zyncoder': adapt this script (zyncoder-testing)"
 [[ -f $dst ]] || die "$dst is missing: create it with the testing branch's _commit, pkgver, pkgrel=1 and sha512sums=('<sum>' first"
 
 # the testing branch's values, from the existing file
@@ -49,6 +53,7 @@ generate() { # PKGREL
 		-e 's/^pkgdesc="\(.*\)"$/pkgdesc="\1 (testing branch)"/' \
 		-e "s/^sha512sums=('[0-9a-f]*'$/sha512sums=('$sum'/" \
 		-e 's|hjanetzek/zynthian-ui (branch main,|hjanetzek/zynthian-ui (here: branch testing,|' \
+		-e "s/ 'zyncoder'\( \|)\|\$\)/ 'zyncoder-testing'\1/" \
 		"$src" |
 		awk '{ print } /^pkgrel=/ {
 			print "provides=(\"zynthian-ui=$pkgver\")"; print "conflicts=(\"zynthian-ui\")"
@@ -68,6 +73,7 @@ if [[ -n $check ]]; then
 fi
 pkgrel=$((pkgrel + 1))
 generate "$pkgrel" >"$dst"
-grep -q '^pkgname=zynthian-ui-testing$' "$dst" && grep -q '^provides=("zynthian-ui=' "$dst" ||
+grep -q '^pkgname=zynthian-ui-testing$' "$dst" && grep -q '^provides=("zynthian-ui=' "$dst" &&
+	grep -q " 'zyncoder-testing'" "$dst" ||
 	die "$dst: generation failed"
 echo "zynthian-ui-testing: regenerated from zynthian-ui's PKGBUILD, pkgrel $pkgrel"

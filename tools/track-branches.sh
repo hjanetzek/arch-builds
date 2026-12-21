@@ -33,7 +33,9 @@ cd "$ROOT"
 
 # recipe directory, repository, branch: the branches nura-builds' targets/zynthian.sh builds
 # (zynthian-ui main, zyncoder/zynthian-packages/zynthian-webconf ease), zynthian-ui's testing
-# branch (zynthian-ui-testing, nura-builds' targets/zynthian-testing.sh), zynthian's jalv fork
+# branch (zynthian-ui-testing, nura-builds' targets/zynthian-testing.sh), zyncoder's testing branch
+# (zyncoder-testing, which zynthian-ui-testing depends on; no dispatch: zyncoder has no CI, also
+# moved with every zynthian-ui-testing build, zynthian-testing.yml), zynthian's jalv fork
 # (ease: zynthian's asyncli plus the topic branches), DrivenByMoss' Rust port (main; normally
 # moved by drivenbymoss-rust's CI: drivenbymoss-release.yml), uniwidgets (master, as nura-builds'
 # zynthian targets; also moved with every zynthian-ui release and testing build) and ease-mpe (main,
@@ -46,6 +48,7 @@ BRANCHES="
 pkgs/zynthian/zynthian-ui          hjanetzek/zynthian-ui        main     time,dispatch
 pkgs/zynthian/zynthian-ui-testing  hjanetzek/zynthian-ui        testing  time,dispatch
 pkgs/zynthian/zyncoder             hjanetzek/zyncoder           ease     -
+pkgs/zynthian/zyncoder-testing     hjanetzek/zyncoder           testing  time,forced
 pkgs/zynthian/zynthian-webconf     hjanetzek/zynthian-webconf   ease     -
 pkgs/zynthian/zynthian-packages    hjanetzek/zynthian-packages  ease     -
 pkgs/zynthian/zynthian-jalv        hjanetzek/jalv               ease-1.10     -
@@ -208,6 +211,8 @@ while read -r dir repo branch flags; do
 done <<<"$BRANCHES"
 [[ -n $found ]] || die "no recipe ${only:-}"
 
-# zynthian-ui-testing is generated from zynthian-ui's PKGBUILD: still in sync after the updates
+# zynthian-ui-testing and zyncoder-testing are generated from zynthian-ui's and zyncoder's
+# PKGBUILDs: still in sync after the updates
 tools/zynthian-ui-testing.sh --check
+tools/zyncoder-testing.sh --check
 note "$moved moved"

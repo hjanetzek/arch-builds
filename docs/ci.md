@@ -7,7 +7,7 @@
 | `track.yml` | every 3 hours, by hand | moves the recipes of the forks' branches to their tips (`tools/track-branches.sh`), starts `build.yml` |
 | `zynthian-release.yml` | zynthian-ui's CI (repository_dispatch), by hand | zynthian-ui from an exact commit of main (built and published; not a release), uniwidgets at master's head with it |
 | `ease-release.yml` | zynthian-ease's release (repository_dispatch `ease-release`), by hand | a zynthian-ease release or dry run: the requested commits built, the manifest, the report back (below) |
-| `zynthian-testing.yml` | zynthian-ui's CI, by hand | zynthian-ui-testing from an exact commit of testing, uniwidgets at master's head with it |
+| `zynthian-testing.yml` | zynthian-ui's CI, by hand | zynthian-ui-testing from an exact commit of testing, uniwidgets at master's head and zyncoder-testing at zyncoder testing's head with it |
 | `anton-ctrl-release.yml` | anton-ctrl's CI, by hand | anton-ctrl from an exact commit of main |
 | `anton-ctrl-testing.yml` | anton-ctrl's CI, by hand | anton-ctrl from an exact commit (testing) into the repository anton-ctrl-testing |
 | `drivenbymoss-release.yml` | drivenbymoss-rust's CI, by hand | drivenbymoss from an exact commit of drivenbymoss-rust main (track.yml: the fallback) |
@@ -36,7 +36,7 @@ SHA (a branch name is refused: the run would build whatever the branch is when i
 | event_type | workflow file | run-name | package, repository |
 |---|---|---|---|
 | `zynthian-ui-release` | `zynthian-release.yml` | `zynthian-ui-release <SHA>` | zynthian-ui → releases `x86_64`, `aarch64` |
-| `zynthian-ui-testing` | `zynthian-testing.yml` | `zynthian-ui-testing <SHA>` | zynthian-ui-testing → releases `x86_64`, `aarch64` |
+| `zynthian-ui-testing` | `zynthian-testing.yml` | `zynthian-ui-testing <SHA>` | zynthian-ui-testing (with uniwidgets, zyncoder-testing) → releases `x86_64`, `aarch64` |
 | `anton-ctrl-release` | `anton-ctrl-release.yml` | `anton-ctrl-release <SHA>` | anton-ctrl → releases `x86_64`, `aarch64` |
 | `anton-ctrl-testing` | `anton-ctrl-testing.yml` | `anton-ctrl-testing <SHA>` | anton-ctrl → releases `anton-ctrl-testing-x86_64`, `-aarch64` |
 | `drivenbymoss-release` | `drivenbymoss-release.yml` | `drivenbymoss-release <SHA>` | drivenbymoss → releases `x86_64`, `aarch64` |
@@ -132,6 +132,23 @@ and testing build (`zynthian-release.yml`, `zynthian-testing.yml`: `track-branch
 uniwidgets` before the build, built with zynthian-ui(-testing) when its recipe's version isn't
 published), and by `track.yml` within three hours of a push. uniwidgets' own CI dispatches
 nothing (yet). The base `0.2.1` stays until raised by hand with uniwidgets' version.
+
+### zyncoder-testing: zyncoder's testing branch
+
+zyncoder-testing (zyncoder from hjanetzek/zyncoder's branch `testing`, where new zyncore work
+lands first; `zyncoder` is `ease`, the release branch, which moves only when the matching
+zynthian-ui commits reach main) since 2026-12-21. Its recipe is generated from zyncoder's by
+`tools/zyncoder-testing.sh` (as zynthian-ui-testing's: `--check` in build.yml's plan and at the end
+of track-branches.sh; run it after changing zyncoder's PKGBUILD): `provides=zyncoder=$pkgver`,
+`conflicts=zyncoder`, group `zynthian-testing`. zynthian-ui-testing depends on it instead of
+zyncoder (`tools/zynthian-ui-testing.sh`). zynthian-ui's and the others' depends on `zyncoder` are
+unversioned, so zyncoder-testing satisfies them. A tracked recipe (`tools/track-branches.sh`, branch
+`testing`, flags `time,forced`: `pkgver` `2610_git<commit time>`; a force push to an older commit
+raises `pkgrel`). zyncoder has no CI that dispatches: it moves (and is built and published) with
+every zynthian-ui-testing build (`zynthian-testing.yml`: `track-branches.sh --only
+zyncoder-testing` before the build, as uniwidgets) and by `track.yml` within three hours of a push;
+a build of it alone runs the snapshot test with zynthian-ui-testing. By hand: `gh workflow run
+track.yml`, or `gh workflow run build.yml -f packages=zyncoder-testing -f publish=true`.
 
 ### ease-mpe: main's head, no tags
 

@@ -138,6 +138,13 @@ then start zynthian again. The configuration, snapshots and presets stay. Both p
 their branch: a CI job looks for new commits every three hours and builds and publishes them
 (their version is the commit's date).
 
+zynthian-ui-testing depends on `zyncoder-testing`, zyncoder (the zyncore library) from the branch
+`testing` of [hjanetzek/zyncoder](https://github.com/hjanetzek/zyncoder) (zyncoder is `ease`, the
+release branch), which provides and conflicts with `zyncoder`: installing zynthian-ui-testing
+replaces zyncoder too. Back: `sudo pacman -S zynthian-ui zyncoder` (zyncoder named as well:
+zyncoder-testing provides it, so pacman would keep it). Both are in the pacman group
+`zynthian-testing` (`sudo pacman -S zynthian-testing`).
+
 ## zynthian's Tk UI as we propose it upstream: zynthian-ui-tomita
 
 `zynthian-ui-tomita` is the Tk UI from the branch `strand/port` of

@@ -27,7 +27,7 @@ pkgname=zynthian-ui-testing
 _commit=a1cb474221ea0232ff551b8990e123cce62b990e
 _pyliblo3_commit=029b83a03b4f24d905f818591903411753901273
 pkgver=2610_git20261221202105
-pkgrel=1
+pkgrel=2
 provides=("zynthian-ui=$pkgver")
 conflicts=("zynthian-ui")
 # pacman group zynthian-testing: all testing packages (pacman -S zynthian-testing; zynthian-ui's
@@ -45,7 +45,7 @@ depends=('glibc' 'libgcc' 'libstdc++'
          'python-typing_extensions' 'python-pyudev' 'python-pyusb' 'python-websocket-client'
          'python-yaml'
          'alsa-lib' 'jack' 'liblo' 'libsamplerate' 'libsndfile' 'rubberband' 'sox' 'vlc'
-         'sooperlooper' 'zynthian-data' 'zynthian-help' 'zynthian-sys-config' 'zyncoder'
+         'sooperlooper' 'zynthian-data' 'zynthian-help' 'zynthian-sys-config' 'zyncoder-testing'
          'zynthian-jalv' 'uniwidgets')
 makedepends=('cmake' 'cython' 'nlohmann-json' 'python-pip' 'python-setuptools' 'python-wheel')
 # the engines zynthian runs as programs, where Arch has them (nura-builds' kiosk package depends on
