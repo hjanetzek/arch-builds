@@ -28,16 +28,16 @@
 # New versions: the `nura` commit in _commit (no patch files here).
 pkgbase=zynthian-jalv
 pkgname=('zynthian-jalv' 'zynthian-jalv-gtk')
-_commit=56314c71df5cd2e9b4fa3ff9468ccec2b160916d
+_commit=2528de828b4f3b0ecfa6f304a4bd5ba8f38a6f04
 pkgver=1.12.2_git20261220
-pkgrel=1
+pkgrel=2
 pkgdesc="zynthian's jalv: LV2 host with the asynchronous command line zynthian uses"
 arch=('x86_64' 'aarch64' 'armv7h')
 url="https://github.com/hjanetzek/jalv"
 license=('ISC')
 makedepends=('gtk3' 'jack' 'lilv' 'lv2' 'meson' 'serd' 'sord' 'sratom' 'suil' 'zix')
 source=("$pkgbase-$_commit.tar.gz::https://github.com/hjanetzek/jalv/archive/$_commit.tar.gz")
-sha512sums=('cd5df082180eda28e06e244724420a818f1e9531b92244da4540fbbbfb36bbca558f555ea866dd062494551f41bea57b8900b5b4d4fc057f9b5d6b496c06994e')
+sha512sums=('d65c8131fa666f10919e1535cbea553c2be0685bba014cb21a753cdd56ae77eb0ea23e9b6abe58b329056e51d5273df45cc5c060c75adfbaaa3c78e09cabaafb')
 
 build() {
 	cd "$srcdir/jalv-$_commit"
