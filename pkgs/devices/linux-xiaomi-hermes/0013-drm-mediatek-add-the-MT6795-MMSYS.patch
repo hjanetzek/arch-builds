@@ -14,7 +14,7 @@ Claude-Session: https://claude.ai/code/session_01FXkgPtVwnAb7GhgWvGh7Jb
  1 file changed, 2 insertions(+)
 
 diff --git a/drivers/gpu/drm/mediatek/mtk_drm_drv.c b/drivers/gpu/drm/mediatek/mtk_drm_drv.c
-index dc8e3e917..570c0fa41 100644
+index a171cd7e0..f8b1eeeee 100644
 --- a/drivers/gpu/drm/mediatek/mtk_drm_drv.c
 +++ b/drivers/gpu/drm/mediatek/mtk_drm_drv.c
 @@ -338,6 +338,8 @@ static const struct of_device_id mtk_drm_of_ids[] = {

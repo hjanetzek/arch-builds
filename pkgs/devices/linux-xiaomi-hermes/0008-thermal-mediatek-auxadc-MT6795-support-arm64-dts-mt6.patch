@@ -105,7 +105,7 @@ index 6dd706b27..34ee83e7c 100644
  			compatible = "mediatek,mt6795-i2c", "mediatek,mt8173-i2c";
  			reg = <0 0x11007000 0 0x70>, <0 0x11000100 0 0x80>;
 diff --git a/drivers/thermal/mediatek/auxadc_thermal.c b/drivers/thermal/mediatek/auxadc_thermal.c
-index 9ee2e7283..0d9ea4649 100644
+index 434f856c0..8e47c9278 100644
 --- a/drivers/thermal/mediatek/auxadc_thermal.c
 +++ b/drivers/thermal/mediatek/auxadc_thermal.c
 @@ -481,6 +481,19 @@ static const int mt8365_vts_index[MT8365_NUM_SENSORS] = { VTS1, VTS2, VTS3 };

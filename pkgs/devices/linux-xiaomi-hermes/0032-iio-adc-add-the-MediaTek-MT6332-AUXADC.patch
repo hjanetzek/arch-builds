@@ -23,10 +23,10 @@ Claude-Session: https://claude.ai/code/session_01FXkgPtVwnAb7GhgWvGh7Jb
  create mode 100644 drivers/iio/adc/mt6332-auxadc.c
 
 diff --git a/drivers/iio/adc/Kconfig b/drivers/iio/adc/Kconfig
-index 415e519ad..d8776cd99 100644
+index a802d8ee4..11c9b9795 100644
 --- a/drivers/iio/adc/Kconfig
 +++ b/drivers/iio/adc/Kconfig
-@@ -1198,6 +1198,13 @@ config MEDIATEK_MT6323_AUXADC
+@@ -1237,6 +1237,13 @@ config MEDIATEK_MT6323_AUXADC
  	  This driver can also be built as a module. If so, the module will be
  	  called mt6323-auxadc.
  
@@ -41,10 +41,10 @@ index 415e519ad..d8776cd99 100644
  	tristate "MediaTek MT6359 PMIC AUXADC driver"
  	depends on MFD_MT6397
 diff --git a/drivers/iio/adc/Makefile b/drivers/iio/adc/Makefile
-index dcec0abb0..b4e0c4a90 100644
+index 9e82c21db..4bc82f2d4 100644
 --- a/drivers/iio/adc/Makefile
 +++ b/drivers/iio/adc/Makefile
-@@ -102,6 +102,7 @@ obj-$(CONFIG_MCP3422) += mcp3422.o
+@@ -105,6 +105,7 @@ obj-$(CONFIG_MCP3422) += mcp3422.o
  obj-$(CONFIG_MCP3564) += mcp3564.o
  obj-$(CONFIG_MCP3911) += mcp3911.o
  obj-$(CONFIG_MEDIATEK_MT6323_AUXADC) += mt6323-auxadc.o
@@ -222,7 +222,7 @@ index 000000000..8810a726c
 +MODULE_DESCRIPTION("MediaTek MT6332 AUXADC");
 +MODULE_LICENSE("GPL");
 diff --git a/drivers/mfd/mt6397-core.c b/drivers/mfd/mt6397-core.c
-index bb36900ba..5ddc73beb 100644
+index acb52eea1..ff5bcb78d 100644
 --- a/drivers/mfd/mt6397-core.c
 +++ b/drivers/mfd/mt6397-core.c
 @@ -213,6 +213,9 @@ static const struct mfd_cell mt6331_mt6332_devs[] = {

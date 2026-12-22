@@ -20,7 +20,7 @@ Claude-Session: https://claude.ai/code/session_01FXkgPtVwnAb7GhgWvGh7Jb
  3 files changed, 28 insertions(+), 1 deletion(-)
 
 diff --git a/drivers/mfd/mt6397-core.c b/drivers/mfd/mt6397-core.c
-index 5ddc73beb..80ffac338 100644
+index ff5bcb78d..08131af52 100644
 --- a/drivers/mfd/mt6397-core.c
 +++ b/drivers/mfd/mt6397-core.c
 @@ -109,6 +109,11 @@ static const struct resource mt6357_keys_resources[] = {
@@ -47,7 +47,7 @@ index 5ddc73beb..80ffac338 100644
  		.name = "mt6331-regulator",
  		.of_compatible = "mediatek,mt6331-regulator"
 diff --git a/drivers/power/reset/mt6323-poweroff.c b/drivers/power/reset/mt6323-poweroff.c
-index c66334754..eb5c8ff54 100644
+index 77653b204..32acf3180 100644
 --- a/drivers/power/reset/mt6323-poweroff.c
 +++ b/drivers/power/reset/mt6323-poweroff.c
 @@ -20,15 +20,22 @@ struct mt6323_pwrc {
@@ -100,7 +100,7 @@ index c66334754..eb5c8ff54 100644
  		.name   = "mt6323-pwrc",
  		.of_match_table = mt6323_pwrc_dt_match,
 diff --git a/include/linux/mfd/mt6397/rtc.h b/include/linux/mfd/mt6397/rtc.h
-index 27883af44..98d34add0 100644
+index f4da579ec..67e8793ec 100644
 --- a/include/linux/mfd/mt6397/rtc.h
 +++ b/include/linux/mfd/mt6397/rtc.h
 @@ -15,6 +15,8 @@

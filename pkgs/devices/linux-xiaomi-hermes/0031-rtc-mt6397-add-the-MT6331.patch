@@ -15,10 +15,10 @@ Claude-Session: https://claude.ai/code/session_01FXkgPtVwnAb7GhgWvGh7Jb
  1 file changed, 1 insertion(+)
 
 diff --git a/drivers/rtc/rtc-mt6397.c b/drivers/rtc/rtc-mt6397.c
-index 3d857681f..d312e9a28 100644
+index ab402f9f8..ba3563de1 100644
 --- a/drivers/rtc/rtc-mt6397.c
 +++ b/drivers/rtc/rtc-mt6397.c
-@@ -331,6 +331,7 @@ static const struct mtk_rtc_data mt6397_rtc_data = {
+@@ -420,6 +420,7 @@ static const struct mtk_rtc_data mt6397_rtc_data = {
  
  static const struct of_device_id mt6397_rtc_of_match[] = {
  	{ .compatible = "mediatek,mt6323-rtc", .data = &mt6397_rtc_data },

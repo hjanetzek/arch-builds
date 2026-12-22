@@ -23,7 +23,7 @@ Claude-Session: https://claude.ai/code/session_01FXkgPtVwnAb7GhgWvGh7Jb
  1 file changed, 44 insertions(+), 18 deletions(-)
 
 diff --git a/drivers/leds/leds-mt6323.c b/drivers/leds/leds-mt6323.c
-index e539bec48..03f67d2e7 100644
+index 0b89b4bad..185e01ce1 100644
 --- a/drivers/leds/leds-mt6323.c
 +++ b/drivers/leds/leds-mt6323.c
 @@ -29,14 +29,11 @@

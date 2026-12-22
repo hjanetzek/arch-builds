@@ -15,13 +15,13 @@ Claude-Session: https://claude.ai/code/session_01FXkgPtVwnAb7GhgWvGh7Jb
  1 file changed, 1 insertion(+)
 
 diff --git a/drivers/cpufreq/mediatek-cpufreq.c b/drivers/cpufreq/mediatek-cpufreq.c
-index 51066c277..5f2fd21b7 100644
+index d95fb581f..1652efb9b 100644
 --- a/drivers/cpufreq/mediatek-cpufreq.c
 +++ b/drivers/cpufreq/mediatek-cpufreq.c
-@@ -647,6 +647,7 @@ static struct cpufreq_driver mtk_cpufreq_driver = {
- 	.init = mtk_cpufreq_init,
+@@ -649,6 +649,7 @@ static struct cpufreq_driver mtk_cpufreq_driver = {
  	.exit = mtk_cpufreq_exit,
  	.register_em = cpufreq_register_em_with_opp,
+ 	.suspend = cpufreq_generic_suspend,
 +	.set_boost = cpufreq_boost_set_sw,	/* turbo-mode OPPs: only with boost on */
  	.name = "mtk-cpufreq",
  };

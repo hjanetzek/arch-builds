@@ -28,7 +28,7 @@ Claude-Session: https://claude.ai/code/session_01FXkgPtVwnAb7GhgWvGh7Jb
  1 file changed, 78 insertions(+), 21 deletions(-)
 
 diff --git a/drivers/phy/mediatek/phy-mtk-tphy.c b/drivers/phy/mediatek/phy-mtk-tphy.c
-index acf506529..e6ac9b820 100644
+index 22273a4df..9481c90b1 100644
 --- a/drivers/phy/mediatek/phy-mtk-tphy.c
 +++ b/drivers/phy/mediatek/phy-mtk-tphy.c
 @@ -111,6 +111,9 @@
@@ -275,7 +275,7 @@ index acf506529..e6ac9b820 100644
  	{ .compatible = "mediatek,mt8173-u3phy", .data = &mt8173_pdata },
  	{ .compatible = "mediatek,mt8195-tphy", .data = &mt8195_pdata },
  	{ .compatible = "mediatek,generic-tphy-v1", .data = &tphy_v1_pdata },
-@@ -1642,6 +1690,15 @@ static int mtk_tphy_probe(struct platform_device *pdev)
+@@ -1641,6 +1689,15 @@ static int mtk_tphy_probe(struct platform_device *pdev)
  		if (IS_ERR(instance->port_base))
  			return PTR_ERR(instance->port_base);
  

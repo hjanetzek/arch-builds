@@ -19,7 +19,7 @@ Claude-Session: https://claude.ai/code/session_01FXkgPtVwnAb7GhgWvGh7Jb
  2 files changed, 45 insertions(+), 4 deletions(-)
 
 diff --git a/drivers/mfd/mt6397-core.c b/drivers/mfd/mt6397-core.c
-index 97c14658e..bb36900ba 100644
+index 0563aca9d..acb52eea1 100644
 --- a/drivers/mfd/mt6397-core.c
 +++ b/drivers/mfd/mt6397-core.c
 @@ -109,6 +109,10 @@ static const struct resource mt6357_keys_resources[] = {

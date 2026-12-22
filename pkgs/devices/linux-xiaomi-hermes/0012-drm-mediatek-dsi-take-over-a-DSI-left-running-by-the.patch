@@ -20,10 +20,10 @@ Claude-Session: https://claude.ai/code/session_01FXkgPtVwnAb7GhgWvGh7Jb
  1 file changed, 19 insertions(+), 1 deletion(-)
 
 diff --git a/drivers/gpu/drm/mediatek/mtk_dsi.c b/drivers/gpu/drm/mediatek/mtk_dsi.c
-index 796113933..dc3923b90 100644
+index 299a42c34..1d31a786e 100644
 --- a/drivers/gpu/drm/mediatek/mtk_dsi.c
 +++ b/drivers/gpu/drm/mediatek/mtk_dsi.c
-@@ -649,10 +649,13 @@ static irqreturn_t mtk_dsi_irq(int irq, void *dev_id)
+@@ -652,10 +652,13 @@ static irqreturn_t mtk_dsi_irq(int irq, void *dev_id)
  	status = readl(dsi->regs + DSI_INTSTA) & flag;
  
  	if (status) {
@@ -38,7 +38,7 @@ index 796113933..dc3923b90 100644
  
  		mtk_dsi_mask(dsi, DSI_INTSTA, status, 0);
  		mtk_dsi_irq_data_set(dsi, status);
-@@ -737,6 +740,8 @@ static int mtk_dsi_poweron(struct mtk_dsi *dsi)
+@@ -740,6 +743,8 @@ static int mtk_dsi_poweron(struct mtk_dsi *dsi)
  		       dsi->regs + dsi->driver_data->reg_shadow_dbg_off);
  
  	mtk_dsi_reset_engine(dsi);
@@ -47,7 +47,7 @@ index 796113933..dc3923b90 100644
  	mtk_dsi_phy_timconfig(dsi);
  
  	mtk_dsi_ps_control(dsi, true);
-@@ -1251,6 +1256,19 @@ static int mtk_dsi_probe(struct platform_device *pdev)
+@@ -1261,6 +1266,19 @@ static int mtk_dsi_probe(struct platform_device *pdev)
  	if (ret < 0)
  		return dev_err_probe(dev, ret, "Failed to register DSI host\n");
  

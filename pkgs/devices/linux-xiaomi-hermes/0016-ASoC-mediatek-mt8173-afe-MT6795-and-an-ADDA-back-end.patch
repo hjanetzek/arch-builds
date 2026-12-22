@@ -63,7 +63,7 @@ index 34ee83e7c..4f6e2285c 100644
  			compatible = "mediatek,mt6795-mmc";
  			reg = <0 0x11230000 0 0x1000>;
 diff --git a/sound/soc/mediatek/mt8173/mt8173-afe-pcm.c b/sound/soc/mediatek/mt8173/mt8173-afe-pcm.c
-index 69cadc91c..d97c5ecef 100644
+index 855ecf8ca..c63a1e1a7 100644
 --- a/sound/soc/mediatek/mt8173/mt8173-afe-pcm.c
 +++ b/sound/soc/mediatek/mt8173/mt8173-afe-pcm.c
 @@ -60,7 +60,15 @@
@@ -262,7 +262,7 @@ index 69cadc91c..d97c5ecef 100644
  	{"VUL", NULL, "O09"},
  	{"VUL", NULL, "O10"},
  	{"I03", NULL, "I2S Capture"},
-@@ -1183,6 +1343,7 @@ static void mt8173_afe_pcm_dev_remove(struct platform_device *pdev)
+@@ -1175,6 +1335,7 @@ static void mt8173_afe_pcm_dev_remove(struct platform_device *pdev)
  }
  
  static const struct of_device_id mt8173_afe_pcm_dt_match[] = {

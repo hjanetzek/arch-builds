@@ -19,10 +19,10 @@ Claude-Session: https://claude.ai/code/session_01FXkgPtVwnAb7GhgWvGh7Jb
  create mode 100644 drivers/gpu/drm/panel/panel-xiaomi-hermes-nt35596.c
 
 diff --git a/drivers/gpu/drm/panel/Kconfig b/drivers/gpu/drm/panel/Kconfig
-index 67fc67134..0fa8b5389 100644
+index 7a520b4d6..fd6d3ef49 100644
 --- a/drivers/gpu/drm/panel/Kconfig
 +++ b/drivers/gpu/drm/panel/Kconfig
-@@ -55,6 +55,15 @@ config DRM_PANEL_AUO_A030JTN01
+@@ -56,6 +56,15 @@ config DRM_PANEL_AUO_A030JTN01
  	  Say Y here to enable support for the AUO A030JTN01 320x480 3.0" panel
  	  as found in the YLM RS-97 handheld gaming console.
  
@@ -39,10 +39,10 @@ index 67fc67134..0fa8b5389 100644
  	tristate "Boe BF060Y8M-AJ0 panel"
  	depends on OF
 diff --git a/drivers/gpu/drm/panel/Makefile b/drivers/gpu/drm/panel/Makefile
-index 3b523cf37..000884582 100644
+index da5175909..47c1306fc 100644
 --- a/drivers/gpu/drm/panel/Makefile
 +++ b/drivers/gpu/drm/panel/Makefile
-@@ -137,3 +137,4 @@ obj-$(CONFIG_DRM_PANEL_VISIONOX_VTDR6130) += panel-visionox-vtdr6130.o
+@@ -141,3 +141,4 @@ obj-$(CONFIG_DRM_PANEL_VISIONOX_VTDR6130) += panel-visionox-vtdr6130.o
  obj-$(CONFIG_DRM_PANEL_VISIONOX_R66451) += panel-visionox-r66451.o
  obj-$(CONFIG_DRM_PANEL_WIDECHIPS_WS2401) += panel-widechips-ws2401.o
  obj-$(CONFIG_DRM_PANEL_XINPENG_XPP055C272) += panel-xinpeng-xpp055c272.o

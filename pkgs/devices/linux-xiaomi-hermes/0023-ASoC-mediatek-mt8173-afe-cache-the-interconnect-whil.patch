@@ -18,7 +18,7 @@ Claude-Session: https://claude.ai/code/session_01FXkgPtVwnAb7GhgWvGh7Jb
  1 file changed, 30 insertions(+), 1 deletion(-)
 
 diff --git a/sound/soc/mediatek/mt8173/mt8173-afe-pcm.c b/sound/soc/mediatek/mt8173/mt8173-afe-pcm.c
-index 562e513f2..378d897b3 100644
+index 434178c8e..4f0d536b1 100644
 --- a/sound/soc/mediatek/mt8173/mt8173-afe-pcm.c
 +++ b/sound/soc/mediatek/mt8173/mt8173-afe-pcm.c
 @@ -1064,12 +1064,33 @@ static const struct mtk_base_irq_data irq_data[MT8173_AFE_IRQ_NUM] = {
@@ -68,7 +68,7 @@ index 562e513f2..378d897b3 100644
  			   AUD_TCON0_PDN_AFE, AUD_TCON0_PDN_AFE);
 @@ -1168,6 +1192,9 @@ static int mt8173_afe_runtime_resume(struct device *dev)
  	if (ret)
- 		goto err_i2s2_m;
+ 		goto err_i2s1_m;
  
 +	regcache_cache_only(afe->regmap, false);
 +	regcache_sync(afe->regmap);
@@ -76,7 +76,7 @@ index 562e513f2..378d897b3 100644
  	/* enable AFE clk */
  	regmap_update_bits(afe->regmap, AUDIO_TOP_CON0, AUD_TCON0_PDN_AFE, 0);
  
-@@ -1256,6 +1283,8 @@ static int mt8173_afe_pcm_dev_probe(struct platform_device *pdev)
+@@ -1254,6 +1281,8 @@ static int mt8173_afe_pcm_dev_probe(struct platform_device *pdev)
  					    &mt8173_afe_regmap_config);
  	if (IS_ERR(afe->regmap))
  		return PTR_ERR(afe->regmap);

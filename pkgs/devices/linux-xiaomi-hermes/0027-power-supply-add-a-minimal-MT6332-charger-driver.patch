@@ -51,7 +51,7 @@ index 572a0f3dd..2f1c5ae8a 100644
  };
  
 diff --git a/drivers/mfd/mt6397-core.c b/drivers/mfd/mt6397-core.c
-index 0241e982a..97c14658e 100644
+index 18c4809c0..0563aca9d 100644
 --- a/drivers/mfd/mt6397-core.c
 +++ b/drivers/mfd/mt6397-core.c
 @@ -209,6 +209,9 @@ static const struct mfd_cell mt6331_mt6332_devs[] = {
@@ -65,7 +65,7 @@ index 0241e982a..97c14658e 100644
  };
  
 diff --git a/drivers/power/supply/Kconfig b/drivers/power/supply/Kconfig
-index b89ef40df..763ecf2ec 100644
+index ee7dc5f26..d2b812997 100644
 --- a/drivers/power/supply/Kconfig
 +++ b/drivers/power/supply/Kconfig
 @@ -705,6 +705,14 @@ config CHARGER_MP2629

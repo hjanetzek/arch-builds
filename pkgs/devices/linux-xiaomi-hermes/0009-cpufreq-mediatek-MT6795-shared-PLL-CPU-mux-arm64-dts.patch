@@ -120,7 +120,7 @@ index f9a9da46c..a839d309b 100644
  	status = "okay";
  };
 diff --git a/drivers/cpufreq/cpufreq-dt-platdev.c b/drivers/cpufreq/cpufreq-dt-platdev.c
-index 371ca1fe9..bd97a5ea2 100644
+index bce4c8757..14ba182d6 100644
 --- a/drivers/cpufreq/cpufreq-dt-platdev.c
 +++ b/drivers/cpufreq/cpufreq-dt-platdev.c
 @@ -137,6 +137,7 @@ static const struct of_device_id blocklist[] __initconst = {
@@ -132,7 +132,7 @@ index 371ca1fe9..bd97a5ea2 100644
  	{ .compatible = "mediatek,mt8173", },
  	{ .compatible = "mediatek,mt8176", },
 diff --git a/drivers/cpufreq/mediatek-cpufreq.c b/drivers/cpufreq/mediatek-cpufreq.c
-index 052ca7cd2..51066c277 100644
+index b3d059a2e..d95fb581f 100644
 --- a/drivers/cpufreq/mediatek-cpufreq.c
 +++ b/drivers/cpufreq/mediatek-cpufreq.c
 @@ -44,6 +44,12 @@ struct mtk_cpu_dvfs_info {
@@ -182,7 +182,7 @@ index 052ca7cd2..51066c277 100644
  	info->inter_clk = clk_get(cpu_dev, "intermediate");
  	if (IS_ERR(info->inter_clk)) {
  		ret = PTR_ERR(info->inter_clk);
-@@ -749,6 +772,7 @@ static const struct of_device_id mtk_cpufreq_machines[] __initconst __maybe_unus
+@@ -751,6 +774,7 @@ static const struct of_device_id mtk_cpufreq_machines[] __initconst __maybe_unus
  	{ .compatible = "mediatek,mt2712", .data = &mt2701_platform_data },
  	{ .compatible = "mediatek,mt7622", .data = &mt7622_platform_data },
  	{ .compatible = "mediatek,mt7623", .data = &mt7623_platform_data },

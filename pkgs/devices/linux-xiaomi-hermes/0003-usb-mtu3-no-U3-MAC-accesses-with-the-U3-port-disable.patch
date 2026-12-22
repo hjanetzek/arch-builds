@@ -15,7 +15,7 @@ Claude-Session: https://claude.ai/code/session_01FXkgPtVwnAb7GhgWvGh7Jb
  1 file changed, 11 insertions(+), 5 deletions(-)
 
 diff --git a/drivers/usb/mtu3/mtu3_core.c b/drivers/usb/mtu3/mtu3_core.c
-index a40bf5bad..67a7ed2dc 100644
+index fc274646f..3118291f4 100644
 --- a/drivers/usb/mtu3/mtu3_core.c
 +++ b/drivers/usb/mtu3/mtu3_core.c
 @@ -181,8 +181,12 @@ static void mtu3_intr_status_clear(struct mtu3 *mtu)

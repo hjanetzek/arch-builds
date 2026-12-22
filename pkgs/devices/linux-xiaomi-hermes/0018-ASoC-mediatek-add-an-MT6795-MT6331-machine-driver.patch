@@ -17,10 +17,10 @@ Claude-Session: https://claude.ai/code/session_01FXkgPtVwnAb7GhgWvGh7Jb
  create mode 100644 sound/soc/mediatek/mt8173/mt6795-mt6331.c
 
 diff --git a/sound/soc/mediatek/Kconfig b/sound/soc/mediatek/Kconfig
-index 224746e76..1755982f7 100644
+index ff2869641..6588a8eed 100644
 --- a/sound/soc/mediatek/Kconfig
 +++ b/sound/soc/mediatek/Kconfig
-@@ -96,6 +96,14 @@ config SND_SOC_MT8173
+@@ -121,6 +121,14 @@ config SND_SOC_MT8173
  	  Select Y if you have such device.
  	  Ex: MT8173
  

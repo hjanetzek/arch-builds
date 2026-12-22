@@ -88,7 +88,7 @@ index 171cbf4b3..52ea5623d 100644
  			compatible = "mediatek,mt6331-sound";
  		};
 diff --git a/drivers/mfd/mt6397-core.c b/drivers/mfd/mt6397-core.c
-index 80ffac338..ccdb1e7aa 100644
+index 08131af52..2d555d434 100644
 --- a/drivers/mfd/mt6397-core.c
 +++ b/drivers/mfd/mt6397-core.c
 @@ -204,6 +204,9 @@ static const struct mfd_cell mt6331_mt6332_devs[] = {
