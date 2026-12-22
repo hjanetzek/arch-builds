@@ -1,0 +1,24 @@
+aeolus -t hangs on exit (/exit, quit, end of input): main deletes the text interface while its
+reader thread still waits on its own event queue (Reader::thr_main, get_event). glibc's
+pthread_cond_destroy() waits for that waiter forever (musl doesn't wait; undefined either way).
+The process ends right after: don't delete the text interface or unload its library.
+--- a/source/main.cc
++++ b/source/main.cc
+@@ -284,8 +284,15 @@
+     delete model;
+     delete slave;
+     delete osc;
+-    delete iface;
+-    dlclose(so_handle);
++    // The text interface's reader thread never ends: it still waits on its own event queue (or
++    // in readline). Deleting it destroys that condition variable under a waiter, and glibc's
++    // pthread_cond_destroy() then waits forever: aeolus -t hangs on /exit, quit or end of input.
++    // The process ends here anyway: leave the interface (and its library) alone.
++    if (!t_opt)
++    {
++        delete iface;
++        dlclose(so_handle);
++    }
+ 
+     return 0;
+ }

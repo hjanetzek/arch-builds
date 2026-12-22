@@ -1,0 +1,54 @@
+OSC /retune, /recall_preset, /store_preset: zynthian's OSC handler read the message's arguments
+with two tosc_getNext*() calls in one constructor call. C++ leaves the evaluation order of
+function arguments unspecified; GCC on x86_64 evaluates them right to left, so /retune (f 440.0,
+i 1) became freq = 1.4e-45 (the int's bits), temperament = 1138491392 (440.0f's bits). Then
+scales[_itemp] (slave thread, wavetables) and _temped[M->_temp] (Tiface::handle_ifc_retune) read
+far out of range: segfault right after zynthian's set_tuning, every time. The presets' bank and
+preset numbers were swapped the same way. Read the arguments into locals, in order; and let
+Model::retune ignore a temperament out of range or a nonsense pitch.
+diff --git a/source/model.cc b/source/model.cc
+index 625268c..ee765a7 100644
+--- a/source/model.cc
++++ b/source/model.cc
+@@ -763,7 +763,9 @@ void Model::midi_off(int keybd)
+ 
+ void Model::retune(float freq, int temp)
+ {
+-    if (_ready)
++    // scales[temp] is read by the slave thread (wavetables) and the interfaces print its label:
++    // ignore a temperament out of range or a nonsense pitch (answered with the current tuning).
++    if (_ready && temp >= 0 && temp < NSCALES && freq > 0.0f && freq < 1000.0f)
+     {
+         _fbase = freq;
+         _itemp = temp;
+diff --git a/source/osc.cc b/source/osc.cc
+index 38c5f4b..defd439 100644
+--- a/source/osc.cc
++++ b/source/osc.cc
+@@ -143,11 +143,23 @@ void Osc::process_osc(tosc_message *osc_msg)
+     else if (strcmp(tosc_getAddress(osc_msg), "/save") == 0)
+         send_event(TO_MODEL, new ITC_mesg(MT_IFC_SAVE));
+     else if (strcmp(tosc_getAddress(osc_msg), "/retune") == 0 && strcmp(tosc_getFormat(osc_msg), "fi") == 0)
+-        send_event(TO_MODEL, new M_ifc_retune(tosc_getNextFloat(osc_msg), tosc_getNextInt32(osc_msg)));
++    {
++        float freq = tosc_getNextFloat(osc_msg);
++        int temp = tosc_getNextInt32(osc_msg);
++        send_event(TO_MODEL, new M_ifc_retune(freq, temp));
++    }
+     else if (strcmp(tosc_getAddress(osc_msg), "/recall_preset") == 0 && strcmp(tosc_getFormat(osc_msg), "ii") == 0)
+-        send_event(TO_MODEL, new M_ifc_preset(MT_IFC_PRRCL, tosc_getNextInt32(osc_msg), tosc_getNextInt32(osc_msg), 0, 0));
++    {
++        int bank = tosc_getNextInt32(osc_msg);
++        int pres = tosc_getNextInt32(osc_msg);
++        send_event(TO_MODEL, new M_ifc_preset(MT_IFC_PRRCL, bank, pres, 0, 0));
++    }
+     else if (strcmp(tosc_getAddress(osc_msg), "/store_preset") == 0 && strcmp(tosc_getFormat(osc_msg), "ii") == 0)
+-        send_event(TO_MODEL, new M_ifc_preset(MT_IFC_PRSTO, tosc_getNextInt32(osc_msg), tosc_getNextInt32(osc_msg), 0, 0));
++    {
++        int bank = tosc_getNextInt32(osc_msg);
++        int pres = tosc_getNextInt32(osc_msg);
++        send_event(TO_MODEL, new M_ifc_preset(MT_IFC_PRSTO, bank, pres, 0, 0));
++    }
+     else if (strcmp(tosc_getAddress(osc_msg), "/inc_preset") == 0)
+         send_event(TO_MODEL, new ITC_mesg(MT_IFC_PRINC));
+     else if (strcmp(tosc_getAddress(osc_msg), "/dec_preset") == 0)

@@ -8,10 +8,13 @@
 # upstream's (no OSC): same package name, [arch-builds] before [extra] makes this one win.
 # mlock-memlock-limit.patch: mlockall(MCL_FUTURE) only without a memlock limit; under the user's
 # 8 MB limit later mappings fail and libpipewire crashes in its protocol thread.
+# aeolus-osc-arg-order.patch: zynthian's OSC handler read /retune's (and the presets') arguments
+# in unspecified order; GCC on x86_64 swaps them: temperament 1138491392, segfault on every start.
+# aeolus-txt-exit-hang.patch: -t hung on exit (glibc's pthread_cond_destroy under a waiter).
 pkgname=aeolus
 _commit=0f543acedc8a4386d2ea3cdabcd0fd32e9fc0d77
 pkgver=0.10.4_git20240522
-pkgrel=1
+pkgrel=2
 pkgdesc="Aeolus pipe organ synthesizer (zynthian's fork, with OSC)"
 arch=('x86_64' 'aarch64' 'armv7h')
 url="https://github.com/zynthian/aeolus"
@@ -19,13 +22,19 @@ license=('GPL-3.0-or-later')
 depends=('glibc' 'libgcc' 'libstdc++' 'alsa-lib' 'clthreads' 'clxclient' 'jack' 'libx11' 'readline')
 makedepends=('freetype2' 'libxft')
 source=("$pkgname-$_commit.tar.gz::https://github.com/zynthian/$pkgname/archive/$_commit.tar.gz"
-        "mlock-memlock-limit.patch")
+        "mlock-memlock-limit.patch"
+        "aeolus-osc-arg-order.patch"
+        "aeolus-txt-exit-hang.patch")
 sha512sums=('f46d6bf11091b75a7db6e2b4f9cdce25c62fe77c73fd31ab8a253b452e6a99633532cedd9d754fbb14fb010525b3c0a88734f1b39bd5b50360a44bd08de05baa'
-            'f639de733feeb253a98e1b8a686b19031d63bda764598a183a3de014db46fa8846ab9a5b7d37bc4d918ab32599e453d5cb0b662d4d88247ac479f7518af94bf4')
+            'f639de733feeb253a98e1b8a686b19031d63bda764598a183a3de014db46fa8846ab9a5b7d37bc4d918ab32599e453d5cb0b662d4d88247ac479f7518af94bf4'
+            'ab68ea96d9f443c9369fda7f662117c07c3910a4fa815fa09581ad9dc64cd894a88ca324cb355e03a224dd2a972fd7105af26c3ceeecd521762faee39c3ad172'
+            '833e1d3815a542bca4d87b7cbb3e82adacb0e1b9cd4841ce0ac0ac13b5af0e477f5f31c738484ef7394634c288c594cc83e90f8ebd3af8bccd914ee3ec67f0d9')
 
 prepare() {
 	cd "$srcdir/$pkgname-$_commit"
 	patch -Np1 -i "$srcdir/mlock-memlock-limit.patch"
+	patch -Np1 -i "$srcdir/aeolus-osc-arg-order.patch"
+	patch -Np1 -i "$srcdir/aeolus-txt-exit-hang.patch"
 	sed -i 's/-march=native//' source/Makefile
 }
 
