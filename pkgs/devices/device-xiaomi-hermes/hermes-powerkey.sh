@@ -19,8 +19,9 @@
 # logind ignores the key (logind.conf.d/50-hermes-powerkey.conf).
 # The idle timeout, a safeguard while MicroDexed-touch keeps computing when nothing plays: without
 # a press of the power key for IDLE seconds (default 1800, 0: off) the MDT session (OpenRC
-# hermes-mdt, systemd hermes-mdt@<user>) is stopped and the screen goes off; the next press starts
-# it again with the screen. No suspend (s2idle isn't brought up on this phone): it charges on.
+# hermes-mdt, systemd mdt-kiosk@<user> or hermes-mdt@<user>) is stopped and the screen goes off;
+# the next press starts it again with the screen. No suspend (s2idle isn't brought up on this
+# phone): it charges on.
 find_input() {	# input device directory by name
 	for d in /sys/class/input/input*; do
 		[ "$(cat "$d/name" 2>/dev/null)" = "$1" ] && { echo "$d"; return 0; }
@@ -47,7 +48,8 @@ rm -f "$idlefile"
 
 mdt_running() {	# the running MDT session(s): systemd units or the OpenRC service
 	if [ -d /run/systemd/system ]; then
-		systemctl list-units --state=active --plain --no-legend 'hermes-mdt@*' | awk '{print $1}'
+		systemctl list-units --state=active --plain --no-legend 'mdt-kiosk@*' 'hermes-mdt@*' |
+			awk '{print $1}'
 	elif rc-service hermes-mdt status >/dev/null 2>&1; then
 		echo hermes-mdt
 	fi

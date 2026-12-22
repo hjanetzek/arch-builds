@@ -64,4 +64,18 @@ PERFORMANCE/0.., SYNTHDRUMS) and `SD.rate` (48000), MDT logged `SD card: .../SD`
 on `system:playback_1/2` plus `midi_in`/`midi_out`, `ping` → `pong`, `status` (dropout=0); three
 notes over `vmidi`: per-second peaks 0 0 0 0 0 before them, 3449 6787 3736 1762 after.
 
-**hermes:** `device-xiaomi-hermes`' `hermes-mdt@<user>.service` runs it (devices/xiaomi-hermes.md).
+**The session (pkgs/engines/mdt-kiosk):** MDT as the session a machine boots into, on the DRM
+display with PipeWire's JACK, no display manager or compositor (MDT draws into a DRM dumb buffer).
+`mdt-kiosk-setup USER` once (groups audio, video, input; `mdt-kiosk@USER.service` enabled), then
+it starts at boot. `/usr/lib/mdt-kiosk/mdt-session` starts PipeWire and WirePlumber with a fixed
+quantum (`JACK_PERIOD`, default 128), MDT through `pw-jack` (`--audio --display drm --rotate
+$MDT_ROTATE`, or `MDT_ARGS`), sets its audio threads (`MDT_THREADS`, default 3) over the control
+port and links its outputs to the sink again after a UCM profile switch (headphones in/out). A
+device package adds hooks: `/usr/lib/mdt-kiosk/conf.d/*.conf` (defaults under
+`/etc/default/mdt-kiosk`), `setup.d/*` (root, `start`/`stop`), `session.d/*` (beside MDT).
+Logs: `/tmp/mdt.log`, `/tmp/pipewire.log`, `/tmp/wireplumber.log`; PipeWire's socket is in
+`/run/mdt-kiosk` (`XDG_RUNTIME_DIR=/run/mdt-kiosk pw-top`).
+
+**hermes:** `device-xiaomi-hermes` brings its hooks (rotation, governor, backlight, keys):
+devices/xiaomi-hermes.md. Tested 2026-12-22 on the phone (Arch, kernel 7.4): boots into MDT,
+display, touch, speaker/headphones, keys.

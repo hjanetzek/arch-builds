@@ -2,14 +2,15 @@
 # The Xiaomi Redmi Note 2 (hermes, MediaTek MT6795T) on Arch Linux ARM, docs/devices/xiaomi-hermes.md:
 # the mainline kernel, the deviceinfo for postmarketos-mkinitfs/boot-deploy (an Android boot.img v0
 # for LK in /boot/boot.img), the USB network of nura-builds' scheme (172.16.45.1, the PC .2, fixed
-# host-side MAC), the power key / screen timeout service, the sound card's UCM and the
-# MicroDexed-touch session service. From nura-builds' device-xiaomi-hermes r7 (overlays/hermes;
+# host-side MAC), the power key / screen timeout service, the sound card's UCM and the phone's
+# parts of the MicroDexed-touch session. From nura-builds' device-xiaomi-hermes r7 (overlays/hermes;
 # its mainline subpackage), OpenRC services as systemd units:
 # - hermes-powerkey.service (enabled by the preset): the power key toggles the screen, 5 min
 #   timeout (burn-in protection), held 3 s reboot, 8 s power off; logind ignores the key
-# - hermes-mdt@<user>.service (not enabled): MDT on DRM with PipeWire's JACK; microdexed-touch
-#   (pkgs/engines), pipewire-jack (provides its jack) and wireplumber are optional: only the session
-#   needs them
+# - the MicroDexed-touch session is mdt-kiosk's (pkgs/engines/mdt-kiosk; mdt-kiosk-setup USER boots
+#   into it): this package adds its hooks: the defaults (rotation 90, the ondemand governor, the
+#   backlight: /usr/lib/mdt-kiosk/conf.d/50-xiaomi-hermes.conf), the root hook (governor and
+#   backlight, setup.d) and the keys relayed to MDT's control port (hermes-mdt-keys, session.d)
 # - the USB network after the initramfs: systemd-networkd (DHCP server for the PC, the PC as the
 #   default route) instead of unudhcpd's OpenRC service; the initramfs reads /etc/unudhcpd.conf
 # - python: android-tools' mkbootimg is a Python script (ALARM's android-tools doesn't depend on it)
@@ -19,7 +20,7 @@
 # Not ported: the downstream kernel (3.10), hermes-mainline-log (bring-up only).
 pkgname=device-xiaomi-hermes
 pkgver=1
-pkgrel=8
+pkgrel=9
 pkgdesc="Xiaomi Redmi Note 2 (mainline): deviceinfo, boot image, USB network, power key, sound"
 arch=('aarch64')
 url="https://github.com/hjanetzek/arch-builds/blob/main/docs/devices/xiaomi-hermes.md"
@@ -34,7 +35,7 @@ depends=('bash'
 	'alsa-ucm-conf'
 	'alsa-utils'
 	# the sound server: PipeWire with its JACK and ALSA layers, so that pacman takes pipewire-jack
-	# (not jack2) for microdexed-touch's jack dependency (hermes-mdt runs it through pw-jack);
+	# (not jack2) for microdexed-touch's jack dependency (mdt-kiosk runs it through pw-jack);
 	# rtkit lets PipeWire raise its main thread's priority
 	'pipewire'
 	'pipewire-jack'
@@ -44,11 +45,8 @@ depends=('bash'
 	'systemd'
 	'terminus-font'
 	'util-linux')
-optdepends=('microdexed-touch: the MDT session (hermes-mdt@.service)'
-	'pipewire-jack: the MDT session'
-	'wireplumber: the MDT session')
+optdepends=('mdt-kiosk: boot into MicroDexed-touch (mdt-kiosk-setup USER)')
 backup=('etc/unudhcpd.conf'
-	'etc/default/hermes-mdt'
 	'etc/default/hermes-powerkey')
 install=device-xiaomi-hermes.install
 source=(deviceinfo
@@ -65,34 +63,32 @@ source=(deviceinfo
 	hermes-powerkey.default
 	hermes-powerkey-logind.conf
 	screen-on.sh
-	hermes-mdt.sh
 	hermes-mdt-keys.py
-	hermes-mdt@.service
-	hermes-mdt-setup.sh
-	hermes-mdt.default
+	mdt-kiosk-hermes.conf
+	mdt-kiosk-hermes-setup.sh
+	mdt-kiosk-hermes-keys.sh
 	LICENSE
 	wait-online.conf)
 sha512sums=('2f66216aa801596ab0dab859de0903b3c705756df225040751dc30a48584dd9794a9e306b8493dbd03f4e5a8cf6b13bf03c23af7c7d45b9af242558a161882cd'
-	'9c7475df4c951c5a47f60e66a15fbf4349c57a2eff72a7413d557e4b0fd354bdc487dec3635d3a3b48bc3385c92010584806b99af92dc75c7ae5483736c9ba8f'
-	'f022e2a2517bd0dc6dc6a69ccc0e43d91823b869aff8d6f4c08e63f99863b864befb3db15cbf63746857aef86de864cac940ed30e2f7dec91087d6646c1bc2d3'
-	'17139da10b41e2285fc0f30ae4e62479038a22f235e4e03ff5053727ce2c9d283b8f6463e482bfabeb01c39fce835c84f3b00cd2eee878264169b6b087dd126f'
-	'15ae253443b01a0bf453e073a99a4f4a97d02226e8be6bf628d6ba897313e0cc08708177bd2b392d0aaf9fcd0773039af1b4a61c06ad88c874620df8f03caec6'
-	'0049642f0f798e69f293ad3281aa7c971f668557ff08c590b7f67a9a72e840312d232ca8c52bef3427c7bd39b4d6d077595042aed342e615a6b6a4b5c132151f'
-	'4d3c7cece9c731c89a9c2f3ffc1f93f5073155e02e2a6c54dbada3a3413c5b6f71e19cf1c7509e2c749528f122cabde805f38db03c73f7033b44b92ca7a9fd57'
-	'34f320a8094f36752c345e85b552de3ed9a42464a34f21b213be76c2db03469e0bc286a5595ccdde5a9a9fbaf65a58245b728a858df7254005655d344c86e87d'
-	'd038dbff47da5eb847ee95f0ed959f3ccfb73b7cf3b9858a12dd0fbf7739b528edf2da0957e0d48ffa17a7ec547d4bb11fa3f42a14dd29da348b28821c99de20'
-	'7eca112b1c89c2582f75adb2e20daf1d23e64787dd0caaaa251d2083b340de321c31ecb872ac626901d5d4337487131d3bce2fa4833496cd4bb6354c03dce27b'
-	'c22506c0d4f3b5175aeb0b510f51a9eebe6150f7ddd2b5f198092ad2eafab02c8a74b47d1de0f7fef43d22efaf6c990a7590f8410d94a5d492acf41f667931ec'
-	'061b6728bf87e0d720726f7ed49b3c1c4e12fbe8a9b905b4b6d075e45125a12976f0ab8b77d74547ee50492eb94f5e40cb8e03bf6c0857b1ae5a8878dbcba8ee'
-	'93f05f0874842e837525cfac50c10236df275e264f119ca0ba428810e548bf61144afe543635ed63780854ee7a1a978c2d15e270a8f850406f72ddb4e7741d6d'
-	'97d8e66b8b3d39e91ac3313883c78f65d636e83ac2fbc3b107059eae08e6ce8937cb7f29a9d698003fad9612de436f6bdd219d78bb5a279b6f907e9e061f5b03'
-	'bc440e38c72b23602f9235a2feea8272cd206a023ea521f0e64dfa11133a9b06c922330366df2a4a9e89b61daa1f79d3a2a48ac6e145f0c69f5d25d20cfd1df2'
-	'5d5a9e4c431ef7e41fa5f75e61d551635737cd809ea8d9b40941c74fe48a39eeba25e44ed336a971e3739fed218d6c0d6f66a4658d92b00d14bfccbe7cc50124'
-	'e8942604788ffe0c91adff3d534c26eb022ecd6cc7ec1fb9775b291d59a99e5c4bf59a82000280eb45b1e8ab8422c5d430719b8831f28b47c22294110d6090b9'
-	'7649f82b3a3b9b382ef92921be5eae85b0e5b4036741c916fc900e1bc61bae74a1532a973401c48b8df4bab291d41745058cf326441ddbe0eb74ac249261f045'
-	'2e43496cead761d12780ee0de5a6386ed927e30de6717e1bb5d63c5bb6deb573b14fe8d5e340a3bf053ce158a7e3df0a275517777776ba37eaf1bcce93689a2d'
-	'de0bda53f38e0e77a19879165b48487d76b08d502f139700b4b64160b0ac745d82c4afd050381e33c1d006341ade15e5966f05a1f7ec04b015eec83b5ce1e2c5'
-	'5c8578ac5dff8d5a4d644f5b46e18f04cc552475da11b9ce9b12f36c5bf30d6de2e1eeed4d337cee41bf2e9dfa9a64d8e36d20f6ab1aacf348f9c13426dcadf6')
+            '9c7475df4c951c5a47f60e66a15fbf4349c57a2eff72a7413d557e4b0fd354bdc487dec3635d3a3b48bc3385c92010584806b99af92dc75c7ae5483736c9ba8f'
+            'f022e2a2517bd0dc6dc6a69ccc0e43d91823b869aff8d6f4c08e63f99863b864befb3db15cbf63746857aef86de864cac940ed30e2f7dec91087d6646c1bc2d3'
+            '17139da10b41e2285fc0f30ae4e62479038a22f235e4e03ff5053727ce2c9d283b8f6463e482bfabeb01c39fce835c84f3b00cd2eee878264169b6b087dd126f'
+            '94ed835d525774a871a91e316c04a29d861ff01ccb1d56961d5e5a7d1dd5a74eb2fd2a32d157a06a1dbef68eb2bcf0f197354df1af468c50aa8400cd4b7f1665'
+            '0049642f0f798e69f293ad3281aa7c971f668557ff08c590b7f67a9a72e840312d232ca8c52bef3427c7bd39b4d6d077595042aed342e615a6b6a4b5c132151f'
+            '4d3c7cece9c731c89a9c2f3ffc1f93f5073155e02e2a6c54dbada3a3413c5b6f71e19cf1c7509e2c749528f122cabde805f38db03c73f7033b44b92ca7a9fd57'
+            '34f320a8094f36752c345e85b552de3ed9a42464a34f21b213be76c2db03469e0bc286a5595ccdde5a9a9fbaf65a58245b728a858df7254005655d344c86e87d'
+            'd038dbff47da5eb847ee95f0ed959f3ccfb73b7cf3b9858a12dd0fbf7739b528edf2da0957e0d48ffa17a7ec547d4bb11fa3f42a14dd29da348b28821c99de20'
+            '72ce4bfbee7c6e196d30c013f764a6317930603834fbf8fdd5d839e4b3b2114151f1298e50735fe3fd450aacb1e473ae523ca8ecee813e021da6f9439aa0a02a'
+            'c22506c0d4f3b5175aeb0b510f51a9eebe6150f7ddd2b5f198092ad2eafab02c8a74b47d1de0f7fef43d22efaf6c990a7590f8410d94a5d492acf41f667931ec'
+            '061b6728bf87e0d720726f7ed49b3c1c4e12fbe8a9b905b4b6d075e45125a12976f0ab8b77d74547ee50492eb94f5e40cb8e03bf6c0857b1ae5a8878dbcba8ee'
+            '93f05f0874842e837525cfac50c10236df275e264f119ca0ba428810e548bf61144afe543635ed63780854ee7a1a978c2d15e270a8f850406f72ddb4e7741d6d'
+            '97d8e66b8b3d39e91ac3313883c78f65d636e83ac2fbc3b107059eae08e6ce8937cb7f29a9d698003fad9612de436f6bdd219d78bb5a279b6f907e9e061f5b03'
+            '5d5a9e4c431ef7e41fa5f75e61d551635737cd809ea8d9b40941c74fe48a39eeba25e44ed336a971e3739fed218d6c0d6f66a4658d92b00d14bfccbe7cc50124'
+            'ddd5d3ab2aba1431267b917f8f6ef81270032bd150274042cc491e8205eba193384b02863ea5f526a227cbf63691617e67797afe5dc79e56795e87d9b47deca5'
+            '8556088f461e995e8fca5f190d3101d824a0f865775683114a94d90ab5e5465ff60290608e6d2c8a5a7ab9c347d894335da9e7d92f3536c27de5865038c5bf67'
+            '4a37821f1328df48157b031b9b96511ed6c209b5b42627b200442e2392a2c1042a1f4875bb28d5e098134b94f78de6917664a0ac886bacffcd836335d0f06b61'
+            'de0bda53f38e0e77a19879165b48487d76b08d502f139700b4b64160b0ac745d82c4afd050381e33c1d006341ade15e5966f05a1f7ec04b015eec83b5ce1e2c5'
+            '5c8578ac5dff8d5a4d644f5b46e18f04cc552475da11b9ce9b12f36c5bf30d6de2e1eeed4d337cee41bf2e9dfa9a64d8e36d20f6ab1aacf348f9c13426dcadf6')
 
 package() {
 	install -Dm644 deviceinfo "$pkgdir"/usr/share/deviceinfo/deviceinfo
@@ -125,12 +121,11 @@ package() {
 		"$pkgdir"/usr/lib/systemd/logind.conf.d/50-hermes-powerkey.conf
 	install -Dm755 screen-on.sh "$pkgdir"/usr/lib/xiaomi-hermes/screen-on
 
-	# the MicroDexed-touch session
-	install -Dm755 hermes-mdt.sh "$pkgdir"/usr/bin/hermes-mdt
+	# the MicroDexed-touch session's hooks (mdt-kiosk)
 	install -Dm755 hermes-mdt-keys.py "$pkgdir"/usr/bin/hermes-mdt-keys
-	install -Dm644 hermes-mdt@.service -t "$pkgdir"/usr/lib/systemd/system/
-	install -Dm755 hermes-mdt-setup.sh "$pkgdir"/usr/lib/xiaomi-hermes/hermes-mdt-setup
-	install -Dm644 hermes-mdt.default "$pkgdir"/etc/default/hermes-mdt
+	install -Dm644 mdt-kiosk-hermes.conf "$pkgdir"/usr/lib/mdt-kiosk/conf.d/50-xiaomi-hermes.conf
+	install -Dm755 mdt-kiosk-hermes-setup.sh "$pkgdir"/usr/lib/mdt-kiosk/setup.d/50-xiaomi-hermes
+	install -Dm755 mdt-kiosk-hermes-keys.sh "$pkgdir"/usr/lib/mdt-kiosk/session.d/50-xiaomi-hermes-keys
 
 	install -Dm644 LICENSE -t "$pkgdir"/usr/share/licenses/$pkgname/
 }

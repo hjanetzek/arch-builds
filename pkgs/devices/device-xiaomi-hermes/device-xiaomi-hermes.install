@@ -7,5 +7,16 @@ post_install() {
 }
 
 post_upgrade() {
-	:
+	# 1-9: the MDT session moved to mdt-kiosk (mdt-kiosk@USER); an enabled hermes-mdt@USER is gone
+	local l u
+	for l in /etc/systemd/system/multi-user.target.wants/hermes-mdt@*.service; do
+		[ -L "$l" ] || continue
+		u=${l##*/hermes-mdt@}; u=${u%.service}
+		rm -f "$l"
+		echo ">> xiaomi-hermes: hermes-mdt@$u is now mdt-kiosk@$u (package mdt-kiosk):"
+		echo "   pacman -S mdt-kiosk; mdt-kiosk-setup $u"
+	done
+	if [ -f /etc/default/hermes-mdt.pacsave ]; then
+		echo ">> xiaomi-hermes: /etc/default/hermes-mdt.pacsave: its settings go to /etc/default/mdt-kiosk now"
+	fi
 }

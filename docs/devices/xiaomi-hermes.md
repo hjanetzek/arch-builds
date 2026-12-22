@@ -19,7 +19,8 @@ Bring-up facts, the bootloader, the partitions and what never to write: nura-bui
 | Package (pkgs/devices/) | What |
 |---|---|
 | `linux-xiaomi-hermes` | kernel.org's v7.3.6 + the fork's series (45 patches at 3eeaf4f63700), `xiaomi_hermes_defconfig`, clang. `/usr/lib/modules/7.3.6-<pkgrel>-hermes/vmlinuz` = the boot image's kernel: 4 KiB boot shim + Image, gzip, the DTB appended (the fork CI's `post.sh`); modules uncompressed; `/boot/dtbs/mediatek/mt6795-xiaomi-hermes.dtb` |
-| `device-xiaomi-hermes` | the deviceinfo, the USB network, the power key service, UCM, the MDT session service (below) |
+| `device-xiaomi-hermes` | the deviceinfo, the USB network, the power key service, UCM, the MDT session's hooks (below) |
+| `mdt-kiosk` | MicroDexed-touch as the session the phone boots into (`mdt-kiosk-setup USER`; docs/engines.md) |
 
 Plus the boot path from `pkgs/base` (set `boot`): `postmarketos-mkinitfs`, `postmarketos-initramfs`,
 `busybox-initramfs`, `unudhcpd`, `boot-deploy`, `generate-kernel-cmdline` (and
@@ -66,17 +67,19 @@ From nura-builds' device-xiaomi-hermes r7 (its mainline subpackage), OpenRC → 
   inhibited), the screen goes off 5 minutes after it was switched on (**burn-in protection**),
   held 3 s: reboot, 8 s: power off. Settings in `/etc/default/hermes-powerkey`; logind ignores the
   key (`/usr/lib/systemd/logind.conf.d/50-hermes-powerkey.conf`).
-- `hermes-mdt@<user>.service` (not enabled): MicroDexed-touch on DRM through PipeWire's JACK, 128
-  frames, the performance governor and backlight 64 while it runs (root parts in
-  `ExecStartPre=+`/`ExecStopPost=+`), the keys relayed to MDT's control port (`hermes-mdt-keys`),
-  MDT's outputs re-linked after WirePlumber switches between speaker and headphones (the watcher
-  in `hermes-mdt`); settings `/etc/default/hermes-mdt`. Needs `microdexed-touch` (pkgs/engines,
-  docs/engines.md), `pipewire-jack` (provides the package's `jack`), `wireplumber` (optdepends).
-  Checked against the package (1-5): `/usr/bin/microdexed-touch`, the process `mdt`, the ports
-  `microdexed-touch:out_l/out_r`, arguments as on Nura (`--audio --display drm --rotate 90`; scale
-  3 and the touch device are MDT's automatic choices: the largest integer scale on the rotated
-  1080x1920 panel, the first event device with BTN_TOUCH; 128 frames via `JACK_PERIOD`). Not run
-  on the phone yet.
+- The MicroDexed-touch session is `mdt-kiosk`'s (docs/engines.md): `pacman -S mdt-kiosk`, then
+  `mdt-kiosk-setup user` and the phone boots into MDT (`mdt-kiosk@user.service`, started about
+  10 s after the kernel). This package adds the phone's hooks:
+  - `/usr/lib/mdt-kiosk/conf.d/50-xiaomi-hermes.conf`: rotation 90 (the portrait panel), the
+    ondemand governor (up at 50 % load, down after ~1 s: `MDT_UP_THRESHOLD`, `MDT_DOWN_FACTOR`),
+    backlight 64;
+  - `setup.d/50-xiaomi-hermes` (root): the governor and the backlight, the governor restored on
+    stop;
+  - `session.d/50-xiaomi-hermes-keys`: the keys relayed to MDT's control port (`hermes-mdt-keys`).
+  `/etc/default/mdt-kiosk` overrides the defaults. hermes-powerkey's idle timeout (`IDLE`, 30 min
+  without a press of the power key) stops the session and the next press starts it again.
+  Before 1-9 the session was `hermes-mdt@<user>.service` (with `/etc/default/hermes-mdt`); an
+  enabled instance is dropped on the upgrade with a hint.
 - UCM for the card `mt6795-mt6331` (r7's jack-aware HiFi.conf: headphones when plugged in),
   `kernel.printk = 4 4 1 7` (the built-in loglevel=8 buries the console), Terminus 16x32 (the image
   writes `FONT=ter-132b` to `/etc/vconsole.conf`).
@@ -271,7 +274,6 @@ The run writes the series into the recipe, commits `linux-xiaomi-hermes <ver>: f
   network-online.target wait up to 2 minutes at boot when no link is online; sshd doesn't.
 - boot.img's second-stage address is 0 (android-tools' mkbootimg) where the stock image has
   0x40f00000; harmless with size 0, but the first thing to look at if LK refuses the image.
-- The MDT session (microdexed-touch is packaged now) hasn't run on the phone yet.
 - No `-headers` package (out-of-tree modules would need LLVM=1 and the tree).
 - The charger: mainline charges slowly (see the bring-up notes); keep the battery in mind for long
   tests.

@@ -1,4 +1,4 @@
 # device-xiaomi-hermes: the power key / screen timeout service (burn-in protection) and the USB
-# network's systemd-networkd; the MicroDexed-touch session (hermes-mdt@.service) stays off
+# network's systemd-networkd; the MicroDexed-touch session is mdt-kiosk's (mdt-kiosk-setup USER)
 enable hermes-powerkey.service
 enable systemd-networkd.service
