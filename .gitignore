@@ -5,3 +5,5 @@
 /pkgs/**/src/
 /pkgs/**/pkg/
 __pycache__/
+/pkgs/zynthian/zynthian-ui-ref/
+/pkgs/zynthian/zyncoder-ref/

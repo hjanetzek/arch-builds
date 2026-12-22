@@ -3,13 +3,14 @@
 | Workflow | Started by | Does |
 |---|---|---|
 | `build.yml` | pushes to main touching `pkgs/`, `sets/`; `track.yml`; the dispatch workflows; by hand | plan (or a given list), build on x86_64 and aarch64, publish to the releases `x86_64`/`aarch64`, then (pushes, `test: true`) the snapshot test |
-| `test-snapshots.yml` | `build.yml`, the zynthian dispatch workflows, by hand | the factory snapshot test against the published repository |
+| `test-snapshots.yml` | `build.yml`, the zynthian dispatch workflows, `ui-ref-test.yml` (reusable), by hand | the factory snapshot test against the published repository, with runtime checks |
 | `track.yml` | every 3 hours, by hand | moves the recipes of the forks' branches to their tips (`tools/track-branches.sh`), starts `build.yml` |
 | `zynthian-release.yml` | zynthian-ui's CI (repository_dispatch), by hand | zynthian-ui from an exact commit of main (built and published; not a release), uniwidgets at master's head with it |
 | `ease-release.yml` | zynthian-ease's release (repository_dispatch `ease-release`), by hand | a zynthian-ease release or dry run: the requested commits built, the manifest, the report back (below) |
 | `zynthian-testing.yml` | zynthian-ui's CI, by hand | zynthian-ui-testing from an exact commit of testing, uniwidgets at master's head and zyncoder-testing at zyncoder testing's head with it |
 | `anton-ctrl-release.yml` | anton-ctrl's CI, by hand | anton-ctrl from an exact commit of main |
 | `anton-ctrl-testing.yml` | anton-ctrl's CI, by hand | anton-ctrl from an exact commit (testing) into the repository anton-ctrl-testing |
+| `ui-ref-test.yml` | by hand (qt6-port) | zynthian-ui (Tk UI) from any ref of hjanetzek/zynthian-ui built and run through the snapshot test with runtime checks; never published (artifacts only) |
 | `drivenbymoss-release.yml` | drivenbymoss-rust's CI, by hand | drivenbymoss from an exact commit of drivenbymoss-rust main (track.yml: the fallback) |
 | `mdt-release.yml` | mdt's CI, by hand | microdexed-touch from an exact commit of mdt main, when mdt's packaging has a newer version |
 | `mdt-testing.yml` | mdt's CI, by hand | microdexed-touch from an exact commit (testing-* branches) into the repository mdt-testing |
@@ -327,6 +328,50 @@ then `pacman -Sy anton-ctrl`. pacman takes a package from the first repository t
 remove the section and `pacman -Syuu` to go back to the release's.
 
 Testing and release builds of the same commit have the same version.
+
+## Testing a zynthian-ui ref (ui-ref-test.yml)
+
+For zynthian-ui branches that no recipe follows (qt6-port's split rebases: `strand/next/<name>`,
+top `strand/next/loadopt`, still the Tk UI): the tree built as zynthian-ui-tomita builds
+strand/port, then the factory snapshot test on it.
+
+```
+tools/ui-ref-test.sh strand/next/loadopt          # resolves the ref here: title "REF @ <commit>"
+gh workflow run ui-ref-test.yml -R hjanetzek/arch-builds -f ref=strand/next/loadopt
+    [-f zyncoder-ref=testing] [-f arches=x86_64|aarch64] [-f only=003] [-f label=TEXT]
+```
+
+- **resolve**: the ref (branch, tag or commit) to its commit, once; the summary names it, and
+  every job builds and tests that commit (the build jobs' titles carry it).
+- **build** (x86_64, aarch64): `tools/ui-ref-recipe.sh` writes `pkgs/zynthian/zynthian-ui-ref`
+  from zynthian-ui-tomita's PKGBUILD (`_commit` = the commit, `pkgver=0_git<committer time>`,
+  provides zynthian-ui, conflicts with zynthian-ui, zynthian-ui-testing and zynthian-ui-tomita;
+  same build, bundled Python packages and paths) in the job's checkout (gitignored, never
+  committed). With `zyncoder-ref` other than `ease` also `zyncoder-ref` (zyncoder's PKGBUILD at
+  that ref; provides zyncoder) and zynthian-ui-ref depends on it; with `ease` the published
+  zyncoder. Built by `tools/ci-build.sh` against the published repository.
+- **Where the packages go: nowhere public.** They provide zynthian-ui (and zyncoder) and would
+  replace installed packages, so they never go into the releases `x86_64`/`aarch64` or any
+  other repository: they're the run's artifacts `ui-ref-packages-<arch>` (the packages and their
+  local `arch-builds.db`, 7 days; `gh run download RUN -R hjanetzek/arch-builds -n
+  ui-ref-packages-x86_64` to install one by hand with `pacman -U`). The workflow has no
+  `contents: write` and no signing key.
+- **test**: `test-snapshots.yml` as a reusable workflow (`workflow_call`: `ui`,
+  `packages-artifact`, `runtime-checks`, `arches`, `reason`): per architecture jackd and
+  PipeWire legs, the artifact as `--local` repository before the published one, `--ui
+  zynthian-ui-ref` (Tk UI in Xvfb), the content packs from the cache. Everything else is
+  zynthian-desktop from the published repository, as in every snapshot test.
+- **Runtime checks** (tools/snapshot-test/runtime.py, reported in every snapshot test; with
+  `--runtime-checks`, as here, a failed one fails the leg): zynthian starts and logs no traceback
+  in the 10 s after; still running after the snapshots; the autoconnect (zynthian's mixer feeds
+  the main output: `system:playback_*` with jackd, the null sink with PipeWire); a clean shutdown
+  on TERM to the launcher (gone within 45 s without the launcher's kill, no traceback meanwhile,
+  no process of zynthian's left). The audio path is the snapshot table's audible chains. Both
+  tables in the job summary; logs, `runtime.json` (the port connections at the end) and
+  screenshots in the artifacts `snapshot-test-<arch>-<audio>-zynthian-ui-ref`.
+
+Runs don't cancel each other. A ref of another repository than hjanetzek/zynthian-ui isn't
+supported (push it there as a branch).
 
 ## MicroDexed-touch (mdt-release.yml, mdt-testing.yml)
 

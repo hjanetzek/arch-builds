@@ -1,0 +1,138 @@
+# zynthian-ui (the Tk UI) from an arbitrary ref of hjanetzek/zynthian-ui, built and run through the
+# factory snapshot test (test-snapshots.yml, as a reusable workflow) with the runtime checks
+# counting: for testing branches before they're anywhere near a recipe (qt6-port's strand/next/*
+# rebases). docs/ci.md "Testing a zynthian-ui ref".
+#
+#   gh workflow run ui-ref-test.yml -R hjanetzek/arch-builds -f ref=strand/next/loadopt
+#     [-f zyncoder-ref=testing] [-f arches=x86_64] [-f only=003] [-f label=TEXT]
+#   tools/ui-ref-test.sh REF [...]    the same, REF resolved here first (the commit in the title)
+#
+# The recipe: tools/ui-ref-recipe.sh (zynthian-ui-ref from zynthian-ui-tomita's PKGBUILD at the
+# ref's commit, provides zynthian-ui; zyncoder-ref from zyncoder's when zyncoder-ref isn't ease),
+# written in the jobs' checkouts, never committed. The packages are NEVER published: they'd
+# provide zynthian-ui (and zyncoder) and replace installed packages. They go from the build job to
+# the test jobs as artifacts (ui-ref-packages-<arch>: the packages and their arch-builds.db, kept 7
+# days: gh run download RUN -n ui-ref-packages-x86_64), which test-snapshots.sh puts before the
+# published repository. The ref is resolved once (the resolve job); every job builds and tests that
+# commit. Runs don't cancel each other.
+name: ui-ref-test
+run-name: "ui-ref-test: ${{ inputs.label || inputs.ref }}${{ inputs.zyncoder-ref != 'ease' && format(' + zyncoder {0}', inputs.zyncoder-ref) || '' }}"
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: "hjanetzek/zynthian-ui branch, tag or commit (e.g. strand/next/loadopt)"
+        type: string
+        required: true
+      zyncoder-ref:
+        description: "hjanetzek/zyncoder ref: ease = the published zyncoder (nothing built); else built from it (zyncoder-ref)"
+        type: string
+        default: ease
+      arches:
+        description: "architectures"
+        type: choice
+        options: [both, x86_64, aarch64]
+        default: both
+      only:
+        description: "only snapshots whose name contains this (empty: all)"
+        type: string
+        default: ""
+      label:
+        description: "the run's title instead of ref (tools/ui-ref-test.sh: 'REF @ <commit>')"
+        type: string
+        default: ""
+permissions: { contents: read }
+env:
+  GH_TOKEN: ${{ github.token }}
+
+jobs:
+  resolve:
+    runs-on: ubuntu-24.04
+    outputs:
+      ui_sha: ${{ steps.r.outputs.ui_sha }}
+      zyncoder_sha: ${{ steps.r.outputs.zyncoder_sha }}
+      arches: ${{ steps.r.outputs.arches }}
+    steps:
+      - uses: actions/checkout@v7
+        with: { persist-credentials: false }
+      - id: r
+        env:
+          REF: ${{ inputs.ref }}
+          ZREF: ${{ inputs.zyncoder-ref }}
+          ARCHES: ${{ inputs.arches }}
+        run: |
+          args=()
+          [[ -z $ZREF || $ZREF == ease ]] || args=(--zyncoder "$ZREF")
+          out=$(tools/ui-ref-recipe.sh "${args[@]}" "$REF")
+          echo "$out"
+          echo "$out" >> "$GITHUB_OUTPUT"
+          case $ARCHES in
+          both) echo 'arches=["x86_64","aarch64"]' ;;
+          *) echo "arches=[\"$ARCHES\"]" ;;
+          esac >> "$GITHUB_OUTPUT"
+          eval "$out"
+          {
+            echo "### zynthian-ui-ref $ui_version: hjanetzek/zynthian-ui \`$REF\` = [\`${ui_sha:0:12}\`](https://github.com/hjanetzek/zynthian-ui/commit/$ui_sha)"
+            if [[ -n $zyncoder_sha ]]; then
+              echo "zyncoder-ref $zyncoder_version: hjanetzek/zyncoder \`$ZREF\` = [\`${zyncoder_sha:0:12}\`](https://github.com/hjanetzek/zyncoder/commit/$zyncoder_sha)"
+            else
+              echo "zyncoder: the published one (ease)"
+            fi
+            echo
+            echo "Not published: the packages are this run's artifacts ui-ref-packages-<arch>."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  build:
+    needs: resolve
+    name: "build ${{ needs.resolve.outputs.ui_sha }} (${{ matrix.arch }})"
+    strategy:
+      fail-fast: false
+      matrix:
+        arch: ${{ fromJSON(needs.resolve.outputs.arches) }}
+    runs-on: ${{ matrix.arch == 'x86_64' && 'ubuntu-24.04' || 'ubuntu-24.04-arm' }}
+    timeout-minutes: 120
+    env:
+      ARCH: ${{ matrix.arch }}
+      UI_SHA: ${{ needs.resolve.outputs.ui_sha }}
+      ZYNCODER_SHA: ${{ needs.resolve.outputs.zyncoder_sha }}
+    steps:
+      - uses: actions/checkout@v7
+        with: { persist-credentials: false }
+      - name: Recipes
+        run: tools/ui-ref-recipe.sh ${ZYNCODER_SHA:+--zyncoder "$ZYNCODER_SHA"} "$UI_SHA"
+      - name: Build image
+        run: bash -euc '. tools/lib.sh; ensure_image "$ARCH"'
+      - name: Build
+        run: |
+          # zyncoder-ref first: zynthian-ui-ref depends on it (out/<arch>/ is the build's local repository)
+          dirs=()
+          [[ -z $ZYNCODER_SHA ]] || dirs+=(pkgs/zynthian/zyncoder-ref)
+          tools/ci-build.sh "$ARCH" "${dirs[@]}" pkgs/zynthian/zynthian-ui-ref
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ui-ref-packages-${{ matrix.arch }}
+          path: |
+            out/${{ matrix.arch }}/*.pkg.tar.zst
+            out/${{ matrix.arch }}/arch-builds.db*
+            out/${{ matrix.arch }}/arch-builds.files*
+          retention-days: 7
+      - uses: actions/upload-artifact@v7
+        if: success() || failure()
+        with:
+          name: ui-ref-build-logs-${{ matrix.arch }}
+          path: cache/logs/
+          if-no-files-found: ignore
+          retention-days: 7
+
+  test:
+    needs: [resolve, build]
+    # an architecture whose build failed has no artifact: its legs fail at the download
+    if: ${{ !cancelled() && needs.resolve.result == 'success' }}
+    uses: ./.github/workflows/test-snapshots.yml
+    with:
+      ui: zynthian-ui-ref
+      reason: "${{ inputs.label || inputs.ref }} ${{ needs.resolve.outputs.ui_sha }}"
+      packages-artifact: ui-ref-packages
+      runtime-checks: true
+      arches: ${{ needs.resolve.outputs.arches }}
+      only: ${{ inputs.only }}

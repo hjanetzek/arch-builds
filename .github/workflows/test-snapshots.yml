@@ -10,6 +10,11 @@
 # the title, by which they find the run and watch it); such runs have a concurrency group of their
 # own (nothing else cancels them; zynthian-testing.yml cancels its own when a newer one replaces it).
 # The content packs (the SFZ chains' instruments, ~1.2 GB from GitHub/os.zynthian.org) are cached.
+# ui-ref-test.yml calls it as a reusable workflow (workflow_call) with packages that aren't
+# published: packages-artifact names the artifacts (<name>-<arch>: the packages and their
+# arch-builds.db, tools/build.sh's out/<arch>/) put before the published repository (--local),
+# ui the package from there, runtime-checks makes the runtime checks count, arches the
+# architectures. The runtime checks (tools/test-snapshots.sh) are reported in every run.
 name: test-snapshots
 run-name: "test-snapshots: ${{ inputs.ui }}${{ inputs.only && format(' ({0})', inputs.only) || '' }}${{ inputs.reason && format(' ({0})', inputs.reason) || '' }}"
 on:
@@ -32,6 +37,15 @@ on:
         description: "shown in the run's title (zynthian-release/-testing: the commit); a run with a reason isn't cancelled by newer runs"
         type: string
         default: ""
+  workflow_call:
+    inputs:
+      content: { type: boolean, default: true }
+      only: { type: string, default: "" }
+      ui: { type: string, required: true }
+      reason: { type: string, required: true }
+      packages-artifact: { type: string, default: "" }
+      runtime-checks: { type: boolean, default: false }
+      arches: { type: string, default: '["x86_64","aarch64"]' }
 permissions: { contents: read }
 # a new run replaces a running one for the same zynthian-ui (a newer build was published), except
 # runs with a reason (their own group)
@@ -43,7 +57,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        arch: [x86_64, aarch64]
+        arch: ${{ fromJSON(inputs.arches || '["x86_64","aarch64"]') }}
         audio: [jackd, pipewire]
         ui: ${{ inputs.ui == 'both' && fromJSON('["zynthian-ui","zynthian-ui-testing"]') || fromJSON(format('["{0}"]', inputs.ui || 'zynthian-ui')) }}
     runs-on: ${{ matrix.arch == 'x86_64' && 'ubuntu-24.04' || 'ubuntu-24.04-arm' }}
@@ -56,6 +70,11 @@ jobs:
         with:
           path: cache/content
           key: content-factory-sfzs-jrhodes3d-salamander-drumkit-v1
+      - uses: actions/download-artifact@v8
+        if: ${{ inputs.packages-artifact }}
+        with:
+          name: ${{ inputs.packages-artifact }}-${{ matrix.arch }}
+          path: out/${{ matrix.arch }}
       - name: Load the factory snapshots
         env:
           ARCH: ${{ matrix.arch }}
@@ -63,9 +82,11 @@ jobs:
           ONLY: ${{ inputs.only }}
           PIPEWIRE: ${{ matrix.audio == 'pipewire' && '--pipewire --xvfb' || '' }}
           UI: ${{ matrix.ui }}
+          LOCAL: ${{ inputs.packages-artifact && '--local' || '' }}
+          RUNTIME: ${{ inputs.runtime-checks && '--runtime-checks' || '' }}
         run: |
-          # shellcheck disable=SC2086 # CONTENT, PIPEWIRE: an option or nothing
-          tools/test-snapshots.sh "$ARCH" --ui "$UI" $CONTENT $PIPEWIRE ${ONLY:+--only "$ONLY"}
+          # shellcheck disable=SC2086 # CONTENT, PIPEWIRE, LOCAL, RUNTIME: an option or nothing
+          tools/test-snapshots.sh "$ARCH" --ui "$UI" $CONTENT $PIPEWIRE $LOCAL $RUNTIME ${ONLY:+--only "$ONLY"}
       - uses: actions/upload-artifact@v7
         if: success() || failure()
         with:
