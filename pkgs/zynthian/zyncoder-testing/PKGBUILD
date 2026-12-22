@@ -10,8 +10,8 @@
 # nura-builds builds it from a checkout of hjanetzek/zyncoder (branch nura, targets/zynthian.sh);
 # here the branch's commit as a tarball (_commit: update with pkgver's date).
 pkgname=zyncoder-testing
-_commit=12f84e6ede497c673fd263fab54d59fd57b0eb1c
-pkgver=2610_git20261222013507
+_commit=309a8afc64c3198171eddbabc27ce5e0d24fbf88
+pkgver=2610_git20261222164556
 pkgrel=1
 provides=("zyncoder=$pkgver")
 conflicts=("zyncoder")
@@ -25,7 +25,7 @@ license=('GPL-3.0-or-later')
 depends=('glibc' 'python' 'jack')
 makedepends=('cmake' 'boost' 'jack' 'liblo')
 source=("$pkgname-$_commit.tar.gz::https://github.com/hjanetzek/zyncoder/archive/$_commit.tar.gz")
-sha512sums=('53f5dd92bbced885173b8bbeb7fcab4ea300a63bc37a8d6200951e8770ca986bef7260eb37a000c299f5c8bf3fd80ca304d483a7982546b99ea0c4843385aeac')
+sha512sums=('99ab7eaf6ce21a655337c24c11a435ed001b8488656d029e24b560acab39aa3073007ca0012549e92f86c5d28f492a34e6da6fe289aa0d0fb0a6e2a5803e8006')
 
 build() {
 	cd "$srcdir/zyncoder-$_commit"
