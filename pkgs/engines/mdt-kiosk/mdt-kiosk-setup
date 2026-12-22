@@ -1,0 +1,27 @@
+#!/bin/sh
+# mdt-kiosk-setup [USER]: boot into MicroDexed-touch as USER (default "user"), once per machine (as
+# root; also in a chroot without a running systemd, e.g. an image build). Idempotent.
+#   - USER in the groups audio, video, input (and realtime, if it exists)
+#   - mdt-kiosk@USER.service enabled (multi-user.target); another mdt-kiosk@ instance disabled
+# A display manager (greetd for zynthian-kiosk) still enabled is reported, not changed: it would
+# compete for the display. Not done here: passwords, sudo, SSH.
+set -eu
+user=${1:-user}
+[ "$(id -u)" = 0 ] || { echo "mdt-kiosk-setup: run as root" >&2; exit 1; }
+getent passwd "$user" >/dev/null || { echo "mdt-kiosk-setup: no user $user" >&2; exit 1; }
+
+groups=audio,video,input
+getent group realtime >/dev/null && groups=$groups,realtime
+usermod -aG "$groups" "$user"
+
+for u in /etc/systemd/system/multi-user.target.wants/mdt-kiosk@*.service; do
+	[ -e "$u" ] || [ -L "$u" ] || continue
+	u=$(basename "$u")
+	[ "$u" = "mdt-kiosk@$user.service" ] || systemctl disable -q "$u"
+done
+systemctl enable -q "mdt-kiosk@$user.service"
+if systemctl is-enabled -q greetd.service 2>/dev/null; then
+	echo "mdt-kiosk-setup: greetd (a display manager) is enabled too: systemctl disable greetd"
+fi
+echo "mdt-kiosk-setup: the machine boots into MicroDexed-touch as $user; start it now with:"
+echo "  systemctl start mdt-kiosk@$user"

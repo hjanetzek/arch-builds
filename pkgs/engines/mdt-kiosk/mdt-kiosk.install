@@ -1,0 +1,8 @@
+post_install() {
+	cat <<'MSG'
+mdt-kiosk: boot into MicroDexed-touch, once per machine, as root (USER: default "user"):
+  mdt-kiosk-setup USER          # groups, mdt-kiosk@USER.service enabled
+  systemctl start mdt-kiosk@USER
+Settings: /etc/default/mdt-kiosk (over the device package's /usr/lib/mdt-kiosk/conf.d).
+MSG
+}

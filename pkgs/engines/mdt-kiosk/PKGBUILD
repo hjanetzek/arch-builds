@@ -1,0 +1,50 @@
+# Maintainer: arch-builds <https://github.com/hjanetzek/arch-builds>
+# MicroDexed-touch as the machine's session: it boots into MDT full-screen on the DRM display, with
+# PipeWire's JACK (no display manager, no compositor: MDT draws into a DRM dumb buffer itself).
+# The Arch counterpart of nura-builds' MDT sessions (hermes-mdt, kminilte-mdt), device-independent;
+# a device package adds its parts as hooks:
+# - /usr/lib/mdt-kiosk/conf.d/*.conf: settings defaults (e.g. a phone's panel rotation), under
+#   /etc/default/mdt-kiosk
+# - /usr/lib/mdt-kiosk/setup.d/*: run as root with start before MDT and stop after it (e.g. the CPU
+#   governor, the backlight)
+# - /usr/lib/mdt-kiosk/session.d/*: run as the user beside MDT (e.g. a phone's keys relayed to
+#   MDT's control port), stopped with the session
+# The session: mdt-kiosk@USER.service (system unit, User=USER; real-time limits; MDT killed after
+# 5 s on stop, it ignores SIGTERM), /usr/lib/mdt-kiosk/mdt-session (PipeWire + WirePlumber with a
+# fixed quantum, MDT's audio threads, the outputs re-linked after a UCM profile switch).
+# mdt-kiosk-setup USER: once per machine (groups, the service enabled).
+pkgname=mdt-kiosk
+pkgver=1
+pkgrel=1
+pkgdesc="MicroDexed-touch as the session: boots into MDT on the DRM display with PipeWire's JACK"
+arch=('any')
+url="https://github.com/hjanetzek/arch-builds"
+license=('GPL-3.0-or-later')
+# pipewire-jack named: microdexed-touch's jack would otherwise be offered as jack2
+depends=('sh' 'systemd' 'procps-ng' 'python' 'shadow'
+	'microdexed-touch'
+	'pipewire' 'pipewire-jack' 'pipewire-alsa' 'wireplumber' 'rtkit')
+backup=('etc/default/mdt-kiosk')
+install=mdt-kiosk.install
+source=(mdt-kiosk@.service
+	mdt-session
+	mdt-kiosk-root
+	mdt-kiosk-env.sh
+	mdt-kiosk-setup
+	mdt-kiosk.default)
+sha512sums=('e43ea8518c3c6e5e3402ebf589169503a0ffa80f295da22de997743dbd7463af1ef2c70a5e5783f4b9d5455be2f9dec0f683d16948bf8becce539a3cd936784d'
+            'ca40f2936ebf2b42f8c6e4955a40d4853f2086eccf199d4d1cc9be8bd1951cb5649c2e19598b51bc198c389dc4d9d8ab0b85e57c42dc73810c04bdb38757c377'
+            '1bf40ed89e1e54b985625bebf29ad1d55e88bfd827f1e00731dc3f96a42d1cf9f9fa00b3790b187a51890dc6299c8e6fdcbd738163fe88e77bb80b9c9492f331'
+            '7d75b2aead194809fa58012abd75e89031beed3b59f7a9ee1b9fd088f358cffe94d11587c1ceebc3326a1470f402ebf7215c0795556e465d706f848f67617621'
+            '3b28ad3d9829f736d5158bbc1397a970cd01e2cda2242e73bf9c4849470b50bdac7540d5ddf90a8a439bf1c7953d5c9c27e08a67bcba332a41a00bf2a651b0a0'
+            'fbd957641f6049a5be5a7b1fab6ec0f9145551e029e7cd8e0e23b4b3ac237c945e72e5902ffd1a2e622b7a3d044657d6f2616615edbf00eefc77c3296daa1fe7')
+
+package() {
+	install -Dm644 mdt-kiosk@.service -t "$pkgdir"/usr/lib/systemd/system/
+	install -Dm755 mdt-session mdt-kiosk-root -t "$pkgdir"/usr/lib/mdt-kiosk/
+	install -Dm644 mdt-kiosk-env.sh "$pkgdir"/usr/lib/mdt-kiosk/env.sh
+	install -Dm755 mdt-kiosk-setup -t "$pkgdir"/usr/bin/
+	install -Dm644 mdt-kiosk.default "$pkgdir"/etc/default/mdt-kiosk
+	install -d "$pkgdir"/usr/lib/mdt-kiosk/conf.d "$pkgdir"/usr/lib/mdt-kiosk/setup.d \
+		"$pkgdir"/usr/lib/mdt-kiosk/session.d
+}

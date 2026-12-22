@@ -1,0 +1,100 @@
+#!/bin/sh
+# mdt-kiosk: MicroDexed-touch (package microdexed-touch) as the session, run by
+# mdt-kiosk@USER.service as the user. From nura-builds' hermes-mdt (Xiaomi Redmi Note 2) and
+# kminilte-mdt (S5 mini), without their device parts (those are the device package's hooks).
+#
+# - on the display: MDT's own DRM backend (--display drm: rotated, integer-scaled into a DRM dumb
+#   buffer; no GPU needed) with its on-screen controls and the touchscreen; MDT_ROTATE turns the
+#   landscape UI onto the panel. An MDT without --display gets SDL's kmsdrm. MDT_ARGS replaces the
+#   options ("--headless --audio": no display).
+# - audio: PipeWire + WirePlumber started here, a fixed quantum of JACK_PERIOD frames (default
+#   128, 2.7 ms at 48 kHz: MDT's audio block), MDT through pw-jack; its outputs linked to the
+#   card's sink again after a profile switch (a jack's UCM device change makes a new sink, and MDT
+#   links its ports only once)
+# - MDT's audio threads (MDT_THREADS, default 3) over its control port (UDP 127.0.0.1:5000) once
+#   it answers
+# - the device's session hooks: each executable in /usr/lib/mdt-kiosk/session.d, in the
+#   background (e.g. a phone's keys relayed to the control port); stopped with the session
+# - its SD card in the user's data directory, made on the first start (microdexed-touch)
+# Settings: /etc/default/mdt-kiosk over /usr/lib/mdt-kiosk/conf.d/*.conf.
+# Logs: /tmp/mdt.log, /tmp/pipewire.log, /tmp/wireplumber.log
+. /usr/lib/mdt-kiosk/env.sh
+
+# the boot splash first (it holds DRM master), if there is one
+if pgrep -x plymouthd >/dev/null; then
+	sudo -n plymouth quit --retain-splash >/dev/null 2>&1 || true
+fi
+
+# another MDT (a session started before): stopped (MDT ignores SIGTERM)
+for p in $(pgrep -x mdt); do kill -9 "$p"; done
+
+# PipeWire and WirePlumber for this session (an earlier one stopped)
+command -v pw-jack >/dev/null || { echo "pw-jack missing (pacman -S pipewire-jack)" >&2; exit 1; }
+for p in $(pgrep -u "$(id -u)" -x wireplumber) $(pgrep -u "$(id -u)" -x pipewire-pulse) \
+	$(pgrep -u "$(id -u)" -x pipewire); do
+	kill "$p"
+done
+sleep 1
+rm -f "$XDG_RUNTIME_DIR"/pipewire-0 "$XDG_RUNTIME_DIR"/pipewire-0.lock \
+	"$XDG_RUNTIME_DIR"/pipewire-0-manager "$XDG_RUNTIME_DIR"/pipewire-0-manager.lock
+pipewire </dev/null >/tmp/pipewire.log 2>&1 &
+i=0
+while [ ! -S "$XDG_RUNTIME_DIR/pipewire-0" ] && [ $i -lt 50 ]; do sleep 0.1; i=$((i + 1)); done
+wireplumber </dev/null >/tmp/wireplumber.log 2>&1 &
+# until WirePlumber has made the card's sink (at most 10 s)
+i=0
+until timeout 3 wpctl inspect @DEFAULT_AUDIO_SINK@ </dev/null >/dev/null 2>&1 || [ $i -ge 20 ]; do
+	sleep 0.5; i=$((i + 1))
+done
+timeout 3 pw-metadata -n settings 0 clock.force-quantum "${JACK_PERIOD:-128}" </dev/null >/dev/null 2>&1
+
+# the device's session hooks
+for h in /usr/lib/mdt-kiosk/session.d/*; do
+	[ -x "$h" ] && "$h" </dev/null &
+done
+
+# MDT's audio threads once its control port answers (up to 60 s: the SD card, the performance)
+(
+	python3 - "${MDT_THREADS:-3}" <<'PY'
+import socket, sys, time
+s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM); s.settimeout(1)
+for _ in range(60):
+    s.sendto(b"page", ("127.0.0.1", 5000))
+    try:
+        s.recv(4096); break
+    except OSError:
+        time.sleep(1)
+time.sleep(5)	# the performance's samples (multicore-plugins' advice)
+s.sendto(("audiothreads " + sys.argv[1]).encode(), ("127.0.0.1", 5000))
+PY
+) </dev/null >/dev/null 2>&1 &
+
+# MDT's outputs to the card's sink, again after a switch (stops with MDT)
+(
+	seen=0
+	while sleep 1; do
+		if ! pgrep -x mdt >/dev/null; then
+			[ $seen = 1 ] && break
+			continue
+		fi
+		seen=1
+		sink=$(pw-link -i 2>/dev/null | grep -m1 '^alsa_output\..*:playback_FL$')
+		[ -n "$sink" ] || continue
+		sink=${sink%:playback_FL}
+		pw-link microdexed-touch:out_l "$sink:playback_FL" 2>/dev/null
+		pw-link microdexed-touch:out_r "$sink:playback_FR" 2>/dev/null
+	done
+) </dev/null >/dev/null 2>&1 &
+
+if [ -z "${MDT_ARGS:-}" ] && microdexed-touch --help 2>&1 | grep -q -- '--display'; then
+	args="--audio --display drm --rotate ${MDT_ROTATE:-0}"
+else
+	args=${MDT_ARGS:---audio --rotate ${MDT_ROTATE:-0}}
+fi
+case " $args " in
+*" --display drm"*) ;;
+*" --headless "*) ;;
+*) export SDL_VIDEODRIVER=${SDL_VIDEODRIVER:-kmsdrm} ;;
+esac
+# shellcheck disable=SC2086 # several options
+exec pw-jack microdexed-touch $args > /tmp/mdt.log 2>&1

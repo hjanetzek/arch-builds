@@ -1,0 +1,13 @@
+# mdt-kiosk: MicroDexed-touch as the session (mdt-kiosk@USER.service), read by the session and its
+# hooks (shell: VAR=value). The device package's defaults (/usr/lib/mdt-kiosk/conf.d/*.conf) come
+# first; what's set here wins.
+# MDT's options (default "--audio --display drm --rotate $MDT_ROTATE"; "--headless --audio": no
+# display; without a --display MDT uses SDL, kmsdrm)
+#MDT_ARGS=--audio --display drm --rotate 90
+# the rotation of MDT's landscape UI on the panel (0, 90, 180, 270; a portrait phone panel: 90)
+#MDT_ROTATE=0
+# the period/quantum in frames (128 = 2.7 ms at 48 kHz, MDT's audio block; multiples of 128 fit it
+# without buffering: 256)
+#JACK_PERIOD=128
+# MDT's audio threads (set over its control port once it answers)
+#MDT_THREADS=3

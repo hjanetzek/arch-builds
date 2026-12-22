@@ -1,0 +1,31 @@
+# mdt-kiosk: MicroDexed-touch as the machine's session (/usr/lib/mdt-kiosk/mdt-session: PipeWire's
+# JACK, MDT's own DRM display), as the user %i. Boots into it once enabled:
+# "mdt-kiosk-setup USER" (or systemctl enable mdt-kiosk@USER). Settings: /etc/default/mdt-kiosk,
+# over the device package's /usr/lib/mdt-kiosk/conf.d/*.conf. Device hooks: setup.d (as root,
+# start/stop), session.d (as the user, beside MDT).
+[Unit]
+Description=MicroDexed-touch session (DRM, PipeWire/JACK) as %i
+After=systemd-user-sessions.service plymouth-quit-wait.service
+ConditionPathExists=/usr/bin/microdexed-touch
+
+[Service]
+User=%i
+RuntimeDirectory=mdt-kiosk
+RuntimeDirectoryMode=0700
+Environment=XDG_RUNTIME_DIR=/run/mdt-kiosk
+WorkingDirectory=~
+# PipeWire and MDT's audio threads: real-time priority and locked memory
+LimitRTPRIO=95
+LimitMEMLOCK=infinity
+# as root: the device's setup hooks (e.g. the CPU governor, the backlight), undone afterwards
+ExecStartPre=+/usr/lib/mdt-kiosk/mdt-kiosk-root start
+ExecStart=/usr/lib/mdt-kiosk/mdt-session
+ExecStopPost=+/usr/lib/mdt-kiosk/mdt-kiosk-root stop
+# MDT ignores SIGTERM: killed after 5 s, with PipeWire, WirePlumber and the hooks (the cgroup)
+TimeoutStopSec=5
+Restart=on-failure
+RestartSec=5
+StartLimitBurst=5
+
+[Install]
+WantedBy=multi-user.target

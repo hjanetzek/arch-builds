@@ -1,0 +1,16 @@
+#!/bin/sh
+# mdt-kiosk-root start|stop: mdt-kiosk@.service's root part, before MDT starts and after it
+# stopped: each executable in /usr/lib/mdt-kiosk/setup.d (the device package's, e.g. the CPU
+# governor and the backlight) with the same argument, in order (stop: in reverse); a failing hook
+# is logged, the session starts anyway.
+. /usr/lib/mdt-kiosk/env.sh
+case $1 in
+start) hooks=$(ls /usr/lib/mdt-kiosk/setup.d/* 2>/dev/null) ;;
+stop) hooks=$(ls -r /usr/lib/mdt-kiosk/setup.d/* 2>/dev/null) ;;
+*) echo "usage: $0 start|stop" >&2; exit 2 ;;
+esac
+for h in $hooks; do
+	[ -x "$h" ] || continue
+	"$h" "$1" || echo "mdt-kiosk: $h $1 failed ($?)" >&2
+done
+exit 0
