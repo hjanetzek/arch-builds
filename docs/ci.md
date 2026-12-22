@@ -375,6 +375,21 @@ gh workflow run ui-ref-test.yml -R hjanetzek/arch-builds -f ref=strand/next/load
 Runs don't cancel each other. A ref of another repository than hjanetzek/zynthian-ui isn't
 supported (push it there as a branch).
 
+### Known issues in the snapshot test
+
+- **zynthian crashes while loading a snapshot** (SIGSEGV, once a glibc "corrupted double-linked
+  list"): 6 of 428 legs between 2026-12-20 and 12-22, on aarch64 and x86_64, jackd and PipeWire,
+  mostly right after a snapshot's convert_state. Suspected: zynseq frees its sequences without
+  its lock (zynseq.cpp reset()/setState() → g_seqMan.init() without lockSeq) while the JACK
+  callback and the state manager's slow thread read them; passed to electra-engine. Native
+  crashes now come with a backtrace (crash-<thread>.<pid>.txt in the leg's artifacts: core dumps
+  through tools/snapshot-test/cores.sh, PYTHONFAULTHANDLER in zynthian.log). The "ZynMidiRouter
+  client open failed" after such a crash is the launcher restarting zynthian while jackd still
+  cleans up, not the cause.
+- **sfizz_jack hits SIGTRAP in an atexit handler** every time an engine stop ends it (4-5 cores
+  per full run, counted in the "native crashes" row): an sfizz bug, harmless for the test (low
+  priority).
+
 ## MicroDexed-touch (mdt-release.yml, mdt-testing.yml)
 
 `pkgs/engines/microdexed-touch` comes from github.com/hjanetzek/mdt: mdt main plus its submodules
