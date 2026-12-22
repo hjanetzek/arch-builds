@@ -15,6 +15,8 @@
 # arch-builds.db, tools/build.sh's out/<arch>/) put before the published repository (--local),
 # ui the package from there, runtime-checks makes the runtime checks count, arches the
 # architectures. The runtime checks (tools/test-snapshots.sh) are reported in every run.
+# Native crashes: the runner's core_pattern is set to /tmp/cores/ (the container's: each core gets
+# a gdb backtrace, crash-*.txt in the artifact; tools/test-snapshots.sh).
 name: test-snapshots
 run-name: "test-snapshots: ${{ inputs.ui }}${{ inputs.only && format(' ({0})', inputs.only) || '' }}${{ inputs.reason && format(' ({0})', inputs.reason) || '' }}"
 on:
@@ -37,6 +39,10 @@ on:
         description: "shown in the run's title (zynthian-release/-testing: the commit); a run with a reason isn't cancelled by newer runs"
         type: string
         default: ""
+      arches:
+        description: "the architectures, a JSON list"
+        type: string
+        default: '["x86_64","aarch64"]'
   workflow_call:
     inputs:
       content: { type: boolean, default: true }
@@ -75,6 +81,10 @@ jobs:
         with:
           name: ${{ inputs.packages-artifact }}-${{ matrix.arch }}
           path: out/${{ matrix.arch }}
+      # the kernel's core_pattern is global (apport's pipe on the runner): core files instead, in
+      # the crashing process's /tmp/cores (the test's container makes it), for the backtraces
+      - name: Core dumps to /tmp/cores
+        run: sudo sysctl -w kernel.core_pattern='/tmp/cores/core.%e.%p'
       - name: Load the factory snapshots
         env:
           ARCH: ${{ matrix.arch }}

@@ -34,6 +34,17 @@
 # a signal's). A table below the
 # snapshots' in summary.md; runtime.json: the port connections at the end.
 #
+# Native crashes: zynthian runs with PYTHONFAULTHANDLER=1 (on SIGSEGV/SIGABRT the Python stack of
+# each thread in zynthian.log, which ctypes call into which library; Python 3.14: the C stack too);
+# the xruns are counted in the runtime table (jackd.log names the late clients; not jackd -v: its
+# clients then log each notification, MBs per snapshot in zynthian.log). Core dumps: the
+# container's core limit is unlimited and the dumps go where the kernel's core_pattern says
+# (global, the runner's: the workflow sets /tmp/cores/core.%e.%p, %e the crashing thread's name, a
+# path the kernel opens in the crashing process's mount namespace, i.e. in the container);
+# tools/snapshot-test/cores.sh writes a gdb backtrace of each (crash-*.txt, all threads) and drops
+# the core. With another core_pattern (a pipe: systemd-coredump, apport) the runtime table says the
+# crashes aren't caught.
+#
 # The snapshots are loaded by tools/snapshot-test/test_snapshots.py, injected into zynthian with
 # Python 3.14's sys.remote_exec (as zynthian-ui's tools/zyninject.sh: the container gets
 # CAP_SYS_PTRACE; and CAP_SYS_RESOURCE: su's pam_limits refuses the realtime group's rtprio/nice
@@ -82,7 +93,7 @@ c=arch-builds-test-snapshots-$$
 trap 'docker rm -f "$c" >/dev/null 2>&1 || true' EXIT
 start=$SECONDS
 set +e
-docker run --rm --name "$c" "${DOCKER_ARCH_OPTS[@]}" --shm-size=1g --cap-add=SYS_PTRACE --cap-add=SYS_RESOURCE \
+docker run --rm --name "$c" "${DOCKER_ARCH_OPTS[@]}" --shm-size=1g --ulimit core=-1 --cap-add=SYS_PTRACE --cap-add=SYS_RESOURCE \
 	"${mounts[@]}" -e ARCH="$arch" -e ARCH_BUILDS_PUBLISHED=1 -e CONTENT="$content" -e ONLY="$only" -e PACKAGES="$packages" -e PIPEWIRE="$pipewire" -e XVFB="$xvfb" \
 	-e RUNTIME_CHECKS="$runtime" \
 	-e METER_FAULTS="${SNAPSHOT_TEST_METER_FAULTS:-}" \
@@ -95,6 +106,7 @@ docker run --rm --name "$c" "${DOCKER_ARCH_OPTS[@]}" --shm-size=1g --cap-add=SYS
 	pacman -Q | grep -E "^(zynthian|linuxsampler|zynaddsubfx|sfizz|fluidsynth|aeolus|python |jack2|pipewire )" | tr "\n" " "; echo
 
 	userdel -r alarm >/dev/null 2>&1 || true
+	install -d -m 1777 /tmp/cores
 	useradd -m -G audio,realtime zyn
 
 	# The content packs the snapshots need, as zynthian-factory-content installs them (its pack
@@ -134,9 +146,9 @@ docker run --rm --name "$c" "${DOCKER_ARCH_OPTS[@]}" --shm-size=1g --cap-add=SYS
 	ready="QML UI loaded"
 	[[ -z $tk ]] || ready="WebSocket server running"
 	if [[ -z $PIPEWIRE ]]; then
-		su zyn -c "jackd --no-realtime -d dummy -r 48000 -p 256 >/tmp/jackd.log 2>&1 &"
+		su zyn -c "ulimit -c unlimited; jackd --no-realtime -d dummy -r 48000 -p 256 >/tmp/jackd.log 2>&1 &"
 		sleep 3
-		su zyn -c "cd; $qpa ZYNTHIAN_LOG_LEVEL=20 setsid $launcher >/tmp/zynthian.log 2>&1 &"
+		su zyn -c "ulimit -c unlimited; cd; $qpa ZYNTHIAN_LOG_LEVEL=20 PYTHONFAULTHANDLER=1 setsid $launcher >/tmp/zynthian.log 2>&1 &"
 	else
 		# A desktop session in small: the runtime directory and D-Bus session, PipeWire and
 		# WirePlumber, a null sink (no sound card in the container) as the default output, then
@@ -155,11 +167,11 @@ docker run --rm --name "$c" "${DOCKER_ARCH_OPTS[@]}" --shm-size=1g --cap-add=SYS
 		# a null sink is no hardware: pipewire-jack does not flag its ports physical (an ALSA sink on
 		# a desktop is), so zynthian is told its main output, as its audio settings would
 		export ZYNTHIAN_AUDIO_MAIN_OUTPUT="test-sink:playback_FL|test-sink:playback_FR"
-		export $qpa
+		export $qpa PYTHONFAULTHANDLER=1
 		ZYNTHIAN_LOG_LEVEL=20 exec $launcher
 		EOS
 		chmod a+r /tmp/session.sh
-		su zyn -c "export XDG_RUNTIME_DIR=$rt; setsid dbus-run-session -- bash /tmp/session.sh >/tmp/zynthian.log 2>&1 &"
+		su zyn -c "ulimit -c unlimited; export XDG_RUNTIME_DIR=$rt; setsid dbus-run-session -- bash /tmp/session.sh >/tmp/zynthian.log 2>&1 &"
 	fi
 	for i in $(seq 600); do
 		grep -q "$ready" /tmp/zynthian.log 2>/dev/null && break
@@ -236,6 +248,14 @@ docker run --rm --name "$c" "${DOCKER_ARCH_OPTS[@]}" --shm-size=1g --cap-add=SYS
 	# what of zynthian is left: the processes of zyn but the audio server, the session and Xvfb
 	RT_LEFTOVER=$(pgrep -u zyn -a | grep -vE "^[0-9]+ ([^ ]*/)?(jackd|pipewire|wireplumber|dbus-daemon|dbus-run-session|Xvfb|pw-[a-z]+)( |$)" || true)
 	RT_TB_TOTAL=$(grep -c Traceback /tmp/zynthian.log || true)
+	# information: the xruns (zynthian counts them; jackd names the clients that were late), the
+	# native crashes (a backtrace of each core dump)
+	RT_XRUNS=$(grep -o "XRUN! =>count: [0-9]*" /tmp/zynthian.log | tail -n 1 | grep -o "[0-9]*$" || true)
+	RT_JACKD_XRUNS=
+	[[ -n $PIPEWIRE ]] || RT_JACKD_XRUNS=$(grep -c "JackEngine::XRun" /tmp/jackd.log || true)
+	RT_CORE_PATTERN=$(cat /proc/sys/kernel/core_pattern)
+	RT_CORES=$(bash /snapshot-test/cores.sh /out)
+	export RT_XRUNS RT_JACKD_XRUNS RT_CORE_PATTERN RT_CORES
 	export RT_ALIVE RT_UP_S RT_STOP_LIMIT RT_GONE RT_STOP_S RT_SHUTDOWN_TB RT_KILLED RT_GROUP_LEFT RT_EXIT RT_LEFTOVER RT_TB_TOTAL
 	cp /tmp/zynthian.log /tmp/jackd.log /tmp/wireplumber.log /tmp/wpctl-status.log /tmp/snapshot-test-meter.log /out/ 2>/dev/null || true
 	[[ ! -d /tmp/screenshots ]] || cp -r /tmp/screenshots /out/

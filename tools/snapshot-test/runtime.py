@@ -16,8 +16,10 @@ mixer); a clean shutdown on TERM to its launcher (gone within RT_STOP_LIMIT s, R
 killed by the launcher's timeout, RT_KILLED, nor processes left in its group for the launcher to
 stop, RT_GROUP_LEFT; no traceback meanwhile, RT_SHUTDOWN_TB; no process of zynthian's left,
 RT_LEFTOVER), and its exit status (the launcher's "zynthian exit status", RT_EXIT: not by a
-signal). The log's traceback count (RT_TB_TOTAL; per snapshot in the snapshot table's log column)
-is information.
+signal). Information: the log's traceback count (RT_TB_TOTAL; per snapshot in the snapshot
+table's log column), the xruns (RT_XRUNS: zynthian's count, RT_JACKD_XRUNS: the clients jackd found
+not finished in a cycle) and the native crashes (RT_CORES: the core dumps, each with a backtrace in
+crash-*.txt; RT_CORE_PATTERN: where the kernel writes them, a pipe means none are caught).
 """
 import json
 import os
@@ -99,6 +101,16 @@ def report(path, md):
     left = env("RT_LEFTOVER", "").strip()
     row("no process left after the shutdown", not left, left.replace("\n", "; ") or "none")
     row("tracebacks in zynthian's log", None, env("RT_TB_TOTAL", "?"))
+    xruns = env("RT_XRUNS", "") or "0"
+    jx = env("RT_JACKD_XRUNS", "")
+    row("xruns", None, xruns + (f" (jackd: {jx} clients not finished in a cycle)" if jx else ""))
+    cores = env("RT_CORES", "").strip()
+    pattern = env("RT_CORE_PATTERN", "?")
+    if cores:
+        row("native crashes", None, cores.replace("\n", "; ") + " (backtraces: crash-*.txt)")
+    else:
+        row("native crashes", None, "none" + (f" (not caught: core_pattern {pattern})"
+                                              if not pattern.startswith("/tmp/cores/") else ""))
 
     failed = [r for r in rows if r[1] is False]
     mark = {True: "OK", False: "FAILED", None: "info"}
