@@ -6,6 +6,31 @@
 #   remove:  remove /boot/vmlinuz-<pkgbase> of each kernel in the targets.
 set -e
 action=$1
+# A udev file only matters if the initramfs takes it: mkinitfs copies the files its lists name
+# (/usr/share/mkinitfs/files*/, /etc/mkinitfs/files*/: one path per line, SRC or SRC:DEST, globs
+# allowed), not all of /usr/lib/udev. So a transaction whose targets are all udev files none of the
+# lists name (e.g. microdexed-touch's rules.d/90-microdexed-touch.rules) doesn't rebuild the
+# initramfs and the boot image (redmi-note2, 2026-12-22: every package with a udev rule re-ran it).
+listed_in_mkinitfs() { # PATH (absolute): true if a files list names it, or a directory above it
+	for list in /usr/share/mkinitfs/files*/* /etc/mkinitfs/files*/*; do
+		[ -f "$list" ] || continue
+		while IFS= read -r line || [ -n "$line" ]; do
+			src=${line%%:*}
+			case $src in '' | '#'*) continue ;; esac
+			# shellcheck disable=SC2254 # the list's globs
+			case $1 in $src | "$src"/*) return 0 ;; esac
+		done <"$list"
+	done
+	return 1
+}
+targets=$(cat)
+relevant=0
+for target in $targets; do
+	case $target in
+	usr/lib/udev/*) listed_in_mkinitfs "/$target" && relevant=1 ;;
+	*) relevant=1 ;;
+	esac
+done
 while read -r target; do
 	case $target in
 	usr/lib/modules/*/vmlinuz) ;;
@@ -18,8 +43,14 @@ while read -r target; do
 	install) install -Dm644 "/$target" "/boot/vmlinuz-$pkgbase" ;;
 	remove) rm -f "/boot/vmlinuz-$pkgbase" ;;
 	esac
-done
+done <<EOF
+$targets
+EOF
 [ "$action" = install ] || exit 0
+if [ "$relevant" = 0 ]; then
+	echo "mkinitfs: skipping (only udev files the initramfs doesn't take)"
+	exit 0
+fi
 if ! [ -f /usr/share/deviceinfo/deviceinfo ] && ! [ -f /etc/deviceinfo ]; then
 	echo "mkinitfs: skipping (no deviceinfo file found)"
 	exit 0

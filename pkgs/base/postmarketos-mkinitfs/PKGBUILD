@@ -13,7 +13,7 @@
 #   gitlab.nura.eco) need a login since 2026; Go modules with go mod download.
 pkgname=postmarketos-mkinitfs
 pkgver=2.12.2
-pkgrel=1
+pkgrel=2
 pkgdesc="postmarketOS' initramfs generator (initramfs + initramfs-extra from deviceinfo and file lists)"
 arch=('x86_64' 'aarch64' 'armv7h')
 url="https://gitlab.postmarketos.org/postmarketOS/postmarketos-mkinitfs"
@@ -30,7 +30,7 @@ sha512sums=('e65ecf796b6ed107b501518d2b6d32b6fb7fe28b673e8d6987ccec83e675c3b7187
             '0e0fee9cab8f73efe2e8aa6a893325960143217e1b5fccf8cd9cee7cb96a9afe8716619c552f69d4a3b550862ff4a4e673bb76c68e232c154aced49919377e48'
             '859c86bb37f07ca970846bdc99121e17b3551331e17e230e7aed25f3e65e2310531d753235c352129f25684ade67f2d2dcf33517c202a8904279531869d8671e'
             '0e2c3ea385ad9178ba73fb5e9032be856f6d94dab61e5167482cd4e2337082ae65fa8cda9290df8ab0ee5c50be35f6639c093cc4416e7bd9f41a98bf59ce5058'
-            '1a2746b777d7d4a4f11459b07c49a09940eea94a94355c9dd961f57a00afd37121ea4229ea279765214c7bdaff5821b7e70a0450e7f3250ce82004ef3e53b922')
+            'd856bd39861b8618059cb3dd2e39c04435478f60d1f3016111aaea0a32158f1ce4551534bd44639200c743eda047ac0cf18c09ebc865a8867a1ad1ae0a7007e0')
 
 prepare() {
 	cd postmarketos-mkinitfs
