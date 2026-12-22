@@ -24,9 +24,9 @@
 # Arch has some of them (python-soundfile), the AUR others; the same list as nura-builds for now.
 # tkinterweb (the Tk UI's help viewer) is left out as there.
 pkgname=zynthian-ui-testing
-_commit=768643cbd4216dcf65f0af98df5c53cc9ac80b6e
+_commit=07bc97a49ce4609b984547857846979a0a836e4d
 _pyliblo3_commit=029b83a03b4f24d905f818591903411753901273
-pkgver=2610_git20261222223115
+pkgver=2610_git20261222225208
 pkgrel=1
 provides=("zynthian-ui=$pkgver")
 conflicts=("zynthian-ui")
@@ -94,7 +94,7 @@ source=("$_src.tar.gz::https://github.com/hjanetzek/zynthian-ui/archive/$_commit
         "https://files.pythonhosted.org/packages/3d/a2/d8e0d8fd7abf509ead4a2cb0fb24e5758b5330166bf9223d5cb9f98a7e8d/sox-1.5.0.tar.gz"
         "https://files.pythonhosted.org/packages/3d/3c/d1f552e63b2c1f4ea462c1f788801f88a64a22f3c59275a8596564abb5fe/hwmon-1.0.tar.gz"
         "pyliblo3-$_pyliblo3_commit.tar.gz::https://github.com/gesellkammer/pyliblo3/archive/$_pyliblo3_commit.tar.gz")
-sha512sums=('8f720e9f737fb2b9d27eff2707d37d912c32a19ff181b5ccd1c2c7db50aefd016582b404c6848c23f174bfa72e46d4b7126ddb70df87693881b3d59a5f4fd393'
+sha512sums=('fa03ce4a5a746f9f417650e5390625ea4b9cbc9694cb5b3481fce1ed3e0283373dcecf95f8c1cdb77e3d3f405be55187e44c67fd312b0b7aba45c310e2cb4adb'
             '43bae9f9891d0359f0c840891ef12834aa2172917587fe028273636d5fc9160efc44f203827feda7fb603d1a237175f1ba5412611cb556288ce51101981c85a9'
             'bdbe5e7d7d7271aceb92f15e256d8708c10aa53221d8f2a72b96c30346d943184a8400edb61e5eb72e96a1dd6bad98885d9a598a0f8e0dcf5aa8c2bcb0205b0f'
             '75301069d039ed0a6ba5b050a707b122fffb7072206a992f0a67287ed79e11cce8e6489daa9e340beaf7b2871e870f0127b0282a0ada26a62de5e535b0bd9616'
