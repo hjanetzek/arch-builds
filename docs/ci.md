@@ -366,7 +366,9 @@ gh workflow run ui-ref-test.yml -R hjanetzek/arch-builds -f ref=strand/next/load
   in the 10 s after; still running after the snapshots; the autoconnect (zynthian's mixer feeds
   the main output: `system:playback_*` with jackd, the null sink with PipeWire); a clean shutdown
   on TERM to the launcher (gone within 45 s without the launcher's kill, no traceback meanwhile,
-  no process of zynthian's left). The audio path is the snapshot table's audible chains. Both
+  no process of zynthian's left, an exit status that isn't a signal's: a segfault in a native
+  library's teardown after "Exit with code 101" shows as 139; seen once in four legs of the
+  published zynthian-ui-tomita, test-snapshots 51081158801, x86_64 PipeWire). The audio path is the snapshot table's audible chains. Both
   tables in the job summary; logs, `runtime.json` (the port connections at the end) and
   screenshots in the artifacts `snapshot-test-<arch>-<audio>-zynthian-ui-ref`.
 

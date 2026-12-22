@@ -13,9 +13,11 @@ The checks: zynthian started (RT_READY_S) and logged no traceback in the RT_IDLE
 (RT_IDLE_TB); it was still running when the snapshots were done (RT_ALIVE, RT_UP_S); its audio
 autoconnect (the main output, system:playback or ZYNTHIAN_AUDIO_MAIN_OUTPUT, fed by zynthian's
 mixer); a clean shutdown on TERM to its launcher (gone within RT_STOP_LIMIT s, RT_STOP_S; not
-killed by the launcher's timeout, RT_KILLED; no traceback meanwhile, RT_SHUTDOWN_TB; no process of
-zynthian's left, RT_LEFTOVER). The launcher's "zynthian exit status" (RT_EXIT) and the log's
-traceback count (RT_TB_TOTAL; per snapshot in the snapshot table's log column) are information.
+killed by the launcher's timeout, RT_KILLED, nor processes left in its group for the launcher to
+stop, RT_GROUP_LEFT; no traceback meanwhile, RT_SHUTDOWN_TB; no process of zynthian's left,
+RT_LEFTOVER), and its exit status (the launcher's "zynthian exit status", RT_EXIT: not by a
+signal). The log's traceback count (RT_TB_TOTAL; per snapshot in the snapshot table's log column)
+is information.
 """
 import json
 import os
@@ -69,17 +71,29 @@ def report(path, md):
         fed = bool(feeds) and all(any(s.startswith("zynmixer") for s in v) for v in feeds.values())
         detail = "; ".join(f"{o} ← {', '.join(v) or 'nothing'}" for o, v in feeds.items()) or "no main output ports"
         row("autoconnect: main output fed by zynthian's mixer", fed, detail)
-        mix = p.get("mixer_outputs", {})
-        if mix:
-            row("mixer outputs connected", None,
-                "; ".join(f"{o} → {', '.join(v) or 'nothing'}" for o, v in mix.items()))
+        # where the mixer's audio leaves it (not its internal chan -> bus connections)
+        mix = {o: [d for d in v if not d.startswith("zynmixer")]
+               for o, v in sorted(p.get("mixer_outputs", {}).items())}
+        mix = {o: v for o, v in mix.items() if v}
+        row("mixer outputs leaving the mixer", None,
+            "; ".join(f"{o} → {', '.join(v)}" for o, v in mix.items()) or "none")
     stop_s, limit = env("RT_STOP_S", ""), env("RT_STOP_LIMIT", "?")
     gone = env("RT_GONE") == "yes"
     killed = env("RT_KILLED") == "yes"
-    row("clean shutdown on TERM", gone and not killed,
+    group = env("RT_GROUP_LEFT") == "yes"
+    row("clean shutdown on TERM", gone and not killed and not group,
         (f"gone after {stop_s} s" if gone else f"still running after {limit} s")
         + (", killed by the launcher's stop timeout" if killed else "")
-        + (f", {env('RT_EXIT')}" if env("RT_EXIT") else ""))
+        + (", the launcher stopped what zynthian left behind" if group else ""))
+    # the launcher's "zynthian exit status: N": 0/101 exit, 100/102 restart; above 128 a signal
+    # (139: a segfault, e.g. in a native library's teardown after zynthian's own exit)
+    code = env("RT_EXIT", "").rpartition(" ")[2]
+    if code.isdigit():
+        n = int(code)
+        row("exit status", n < 128,
+            f"{n}" + (f" (signal {n - 128}{': segfault' if n == 139 else ''})" if n >= 128 else ""))
+    else:
+        row("exit status", None, "not logged")
     sd_tb = int(env("RT_SHUTDOWN_TB", "0") or 0)
     row("no traceback during the shutdown", sd_tb == 0, f"{sd_tb} tracebacks" if sd_tb else "none")
     left = env("RT_LEFTOVER", "").strip()

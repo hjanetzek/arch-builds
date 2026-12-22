@@ -30,7 +30,8 @@
 # traceback in the 10 s after (before the snapshots); it still runs after the snapshots; the audio
 # autoconnect (zynthian's mixer feeds the main output: system:playback with jackd, the null sink
 # with PipeWire); a clean shutdown (TERM to the launcher: zynthian gone within 45 s without the
-# launcher's kill, no traceback meanwhile, none of its processes left). A table below the
+# launcher's kill, no traceback meanwhile, none of its processes left, an exit status that isn't
+# a signal's). A table below the
 # snapshots' in summary.md; runtime.json: the port connections at the end.
 #
 # The snapshots are loaded by tools/snapshot-test/test_snapshots.py, injected into zynthian with
@@ -229,11 +230,13 @@ docker run --rm --name "$c" "${DOCKER_ARCH_OPTS[@]}" --shm-size=1g --cap-add=SYS
 	RT_SHUTDOWN_TB=$(tail -c +$((logpos + 1)) /tmp/zynthian.log | grep -c Traceback || true)
 	RT_KILLED=no
 	tail -c +$((logpos + 1)) /tmp/zynthian.log | grep -q "did.t stop within" && RT_KILLED=yes
+	RT_GROUP_LEFT=no
+	tail -c +$((logpos + 1)) /tmp/zynthian.log | grep -q "stopping what zynthian left behind" && RT_GROUP_LEFT=yes
 	RT_EXIT=$(tail -c +$((logpos + 1)) /tmp/zynthian.log | grep -o "zynthian exit status: [0-9]*" | tail -n 1 || true)
 	# what of zynthian is left: the processes of zyn but the audio server, the session and Xvfb
 	RT_LEFTOVER=$(pgrep -u zyn -a | grep -vE "^[0-9]+ ([^ ]*/)?(jackd|pipewire|wireplumber|dbus-daemon|dbus-run-session|Xvfb|pw-[a-z]+)( |$)" || true)
 	RT_TB_TOTAL=$(grep -c Traceback /tmp/zynthian.log || true)
-	export RT_ALIVE RT_UP_S RT_STOP_LIMIT RT_GONE RT_STOP_S RT_SHUTDOWN_TB RT_KILLED RT_EXIT RT_LEFTOVER RT_TB_TOTAL
+	export RT_ALIVE RT_UP_S RT_STOP_LIMIT RT_GONE RT_STOP_S RT_SHUTDOWN_TB RT_KILLED RT_GROUP_LEFT RT_EXIT RT_LEFTOVER RT_TB_TOTAL
 	cp /tmp/zynthian.log /tmp/jackd.log /tmp/wireplumber.log /tmp/wpctl-status.log /tmp/snapshot-test-meter.log /out/ 2>/dev/null || true
 	[[ ! -d /tmp/screenshots ]] || cp -r /tmp/screenshots /out/
 	cp /tmp/snapshot-test.jsonl /out/results.jsonl 2>/dev/null || touch /out/results.jsonl
