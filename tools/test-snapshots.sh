@@ -6,6 +6,7 @@
 # output. Reports per snapshot: OK, or missing engines/plugins, missing presets, silent chains.
 #
 #   tools/test-snapshots.sh [ARCH] [--local] [--content] [--only TEXT] [--ui PACKAGE]
+#                           [--runtime-checks]
 #
 #   ARCH       x86_64 (default) or aarch64 (Arch Linux ARM: natively on arm64, else under qemu)
 #   --local    also out/<arch>/ as a repository before the published one (packages not published yet)
@@ -22,6 +23,15 @@
 #              screenshot after each snapshot (screenshots/*.png)
 #   --pipewire PipeWire with pipewire-jack and WirePlumber (a null sink as the output, in a D-Bus
 #              session of the user) instead of jackd: the audio setup of an Arch desktop
+#   --runtime-checks  a failed runtime check fails the test too (exit status 1); without it they
+#              are only reported
+#
+# The runtime checks (tools/snapshot-test/runtime.py), in every run: zynthian starts and logs no
+# traceback in the 10 s after (before the snapshots); it still runs after the snapshots; the audio
+# autoconnect (zynthian's mixer feeds the main output: system:playback with jackd, the null sink
+# with PipeWire); a clean shutdown (TERM to the launcher: zynthian gone within 45 s without the
+# launcher's kill, no traceback meanwhile, none of its processes left). A table below the
+# snapshots' in summary.md; runtime.json: the port connections at the end.
 #
 # The snapshots are loaded by tools/snapshot-test/test_snapshots.py, injected into zynthian with
 # Python 3.14's sys.remote_exec (as zynthian-ui's tools/zyninject.sh: the container gets
@@ -35,7 +45,7 @@
 set -euo pipefail
 . "$(dirname "$0")/lib.sh"
 
-arch=x86_64 local= content= only= packages=zynthian-desktop pipewire= xvfb= ui=zynthian-ui
+arch=x86_64 local= content= only= packages=zynthian-desktop pipewire= xvfb= ui=zynthian-ui runtime=
 while (($#)); do
 	case $1 in
 	--local) local=1 ;;
@@ -45,6 +55,7 @@ while (($#)); do
 	--ui) ui=$2; shift ;;
 	--pipewire) pipewire=1 ;;
 	--xvfb) xvfb=1 ;;
+	--runtime-checks) runtime=1 ;;
 	-h|--help) sed -n '2,/^set /{/^set /d;s/^# \{0,1\}//;p}' "$0"; exit 0 ;;
 	-*) die "unknown option $1" ;;
 	*) arch=$1 ;;
@@ -72,6 +83,7 @@ start=$SECONDS
 set +e
 docker run --rm --name "$c" "${DOCKER_ARCH_OPTS[@]}" --shm-size=1g --cap-add=SYS_PTRACE --cap-add=SYS_RESOURCE \
 	"${mounts[@]}" -e ARCH="$arch" -e ARCH_BUILDS_PUBLISHED=1 -e CONTENT="$content" -e ONLY="$only" -e PACKAGES="$packages" -e PIPEWIRE="$pipewire" -e XVFB="$xvfb" \
+	-e RUNTIME_CHECKS="$runtime" \
 	-e METER_FAULTS="${SNAPSHOT_TEST_METER_FAULTS:-}" \
 	-e HOST_UID="$(id -u)" -e HOST_GID="$(id -g)" "$IMAGE" bash -euo pipefail -c "
 	{ $CONTAINER_PACMAN_SETUP } >/out/pacman.log 2>&1"'
@@ -155,6 +167,12 @@ docker run --rm --name "$c" "${DOCKER_ARCH_OPTS[@]}" --shm-size=1g --cap-add=SYS
 	grep -q "$ready" /tmp/zynthian.log || { echo "FAIL: zynthian did not start"; tail -40 /tmp/zynthian.log; cp /tmp/*.log /out/; exit 3; }
 	echo ">> zynthian started after ${i} s"
 	pid=$(pgrep -u zyn -f "zynthian_qt_main\.py|zynthian_main\.py" | head -n 1)
+	export RT_READY_S=$i RT_IDLE=10
+	# runtime check: up and quiet for a while before the snapshots
+	sleep "$RT_IDLE"
+	RT_IDLE_TB=$(grep -c Traceback /tmp/zynthian.log || true)
+	export RT_IDLE_TB
+	t_up=$SECONDS
 
 	# As zyninject.sh: the bootstrap only schedules the script on the Qt event loop (the Tk UI: run
 	# at once; the script only starts a thread)
@@ -186,13 +204,44 @@ docker run --rm --name "$c" "${DOCKER_ARCH_OPTS[@]}" --shm-size=1g --cap-add=SYS
 	if [[ -n $PIPEWIRE ]]; then
 		su zyn -c "XDG_RUNTIME_DIR=$rt pw-link -l; echo; XDG_RUNTIME_DIR=$rt pw-cli ls Port" >/out/links.log 2>&1 || true
 	fi
-	pkill -TERM -f zynthian_desktop.sh || true
-	sleep 5
+	# runtime checks: still up, the autoconnect as left by the last snapshot, a clean shutdown
+	RT_ALIVE=no
+	kill -0 "$pid" 2>/dev/null && RT_ALIVE=yes
+	RT_UP_S=$((SECONDS - t_up + RT_IDLE))
+	mainout=
+	[[ -z $PIPEWIRE ]] || mainout="test-sink:playback_FL|test-sink:playback_FR"
+	su zyn -c "${rt:+XDG_RUNTIME_DIR=$rt }ZYNTHIAN_AUDIO_MAIN_OUTPUT=\"$mainout\" python3 /snapshot-test/runtime.py ports" \
+		>/out/runtime.json 2>/out/runtime-ports.log || true
+	logpos=$(stat -c %s /tmp/zynthian.log)
+	RT_STOP_LIMIT=45
+	t_stop=$SECONDS
+	pkill -TERM -f zynthian_desktop.sh || kill -TERM "$pid" 2>/dev/null || true
+	RT_GONE=no
+	while ((SECONDS - t_stop < RT_STOP_LIMIT)); do
+		if ! kill -0 "$pid" 2>/dev/null && ! pgrep -u zyn -f zynthian_desktop.sh >/dev/null; then
+			RT_GONE=yes
+			break
+		fi
+		sleep 0.5
+	done
+	RT_STOP_S=$((SECONDS - t_stop))
+	sleep 1
+	RT_SHUTDOWN_TB=$(tail -c +$((logpos + 1)) /tmp/zynthian.log | grep -c Traceback || true)
+	RT_KILLED=no
+	tail -c +$((logpos + 1)) /tmp/zynthian.log | grep -q "did.t stop within" && RT_KILLED=yes
+	RT_EXIT=$(tail -c +$((logpos + 1)) /tmp/zynthian.log | grep -o "zynthian exit status: [0-9]*" | tail -n 1 || true)
+	# what of zynthian is left: the processes of zyn but the audio server, the session and Xvfb
+	RT_LEFTOVER=$(pgrep -u zyn -a | grep -vE "^[0-9]+ ([^ ]*/)?(jackd|pipewire|wireplumber|dbus-daemon|dbus-run-session|Xvfb|pw-[a-z]+)( |$)" || true)
+	RT_TB_TOTAL=$(grep -c Traceback /tmp/zynthian.log || true)
+	export RT_ALIVE RT_UP_S RT_STOP_LIMIT RT_GONE RT_STOP_S RT_SHUTDOWN_TB RT_KILLED RT_EXIT RT_LEFTOVER RT_TB_TOTAL
 	cp /tmp/zynthian.log /tmp/jackd.log /tmp/wireplumber.log /tmp/wpctl-status.log /tmp/snapshot-test-meter.log /out/ 2>/dev/null || true
 	[[ ! -d /tmp/screenshots ]] || cp -r /tmp/screenshots /out/
 	cp /tmp/snapshot-test.jsonl /out/results.jsonl 2>/dev/null || touch /out/results.jsonl
 	status=0
 	python3 /snapshot-test/report.py /out/results.jsonl --markdown /out/summary.md || status=$?
+	rstatus=0
+	python3 /snapshot-test/runtime.py report /out/runtime.json --markdown /out/summary.md || rstatus=$?
+	[[ -z $RUNTIME_CHECKS || $status != 0 ]] || status=$rstatus
 	chown -R "$HOST_UID:$HOST_GID" /out
 	exit $status
 '
