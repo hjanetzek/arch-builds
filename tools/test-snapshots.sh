@@ -225,13 +225,18 @@ docker run --rm --name "$c" "${DOCKER_ARCH_OPTS[@]}" --shm-size=1g --ulimit core
 	# The scenario tests: as against a device (run_scenarios.sh -H HOST -u USER): sshd on the
 	# loopback, zyn logs in with its own key (the sessions get zyn'"'"'s runtime directory: no logind
 	# here, PipeWire'"'"'s socket is there), passwordless sudo for zyninject.sh'"'"'s remote_exec
+	# run_scenarios.sh --local (-L, zynthian-ui 902763a93): no ssh, the commands run directly; older
+	# suites (refs before it) get the sshd setup below
+	scnlocal=
+	grep -q -- "--local" /zui/tests/scenarios/run_scenarios.sh && scnlocal=1
+	echo "zyn ALL=(ALL) NOPASSWD: ALL" >/etc/sudoers.d/zyn
+	chmod 440 /etc/sudoers.d/zyn
+	if [[ -z $scnlocal ]]; then
 	ssh-keygen -A >/dev/null
 	usermod -p "*" zyn
 	install -d -m 700 -o zyn -g zyn /home/zyn/.ssh
 	su zyn -c "ssh-keygen -q -t ed25519 -N \"\" -f /home/zyn/.ssh/id_ed25519"
 	install -m 600 -o zyn -g zyn /home/zyn/.ssh/id_ed25519.pub /home/zyn/.ssh/authorized_keys
-	echo "zyn ALL=(ALL) NOPASSWD: ALL" >/etc/sudoers.d/zyn
-	chmod 440 /etc/sudoers.d/zyn
 	sshdenv=()
 	[[ -z $PIPEWIRE ]] || sshdenv=(-o "SetEnv XDG_RUNTIME_DIR=$rt")
 	/usr/bin/sshd -E /out/sshd.log -o ListenAddress=127.0.0.1 -o PasswordAuthentication=no "${sshdenv[@]}"
@@ -245,11 +250,16 @@ docker run --rm --name "$c" "${DOCKER_ARCH_OPTS[@]}" --shm-size=1g --ulimit core
 	chown zyn:zyn /home/zyn/.ssh/known_hosts
 	su zyn -c "ssh -o BatchMode=yes 127.0.0.1 \"sudo -n true && echo ssh+sudo ok; env | grep ^XDG_ || true\"" ||
 		{ echo "FAIL: ssh to 127.0.0.1 as zyn"; tail -20 /out/sshd.log; }
+	scnargs="-H 127.0.0.1"
+	else
+	scnargs="-L"
+	echo ">> scenarios: run_scenarios.sh --local (no sshd)"
+	fi
 	install -d -o zyn -g zyn /out/scenarios
 	echo ">> scenarios"
 	t_scn=$SECONDS
 	scn=0
-	timeout 2400 su zyn -c "/zui/tests/scenarios/run_scenarios.sh -H 127.0.0.1 -u zyn -e -r /out/scenarios $ONLY" 2>&1 |
+	timeout 2400 su zyn -c "XDG_RUNTIME_DIR=$rt /zui/tests/scenarios/run_scenarios.sh $scnargs -u zyn -e -r /out/scenarios $ONLY" 2>&1 |
 		tee /out/scenarios.log || scn=$?
 	echo ">> scenarios: exit status $scn after $((SECONDS - t_scn)) s"
 	echo "$scn $((SECONDS - t_scn))" >/out/scenarios-status.txt
