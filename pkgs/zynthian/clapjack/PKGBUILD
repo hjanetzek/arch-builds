@@ -18,7 +18,10 @@
 pkgname=clapjack
 _commit=e9803b1b4142cb50e44498b58a7f0d1362a27f29
 pkgver=0.1.0_git20261223033931
-pkgrel=1
+pkgrel=2
+# clap-host: the virtual package Arch's CLAP plugins depend on (surge-xt-clap, ...): clapjack is
+# one, so pacman doesn't pull in qtractor/reaper for it
+provides=('clap-host')
 pkgdesc="jalv with CLAP plugins: zynthian's jalv command line hosting CLAP plugins on JACK"
 arch=('x86_64' 'aarch64')
 url="https://github.com/hjanetzek/clapjack"

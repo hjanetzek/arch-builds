@@ -7,13 +7,16 @@
 # Add a plugin here when a test performance needs it.
 pkgname=zynthian-test-plugins
 pkgver=1
-pkgrel=2
+pkgrel=3
 pkgdesc="Plugins for zynthian's test and demo performances (test VMs)"
 arch=('any')
 url="https://github.com/hjanetzek/arch-builds"
 license=('GPL-3.0-or-later')
 depends=('amyx-dsp-lv2'
-         'ams-lv2')
+         'ams-lv2'
+         # scenarios 090/091 (CLAP note ends): Surge XT as CLAP (Arch's extra) and its host
+         'surge-xt-clap'
+         'clapjack')
 install=zynthian-test-plugins.install
 
 package() {
