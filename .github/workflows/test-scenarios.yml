@@ -1,0 +1,156 @@
+# The scenario tests (zynthian-ui's tests/scenarios, electra-engine: real chains built through the
+# UI's code paths in a running zynthian, played by a JACK MIDI device, the output checked) against
+# the published zynthian-ui-testing, in a fresh container per architecture: tools/test-snapshots.sh
+# --scenarios (sshd on the loopback, run_scenarios.sh -H 127.0.0.1 -u zyn -e; the runtime checks
+# and the native-crash capture as in the snapshot test). The scenarios come from a sparse checkout
+# of hjanetzek/zynthian-ui at ref (tests/scenarios, tools): by default the commit the published
+# zynthian-ui-testing was built from (the recipe's _commit at the commit that set the published
+# version). Non-blocking: nothing waits for it (docs/ci.md, "Scenario tests").
+#   gh workflow run test-scenarios.yml [-f ref=<SHA|branch>] [-f version=<pkgver-pkgrel>]
+#       [-f arches='["x86_64"]'] [-f audio=jackd|pipewire|both] [-f only="010 04"]
+# version: the zynthian-ui-testing the run is for; installed is another one (newer, published
+# meanwhile): the leg is skipped (green, "skipped: newer build" in the summary).
+# Later (not yet: first runs by hand, to see the flakiness), zynthian-testing.yml's test job after
+# "Published?", without waiting:
+#   gh workflow run test-scenarios.yml -R "$GITHUB_REPOSITORY" -f ref="$REF" -f version="$VERSION"
+name: test-scenarios
+run-name: "test-scenarios: ${{ inputs.ref || 'published zynthian-ui-testing' }}${{ inputs.version && format(' ({0})', inputs.version) || '' }} ${{ inputs.audio || 'pipewire' }}"
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: "hjanetzek/zynthian-ui commit or branch for tests/scenarios (empty: the commit the published zynthian-ui-testing was built from)"
+        type: string
+        default: ""
+      version:
+        description: "the zynthian-ui-testing version (pkgver-pkgrel) expected installed; another one: skipped (empty: with an empty ref the published one, else not checked)"
+        type: string
+        default: ""
+      arches:
+        description: "the architectures, a JSON list"
+        type: string
+        default: '["x86_64","aarch64"]'
+      audio:
+        description: "pipewire (pipewire-jack, Xvfb), jackd (dummy driver) or both"
+        type: choice
+        options: [pipewire, jackd, both]
+        default: pipewire
+      only:
+        description: "only these scenarios (names or prefixes, space separated; empty: all)"
+        type: string
+        default: ""
+  workflow_call:
+    inputs:
+      ref: { type: string, default: "" }
+      version: { type: string, default: "" }
+      arches: { type: string, default: '["x86_64","aarch64"]' }
+      audio: { type: string, default: pipewire }
+      only: { type: string, default: "" }
+      # (for ui-ref-test later: packages that aren't published, <name>-<arch> artifacts as --local)
+      packages-artifact: { type: string, default: "" }
+permissions: { contents: read }
+# a newer run replaces a running one
+concurrency:
+  group: test-scenarios
+  cancel-in-progress: true
+jobs:
+  resolve:
+    runs-on: ubuntu-24.04
+    outputs:
+      commit: ${{ steps.r.outputs.commit }}
+      version: ${{ steps.r.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+        with: { persist-credentials: false, fetch-depth: 0 }
+      - id: r
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REF: ${{ inputs.ref }}
+          VERSION: ${{ inputs.version }}
+          DIR: pkgs/zynthian/zynthian-ui-testing
+        run: |
+          if [ -z "$REF" ]; then
+            # the published version (the highest of the x86_64 release's assets; aarch64's is
+            # checked by the version guard), and the recipe commit that set it
+            if [ -z "$VERSION" ]; then
+              VERSION=$(gh release view x86_64 -R "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name' |
+                sed -nE 's/^zynthian-ui-testing-([^-]+-[0-9.]+)-x86_64\.pkg\.tar\.zst$/\1/p' | sort -V | tail -n 1)
+              [ -n "$VERSION" ] || { echo "no zynthian-ui-testing in the release x86_64"; exit 1; }
+            fi
+            # (the newest recipe commit at that pkgver and pkgrel: two commits with the same time
+            # differ in pkgrel only)
+            c="" REF=""
+            for h in $(git log --format=%H -n 200 origin/main -- "$DIR/PKGBUILD"); do
+              read -r cm v < <(git show "$h:$DIR/PKGBUILD" | bash -c '. /dev/stdin; echo "$_commit $pkgver-$pkgrel"')
+              if [ "$v" = "$VERSION" ]; then c=$h REF=$cm; break; fi
+            done
+            [ -n "$c" ] || { echo "no recipe commit with zynthian-ui-testing $VERSION"; exit 1; }
+            echo "zynthian-ui-testing $VERSION: recipe commit ${c:0:12}, zynthian-ui ${REF:0:12}"
+          fi
+          if [[ $REF =~ ^[0-9a-f]{40}$ ]]; then
+            commit=$REF
+          else
+            commit=$(gh api "repos/hjanetzek/zynthian-ui/commits/$REF" --jq .sha)
+          fi
+          [[ $commit =~ ^[0-9a-f]{40}$ ]] || { echo "ref '$REF': no commit of hjanetzek/zynthian-ui"; exit 1; }
+          { echo "commit=$commit"; echo "version=$VERSION"; } >> "$GITHUB_OUTPUT"
+          { echo "### scenarios from hjanetzek/zynthian-ui ${commit:0:12}${REF:+ ($REF)}"; echo
+            echo "expected zynthian-ui-testing: ${VERSION:-any}"; } >> "$GITHUB_STEP_SUMMARY"
+
+  test:
+    needs: resolve
+    strategy:
+      fail-fast: false
+      matrix:
+        arch: ${{ fromJSON(inputs.arches || '["x86_64","aarch64"]') }}
+        audio: ${{ inputs.audio == 'both' && fromJSON('["pipewire","jackd"]') || fromJSON(format('["{0}"]', inputs.audio || 'pipewire')) }}
+    runs-on: ${{ matrix.arch == 'x86_64' && 'ubuntu-24.04' || 'ubuntu-24.04-arm' }}
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+        with: { persist-credentials: false }
+      - uses: actions/checkout@v7
+        with:
+          repository: hjanetzek/zynthian-ui
+          ref: ${{ needs.resolve.outputs.commit }}
+          path: zynthian-ui
+          persist-credentials: false
+          sparse-checkout: |
+            tests/scenarios
+            tools
+      - uses: actions/download-artifact@v8
+        if: ${{ inputs.packages-artifact }}
+        with:
+          name: ${{ inputs.packages-artifact }}-${{ matrix.arch }}
+          path: out/${{ matrix.arch }}
+      # the kernel's core_pattern is global (apport's pipe on the runner): core files instead, in
+      # the crashing process's /tmp/cores (the test's container makes it), for the backtraces
+      - name: Core dumps to /tmp/cores
+        run: sudo sysctl -w kernel.core_pattern='/tmp/cores/core.%e.%p'
+      - name: Scenario tests
+        env:
+          ARCH: ${{ matrix.arch }}
+          PIPEWIRE: ${{ matrix.audio == 'pipewire' && '--pipewire --xvfb' || '' }}
+          LOCAL: ${{ inputs.packages-artifact && '--local' || '' }}
+          VERSION: ${{ needs.resolve.outputs.version }}
+          ONLY: ${{ inputs.only }}
+        run: |
+          status=0
+          # shellcheck disable=SC2086 # PIPEWIRE, LOCAL: options or nothing
+          tools/test-snapshots.sh "$ARCH" --ui zynthian-ui-testing --scenarios zynthian-ui $PIPEWIRE $LOCAL \
+            ${VERSION:+--expect-version "$VERSION"} ${ONLY:+--only "$ONLY"} || status=$?
+          case $status in
+          0) echo "all scenarios passed" ;;
+          1) echo "::error::a scenario check failed"; exit 1 ;;
+          2) echo "::error::a scenario didn't run"; exit 1 ;;
+          3) echo "::error::zynthian didn't start"; exit 1 ;;
+          4) echo "::notice::skipped: newer build (zynthian-ui-testing isn't $VERSION any more)" ;;
+          *) echo "::error::exit status $status"; exit 1 ;;
+          esac
+      - uses: actions/upload-artifact@v7
+        if: success() || failure()
+        with:
+          name: scenario-test-${{ matrix.arch }}-${{ matrix.audio }}
+          path: cache/logs/scenario-test-${{ matrix.arch }}*/
+          if-no-files-found: ignore
+          retention-days: 14

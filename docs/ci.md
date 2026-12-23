@@ -4,6 +4,7 @@
 |---|---|---|
 | `build.yml` | pushes to main touching `pkgs/`, `sets/`; `track.yml`; the dispatch workflows; by hand | plan (or a given list), build on x86_64 and aarch64, publish to the releases `x86_64`/`aarch64`, then (pushes, `test: true`) the snapshot test |
 | `test-snapshots.yml` | `build.yml`, the zynthian dispatch workflows, `ui-ref-test.yml` (reusable), by hand | the factory snapshot test against the published repository, with runtime checks |
+| `test-scenarios.yml` | by hand (later: `zynthian-testing.yml`, not waited for) | zynthian-ui's scenario tests (tests/scenarios) against the published zynthian-ui-testing; non-blocking |
 | `track.yml` | every 3 hours, by hand | moves the recipes of the forks' branches to their tips (`tools/track-branches.sh`), starts `build.yml` |
 | `zynthian-release.yml` | zynthian-ui's CI (repository_dispatch), by hand | zynthian-ui from an exact commit of main (built and published; not a release), uniwidgets at master's head with it |
 | `ease-release.yml` | zynthian-ease's release (repository_dispatch `ease-release`), by hand | a zynthian-ease release or dry run: the requested commits built, the manifest, the report back (below) |
@@ -399,6 +400,64 @@ supported (push it there as a branch).
 - **sfizz_jack hits SIGTRAP in an atexit handler** every time an engine stop ends it (4-5 cores
   per full run, counted in the "native crashes" row): an sfizz bug, harmless for the test (low
   priority).
+
+## Scenario tests (test-scenarios.yml)
+
+zynthian-ui's end-to-end scenarios (`tests/scenarios/` on dev/testing, electra-engine; its
+README): real chains built through the UI's own code paths in a **running** zynthian, played by
+a JACK MIDI device registered as a physical port, the output checked against concrete numbers
+(arp notes, MPE member channels, recorded positions, ...). Here against the **published
+zynthian-ui-testing**, in a fresh container per leg, as the snapshot test runs zynthian
+(`tools/test-snapshots.sh --scenarios DIR`):
+
+- zynthian-desktop, zynthian-ui-testing, zynthian-test-plugins (AMYX's modal_res_synth; the MOD
+  arpeggiator comes with zynthian-desktop), openssh, sudo; no content packs. zynthian started as
+  user `zyn` (PipeWire + Xvfb or jackd's dummy driver), 10 s idle, then
+- the scenarios as against a device: sshd on 127.0.0.1 (its sessions get zyn's
+  `XDG_RUNTIME_DIR` by `SetEnv`: no logind, PipeWire's socket is there), zyn's own key in its
+  `authorized_keys`, passwordless sudo (zyninject.sh's `sudo python3` for `sys.remote_exec`; the
+  container has CAP_SYS_PTRACE), `run_scenarios.sh -H 127.0.0.1 -u zyn -e -r /out/scenarios` as
+  zyn, from a sparse checkout of hjanetzek/zynthian-ui (`tests/scenarios`, `tools`) mounted
+  read-only;
+- then the runtime checks (still alive, autoconnect, clean shutdown; reported, not counted) and
+  the native-crash capture (core dumps' backtraces, faulthandler) as in the snapshot test.
+
+```
+gh workflow run test-scenarios.yml -R hjanetzek/arch-builds          # the published zynthian-ui-testing, both arches, PipeWire
+    [-f ref=<SHA|branch>]     # the scenarios from this zynthian-ui commit (default: the one the published package was built from)
+    [-f version=<pkgver-pkgrel>]   # the zynthian-ui-testing expected installed; another one: the leg is skipped
+    [-f arches='["x86_64"]'] [-f audio=jackd|pipewire|both] [-f only="010 04"]
+```
+
+- **resolve**: without `ref`, the highest zynthian-ui-testing in the release `x86_64` and the
+  `_commit` of the newest recipe commit with that version; a branch is resolved to its commit
+  once (the summary names it).
+- **The legs** (arch × audio): exit status of run_scenarios.sh: 0 all passed, 1 a check failed,
+  2 a scenario didn't run (its build, the device, the player); 3 zynthian didn't start; all but 0
+  red. **Version guard**: with `version`, a leg whose installed zynthian-ui-testing is another
+  one (published since the run started) tests nothing and is green ("skipped: newer build").
+- **Results**: report.md (per scenario: check, measured, expected) in the job summary; the
+  artifact `scenario-test-<arch>-<audio>` (cache/logs/scenario-test-<arch>[-pipewire]/:
+  `scenarios/` with each scenario's spec, built .zss, captures, MIDI as text, stats,
+  `result.json`; zynthian.log, sshd.log, runtime.json, crash-*.txt).
+- **Cost**: about 4.5 min per x86_64 leg and 5.5 min per aarch64 leg (install ~2 min, 15
+  scenarios ~2–3 min).
+- **Non-blocking**: its own workflow; nothing waits for it. Concurrency group `test-scenarios`:
+  a newer run cancels a running one (also runs by hand: dispatch them one after the other).
+  Not yet started by `zynthian-testing.yml` (first runs by hand, to see the flakiness); the step
+  for later, in its test job after "Published?" (needs `actions: write`, which the job has):
+
+  ```
+  - name: Scenario tests (test-scenarios.yml, not waited for)
+    run: gh workflow run test-scenarios.yml -R "$GITHUB_REPOSITORY" -f ref="$REF" -f version="${{ needs.recipe.outputs.version }}"
+  ```
+- `workflow_call` with `packages-artifact` (unpublished packages as `--local`, as
+  test-snapshots.yml) is there for ui-ref-test.yml; not used yet.
+
+Known risks: the scenarios measure timing (frames, ticks, settle times) on shared, busy CI
+runners: a check may fail by timing alone (compare repeats before calling it a regression); the
+runner's ssh round trips (one per poll/inject) add latency that a device doesn't have. jackd
+(dummy driver) is less proven than PipeWire here.
 
 ## MicroDexed-touch (mdt-release.yml, mdt-testing.yml)
 

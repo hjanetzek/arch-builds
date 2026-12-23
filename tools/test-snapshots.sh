@@ -6,7 +6,7 @@
 # output. Reports per snapshot: OK, or missing engines/plugins, missing presets, silent chains.
 #
 #   tools/test-snapshots.sh [ARCH] [--local] [--content] [--only TEXT] [--ui PACKAGE]
-#                           [--runtime-checks]
+#                           [--runtime-checks] [--scenarios DIR] [--expect-version VERSION]
 #
 #   ARCH       x86_64 (default) or aarch64 (Arch Linux ARM: natively on arm64, else under qemu)
 #   --local    also out/<arch>/ as a repository before the published one (packages not published yet)
@@ -25,6 +25,20 @@
 #              session of the user) instead of jackd: the audio setup of an Arch desktop
 #   --runtime-checks  a failed runtime check fails the test too (exit status 1); without it they
 #              are only reported
+#   --scenarios DIR  instead of the factory snapshots: zynthian-ui's scenario tests (electra-engine,
+#              tests/scenarios/README.md) from DIR, a zynthian-ui checkout (at least tests/scenarios
+#              and tools; mounted read-only as /zui), run against the running zynthian as on a
+#              device: sshd on 127.0.0.1 in the container, zyn logs in with its own key and has
+#              passwordless sudo (zyninject.sh's sudo python3 for sys.remote_exec), run_scenarios.sh
+#              -H 127.0.0.1 -u zyn -e as zyn. Also installs zynthian-test-plugins (AMYX; the MOD
+#              arpeggiator comes with zynthian-desktop), openssh, sudo; no content packs (--content
+#              is ignored), --only TEXT: the scenarios' names or prefixes (space separated).
+#              Results in cache/logs/scenario-test-<arch>[-pipewire]/ (scenarios/: run_scenarios'
+#              results, report.md first in summary.md). Exit status: run_scenarios.sh's (0 all
+#              passed, 1 a check failed, 2 a scenario didn't run), 3 zynthian didn't start
+#   --expect-version VERSION  the --ui package must be installed at VERSION (pkgver-pkgrel), else
+#              nothing is tested: exit status 4 ("skipped: newer build"; the repository moved on
+#              since the run was started)
 #
 # The runtime checks (tools/snapshot-test/runtime.py), in every run: zynthian starts and logs no
 # traceback in the 10 s after (before the snapshots); it still runs after the snapshots; the audio
@@ -58,6 +72,7 @@ set -euo pipefail
 . "$(dirname "$0")/lib.sh"
 
 arch=x86_64 local= content= only= packages=zynthian-desktop pipewire= xvfb= ui=zynthian-ui runtime=
+scenarios= expect=
 while (($#)); do
 	case $1 in
 	--local) local=1 ;;
@@ -68,6 +83,8 @@ while (($#)); do
 	--pipewire) pipewire=1 ;;
 	--xvfb) xvfb=1 ;;
 	--runtime-checks) runtime=1 ;;
+	--scenarios) scenarios=$(realpath "$2"); shift ;;
+	--expect-version) expect=$2; shift ;;
 	-h|--help) sed -n '2,/^set /{/^set /d;s/^# \{0,1\}//;p}' "$0"; exit 0 ;;
 	-*) die "unknown option $1" ;;
 	*) arch=$1 ;;
@@ -82,12 +99,20 @@ zynthian-ui-*) uisuffix=-${ui#zynthian-ui-}; packages="$ui $packages" ;;
 *) die "--ui: zynthian-ui or zynthian-ui-<variant>" ;;
 esac
 out=$ROOT/cache/logs/snapshot-test-$arch${pipewire:+-pipewire}$uisuffix
+if [[ -n $scenarios ]]; then
+	[[ -x $scenarios/tests/scenarios/run_scenarios.sh && -d $scenarios/tools ]] ||
+		die "--scenarios $scenarios: no zynthian-ui checkout with tests/scenarios and tools"
+	out=$ROOT/cache/logs/scenario-test-$arch${pipewire:+-pipewire}
+	content=
+	packages="$packages zynthian-test-plugins openssh sudo"
+fi
 rm -rf "$out"
 mkdir -p "$out" "$ROOT/out/$arch" "$ROOT/cache/pkg/$arch" "$ROOT/cache/content"
 mounts=(-v "$ROOT/keys:/keys:ro" -v "$ROOT/tools/snapshot-test:/snapshot-test:ro" -v "$out:/out"
 	-v "$ROOT/cache/pkg/$arch:/var/cache/pacman/pkg")
 [[ -z $local ]] || mounts+=(-v "$ROOT/out/$arch:/repo:ro")
 [[ -z $content ]] || mounts+=(-v "$ROOT/cache/content:/content")
+[[ -z $scenarios ]] || mounts+=(-v "$scenarios:/zui:ro")
 
 c=arch-builds-test-snapshots-$$
 trap 'docker rm -f "$c" >/dev/null 2>&1 || true' EXIT
@@ -95,7 +120,7 @@ start=$SECONDS
 set +e
 docker run --rm --name "$c" "${DOCKER_ARCH_OPTS[@]}" --shm-size=1g --ulimit core=-1 --cap-add=SYS_PTRACE --cap-add=SYS_RESOURCE \
 	"${mounts[@]}" -e ARCH="$arch" -e ARCH_BUILDS_PUBLISHED=1 -e CONTENT="$content" -e ONLY="$only" -e PACKAGES="$packages" -e PIPEWIRE="$pipewire" -e XVFB="$xvfb" \
-	-e RUNTIME_CHECKS="$runtime" \
+	-e RUNTIME_CHECKS="$runtime" -e SCENARIOS="${scenarios:+1}" -e EXPECT_VERSION="$expect" -e UI="$ui" \
 	-e METER_FAULTS="${SNAPSHOT_TEST_METER_FAULTS:-}" \
 	-e HOST_UID="$(id -u)" -e HOST_GID="$(id -g)" "$IMAGE" bash -euo pipefail -c "
 	{ $CONTAINER_PACMAN_SETUP } >/out/pacman.log 2>&1"'
@@ -104,6 +129,15 @@ docker run --rm --name "$c" "${DOCKER_ARCH_OPTS[@]}" --shm-size=1g --ulimit core
 	[[ -z $XVFB ]] || audio="$audio xorg-server-xvfb"
 	pacman -S --noconfirm $audio realtime-privileges $PACKAGES >>/out/pacman.log 2>&1 || { tail -30 /out/pacman.log; exit 2; }
 	pacman -Q | grep -E "^(zynthian|linuxsampler|zynaddsubfx|sfizz|fluidsynth|aeolus|python |jack2|pipewire )" | tr "\n" " "; echo
+	# the version the run was started for: a newer one published meanwhile is the next run'"'"'s
+	if [[ -n $EXPECT_VERSION ]]; then
+		have=$(pacman -Q "$UI" | cut -d" " -f2)
+		if [[ $have != "$EXPECT_VERSION" ]]; then
+			echo "skipped: $UI $have is installed, not $EXPECT_VERSION (a newer build)" | tee /out/skipped.txt
+			chown -R "$HOST_UID:$HOST_GID" /out
+			exit 4
+		fi
+	fi
 
 	userdel -r alarm >/dev/null 2>&1 || true
 	install -d -m 1777 /tmp/cores
@@ -187,6 +221,39 @@ docker run --rm --name "$c" "${DOCKER_ARCH_OPTS[@]}" --shm-size=1g --ulimit core
 	export RT_IDLE_TB
 	t_up=$SECONDS
 
+	if [[ -n $SCENARIOS ]]; then
+	# The scenario tests: as against a device (run_scenarios.sh -H HOST -u USER): sshd on the
+	# loopback, zyn logs in with its own key (the sessions get zyn'"'"'s runtime directory: no logind
+	# here, PipeWire'"'"'s socket is there), passwordless sudo for zyninject.sh'"'"'s remote_exec
+	ssh-keygen -A >/dev/null
+	usermod -p "*" zyn
+	install -d -m 700 -o zyn -g zyn /home/zyn/.ssh
+	su zyn -c "ssh-keygen -q -t ed25519 -N \"\" -f /home/zyn/.ssh/id_ed25519"
+	install -m 600 -o zyn -g zyn /home/zyn/.ssh/id_ed25519.pub /home/zyn/.ssh/authorized_keys
+	echo "zyn ALL=(ALL) NOPASSWD: ALL" >/etc/sudoers.d/zyn
+	chmod 440 /etc/sudoers.d/zyn
+	sshdenv=()
+	[[ -z $PIPEWIRE ]] || sshdenv=(-o "SetEnv XDG_RUNTIME_DIR=$rt")
+	/usr/bin/sshd -E /out/sshd.log -o ListenAddress=127.0.0.1 -o PasswordAuthentication=no "${sshdenv[@]}"
+	keys=
+	for i in $(seq 20); do
+		keys=$(ssh-keyscan -q 127.0.0.1 2>/dev/null || true)
+		[[ -z $keys ]] || break
+		sleep 0.5
+	done
+	printf "%s\n" "$keys" >/home/zyn/.ssh/known_hosts
+	chown zyn:zyn /home/zyn/.ssh/known_hosts
+	su zyn -c "ssh -o BatchMode=yes 127.0.0.1 \"sudo -n true && echo ssh+sudo ok; env | grep ^XDG_ || true\"" ||
+		{ echo "FAIL: ssh to 127.0.0.1 as zyn"; tail -20 /out/sshd.log; }
+	install -d -o zyn -g zyn /out/scenarios
+	echo ">> scenarios"
+	t_scn=$SECONDS
+	scn=0
+	timeout 2400 su zyn -c "/zui/tests/scenarios/run_scenarios.sh -H 127.0.0.1 -u zyn -e -r /out/scenarios $ONLY" 2>&1 |
+		tee /out/scenarios.log || scn=$?
+	echo ">> scenarios: exit status $scn after $((SECONDS - t_scn)) s"
+	echo "$scn $((SECONDS - t_scn))" >/out/scenarios-status.txt
+	else
 	# As zyninject.sh: the bootstrap only schedules the script on the Qt event loop (the Tk UI: run
 	# at once; the script only starts a thread)
 	cat >/tmp/snapshot-test/boot.py <<-EOB
@@ -214,6 +281,7 @@ docker run --rm --name "$c" "${DOCKER_ARCH_OPTS[@]}" --shm-size=1g --ulimit core
 		if (( i % 60 == 0 )); then echo ">> $(grep -c "\"snapshot\"" /tmp/snapshot-test.jsonl 2>/dev/null || true) snapshots after $i s"; fi
 		sleep 1
 	done
+	fi
 	if [[ -n $PIPEWIRE ]]; then
 		su zyn -c "XDG_RUNTIME_DIR=$rt pw-link -l; echo; XDG_RUNTIME_DIR=$rt pw-cli ls Port" >/out/links.log 2>&1 || true
 	fi
@@ -259,9 +327,17 @@ docker run --rm --name "$c" "${DOCKER_ARCH_OPTS[@]}" --shm-size=1g --ulimit core
 	export RT_ALIVE RT_UP_S RT_STOP_LIMIT RT_GONE RT_STOP_S RT_SHUTDOWN_TB RT_KILLED RT_GROUP_LEFT RT_EXIT RT_LEFTOVER RT_TB_TOTAL
 	cp /tmp/zynthian.log /tmp/jackd.log /tmp/wireplumber.log /tmp/wpctl-status.log /tmp/snapshot-test-meter.log /out/ 2>/dev/null || true
 	[[ ! -d /tmp/screenshots ]] || cp -r /tmp/screenshots /out/
-	cp /tmp/snapshot-test.jsonl /out/results.jsonl 2>/dev/null || touch /out/results.jsonl
 	status=0
+	if [[ -n $SCENARIOS ]]; then
+		status=$scn
+		# (no report: the runner didn'"'"'t get to its end; 2: didn'"'"'t run)
+		cp /out/scenarios/report.md /out/summary.md 2>/dev/null || { echo "no scenario report (exit status $scn)" >/out/summary.md; status=2; }
+		[[ $scn != 124 ]] || status=2
+		echo >>/out/summary.md
+	else
+	cp /tmp/snapshot-test.jsonl /out/results.jsonl 2>/dev/null || touch /out/results.jsonl
 	python3 /snapshot-test/report.py /out/results.jsonl --markdown /out/summary.md || status=$?
+	fi
 	rstatus=0
 	python3 /snapshot-test/runtime.py report /out/runtime.json --markdown /out/summary.md || rstatus=$?
 	[[ -z $RUNTIME_CHECKS || $status != 0 ]] || status=$rstatus
@@ -271,7 +347,12 @@ docker run --rm --name "$c" "${DOCKER_ARCH_OPTS[@]}" --shm-size=1g --ulimit core
 status=$?
 set -e
 echo ">> $(( (SECONDS - start) / 60 )) min; results in $out" >&2
-if [[ -n ${GITHUB_STEP_SUMMARY:-} && -f $out/summary.md ]]; then
+if [[ -n ${GITHUB_STEP_SUMMARY:-} && -f $out/skipped.txt ]]; then
+	{ echo "### $arch, $ui${pipewire:+ (PipeWire)}: $(cat "$out/skipped.txt")"; echo; } >>"$GITHUB_STEP_SUMMARY"
+elif [[ -n ${GITHUB_STEP_SUMMARY:-} && -n $scenarios && -f $out/summary.md ]]; then
+	# (report.md's title one level down)
+	{ echo "### scenario tests, $arch, $ui${pipewire:+ (PipeWire)}, exit status $status"; echo; sed "s/^# /#### /; s/^## /#### /" "$out/summary.md"; echo; } >>"$GITHUB_STEP_SUMMARY"
+elif [[ -n ${GITHUB_STEP_SUMMARY:-} && -f $out/summary.md ]]; then
 	{ echo "### factory snapshots, $arch, $ui${content:+ (with content packs)}${pipewire:+ (PipeWire)}"; echo; cat "$out/summary.md"; echo; } >>"$GITHUB_STEP_SUMMARY"
 fi
 exit $status
