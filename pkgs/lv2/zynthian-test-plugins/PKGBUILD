@@ -7,16 +7,20 @@
 # Add a plugin here when a test performance needs it.
 pkgname=zynthian-test-plugins
 pkgver=1
-pkgrel=3
+pkgrel=4
 pkgdesc="Plugins for zynthian's test and demo performances (test VMs)"
 arch=('any')
 url="https://github.com/hjanetzek/arch-builds"
 license=('GPL-3.0-or-later')
 depends=('amyx-dsp-lv2'
          'ams-lv2'
-         # scenarios 090/091 (CLAP note ends): Surge XT as CLAP (Arch's extra) and its host
-         'surge-xt-clap'
-         'clapjack')
+         # scenarios 090/091 (CLAP note ends): Surge XT as CLAP (Arch's extra) and its host.
+         # The order matters: pacman resolves depends in turn, so clapjack (provides clap-host) and
+         # our surge-xt-lv2-data (provides surge-xt-common) come first and satisfy surge-xt-clap's
+         # clap-host and surge-xt-common; otherwise it takes qtractor and Arch's surge-xt-common
+         'clapjack'
+         'surge-xt-lv2-data'
+         'surge-xt-clap')
 install=zynthian-test-plugins.install
 
 package() {
