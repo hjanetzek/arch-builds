@@ -203,6 +203,18 @@ jobs:
           tools/ci-check-release.sh "$PKG" "$VERSION" x86_64 aarch64
           tools/ci-check-release.sh uniwidgets "$UW_VERSION" x86_64 aarch64
           tools/ci-check-release.sh zyncoder-testing "$ZC_VERSION" x86_64 aarch64
+      # The scenario tests (zynthian-ui's tests/scenarios at REF against the just published
+      # zynthian-ui-testing; PipeWire, x86_64 + aarch64): only started, not waited for, so this run's
+      # result never depends on them (non-blocking by design; test-scenarios.yml's version guard
+      # skips them when a newer build was published meanwhile). The user's go, 2026-12-23.
+      - name: Scenario tests (test-scenarios.yml, started, not waited for)
+        env:
+          VERSION: ${{ needs.recipe.outputs.version }}
+        run: |
+          gh workflow run test-scenarios.yml -R "${{ github.repository }}" --ref main \
+            -f ref="$REF" -f version="$VERSION" &&
+            echo "scenario tests started for $PKG $VERSION (${REF:0:12}): see test-scenarios.yml" | tee -a "$GITHUB_STEP_SUMMARY" ||
+            echo "::warning::starting test-scenarios.yml failed (the scenario tests don't block this run)"
       - name: Factory snapshot test (test-snapshots.yml)
         run: |
           tools/ci-run-workflow.sh --id-file test-run.id test-snapshots.yml "zynthian-ui-testing $REF" \

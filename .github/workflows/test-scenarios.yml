@@ -10,9 +10,9 @@
 #       [-f arches='["x86_64"]'] [-f audio=jackd|pipewire|both] [-f only="010 04"]
 # version: the zynthian-ui-testing the run is for; installed is another one (newer, published
 # meanwhile): the leg is skipped (green, "skipped: newer build" in the summary).
-# Later (not yet: first runs by hand, to see the flakiness), zynthian-testing.yml's test job after
-# "Published?", without waiting:
-#   gh workflow run test-scenarios.yml -R "$GITHUB_REPOSITORY" -f ref="$REF" -f version="$VERSION"
+# Started by zynthian-testing.yml's test job after "Published?" (since 2026-12-23, the user's go),
+# without waiting (non-blocking): ref = the zynthian-ui-testing build's commit, version = its
+# pkgver-pkgrel (PipeWire, x86_64 + aarch64; the jackd leg only by hand: -f audio=jackd|both).
 name: test-scenarios
 run-name: "test-scenarios: ${{ inputs.ref || 'published zynthian-ui-testing' }}${{ inputs.version && format(' ({0})', inputs.version) || '' }} ${{ inputs.audio || 'pipewire' }}"
 on:

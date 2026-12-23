@@ -4,7 +4,7 @@
 |---|---|---|
 | `build.yml` | pushes to main touching `pkgs/`, `sets/`; `track.yml`; the dispatch workflows; by hand | plan (or a given list), build on x86_64 and aarch64, publish to the releases `x86_64`/`aarch64`, then (pushes, `test: true`) the snapshot test |
 | `test-snapshots.yml` | `build.yml`, the zynthian dispatch workflows, `ui-ref-test.yml` (reusable), by hand | the factory snapshot test against the published repository, with runtime checks |
-| `test-scenarios.yml` | by hand (later: `zynthian-testing.yml`, not waited for) | zynthian-ui's scenario tests (tests/scenarios) against the published zynthian-ui-testing; non-blocking |
+| `test-scenarios.yml` | `zynthian-testing.yml` after each published zynthian-ui-testing (not waited for), by hand | zynthian-ui's scenario tests (tests/scenarios) against the published zynthian-ui-testing; non-blocking |
 | `track.yml` | every 3 hours, by hand | moves the recipes of the forks' branches to their tips (`tools/track-branches.sh`), starts `build.yml` |
 | `zynthian-release.yml` | zynthian-ui's CI (repository_dispatch), by hand | zynthian-ui from an exact commit of main (built and published; not a release), uniwidgets at master's head with it |
 | `ease-release.yml` | zynthian-ease's release (repository_dispatch `ease-release`), by hand | a zynthian-ease release or dry run: the requested commits built, the manifest, the report back (below) |
@@ -407,6 +407,11 @@ supported (push it there as a branch).
   priority).
 
 ## Scenario tests (test-scenarios.yml)
+
+Started automatically since 2026-12-23 (the user's go) by `zynthian-testing.yml` after each published
+zynthian-ui-testing, without waiting: PipeWire on x86_64 and aarch64 (about 10 runner-minutes per
+build); the jackd leg only by hand (`-f audio=jackd` or `both`). The testing build's result never
+depends on it.
 
 zynthian-ui's end-to-end scenarios (`tests/scenarios/` on dev/testing, electra-engine; its
 README): real chains built through the UI's own code paths in a **running** zynthian, played by
