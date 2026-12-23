@@ -35,7 +35,7 @@ pkgdesc="zynthian's jalv: LV2 host with the asynchronous command line zynthian u
 arch=('x86_64' 'aarch64' 'armv7h')
 url="https://github.com/hjanetzek/jalv"
 license=('ISC')
-makedepends=('gtk3' 'jack' 'lilv' 'lv2' 'meson' 'serd' 'sord' 'sratom' 'suil' 'zix')
+makedepends=('gtk3' 'jack' 'libx11' 'lilv' 'lv2' 'meson' 'serd' 'sord' 'sratom' 'suil' 'zix')
 source=("$pkgbase-$_commit.tar.gz::https://github.com/hjanetzek/jalv/archive/$_commit.tar.gz")
 sha512sums=('2904027e25bff0ffe70c00203ed4ce7a1f6057445cfd2fd19e955080068ca99f5e4da13054e888df7390a37a237175e1c9770d8df0d83779306831e72bac3c65')
 
@@ -47,6 +47,7 @@ build() {
 		-Dgtk3=enabled \
 		-Dqt5=disabled \
 		-Dqt6=disabled \
+		-Dx11_ui=enabled \
 		-Dman=disabled \
 		-Dman_html=disabled \
 		-Dportaudio=disabled \
@@ -57,7 +58,9 @@ build() {
 }
 
 package_zynthian-jalv() {
-	depends=('glibc' 'jack' 'lilv' 'serd' 'sratom' 'suil' 'zix')
+	# libx11: the console jalv shows a plugin's X11 UI without GTK (--x11-ui, ui show|hide|toggle;
+	# ease-1.10 d827c4e, meson x11_ui): linked, not loaded at run time
+	depends=('glibc' 'jack' 'libx11' 'lilv' 'serd' 'sratom' 'suil' 'zix')
 	install -Dm755 "$srcdir/jalv-$_commit"/output/jalv -t "$pkgdir"/usr/lib/zynthian/bin/
 	install -Dm644 "$srcdir/jalv-$_commit"/COPYING -t "$pkgdir"/usr/share/licenses/$pkgname/
 }
