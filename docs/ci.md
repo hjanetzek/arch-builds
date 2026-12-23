@@ -440,8 +440,9 @@ gh workflow run test-scenarios.yml -R hjanetzek/arch-builds          # the publi
   artifact `scenario-test-<arch>-<audio>` (cache/logs/scenario-test-<arch>[-pipewire]/:
   `scenarios/` with each scenario's spec, built .zss, captures, MIDI as text, stats,
   `result.json`; zynthian.log, sshd.log, runtime.json, crash-*.txt).
-- **Cost**: about 4.5 min per x86_64 leg and 5.5 min per aarch64 leg (install ~2 min, 15
-  scenarios ~2–3 min).
+- **Cost** (the first runs, 2026-12-23: 51241375032, 51242408194, 51243364742, jackd
+  51244606454): 5–5.5 min per x86_64 leg, 5.5–6.5 min per aarch64 leg (install and start
+  ~2 min, the 15 scenarios 176–196 s on both). The version guard's skip: ~1.5 min.
 - **Non-blocking**: its own workflow; nothing waits for it. Concurrency group `test-scenarios`:
   a newer run cancels a running one (also runs by hand: dispatch them one after the other).
   Not yet started by `zynthian-testing.yml` (first runs by hand, to see the flakiness); the step
@@ -457,7 +458,10 @@ gh workflow run test-scenarios.yml -R hjanetzek/arch-builds          # the publi
 Known risks: the scenarios measure timing (frames, ticks, settle times) on shared, busy CI
 runners: a check may fail by timing alone (compare repeats before calling it a regression); the
 runner's ssh round trips (one per poll/inject) add latency that a device doesn't have. jackd
-(dummy driver) is less proven than PipeWire here.
+(dummy driver) is less proven than PipeWire here (one x86_64 run so far: 15/15).
+Seen: 1 of 7 legs (51241375032, x86_64 PipeWire) 012-arp-midi-chain-note-range didn't build
+(make_performance: "per-note modulation running: starting" after 30 s; zynthian.log "The
+modulation renderer has no MPE expander left for chain 1"): a zynthian-ui race, exit status 2.
 
 ## MicroDexed-touch (mdt-release.yml, mdt-testing.yml)
 
