@@ -27,11 +27,10 @@ arch=('x86_64' 'aarch64')
 url="https://github.com/hjanetzek/clapjack"
 license=('AGPL-3.0-or-later' 'ISC')
 # gcc-libs: the Rust static library's unwinder (libgcc_s)
-depends=('gcc-libs' 'glibc' 'jack' 'lilv' 'serd' 'sord' 'sratom' 'suil' 'zix')
-# plugin windows (ui show, --gui x11, the default): libX11 is loaded at run time (05e6ff7);
-# clap_gtk disabled: no GTK 3 (meson links libgtk-3 when it finds it)
-optdepends=('libx11: CLAP plugin windows (ui show)')
-makedepends=('lv2' 'meson' 'rust')
+depends=('gcc-libs' 'glibc' 'jack' 'libx11' 'lilv' 'serd' 'sord' 'sratom' 'suil' 'zix')
+# libx11: linked since jalv d827c4e (x11_ui enabled: LV2 X11 UIs with --x11-ui); also CLAP's plugin
+# windows (--gui x11). clap_gtk disabled: no GTK 3 (meson links libgtk-3 when it finds it)
+makedepends=('lv2' 'meson' 'rust' 'libx11')
 source=("$pkgname-$_commit.tar.gz::https://github.com/hjanetzek/clapjack/archive/$_commit.tar.gz")
 sha512sums=('cb692b7aab392f5c65304e805d91bf0482a0210ea744d905989c7aeab3216e14e9a388e2a877babd2c74f84d6d6fac1fd6a715db2db093fcb17f9bd4443d017f')
 
@@ -42,6 +41,7 @@ build() {
 		--wrap-mode=nodownload \
 		-Dclap=enabled \
 		-Dclap_gtk=disabled \
+		-Dx11_ui=enabled \
 		-Djack=enabled \
 		-Dgtk3=disabled \
 		-Dqt5=disabled \
