@@ -222,11 +222,16 @@ pkgbase has neither a recipe nor a package in the database. Example: `amyboard-u
 same with Alpine's `provides`/`replaces` and its `sets/dropped.sh`.
 
 Publication order (`tools/ci-publish.sh`): the new package files (+ `.sig`) are uploaded first,
-then the database, then the package files that neither the new database nor the one it replaced
-lists are deleted. What a publication replaces (an older version, a dropped name) thus stays in
-the release until the next publication to it: a client that synced the previous database a
-moment before (`pacman -Sy`, then `-S`) still finds its files. Between two publications a
-release holds the current files and those of the database before.
+then the database, then the package files the database has no longer listed for at least an
+hour (`KEEP_SUPERSEDED`, 3600 s) are deleted. When a file left the database is in the release's
+asset `arch-builds.superseded` (`<unix time> <file>` per line, for `--repo NAME`:
+`NAME.superseded`), which every publication updates. What a publication replaces (an older
+version, a dropped name) thus stays at least an hour, across any number of quick publications: a
+client that synced an earlier database (`pacman -Sy`, then `-S` minutes later; a snapshot test, a
+VM check) still finds its files (until 2026-12-23 they stayed only until the next publication,
+and two publications minutes apart deleted a file test-snapshots 51259201535 still wanted). The
+files go with the first publication after that hour; the snapshot test's `pacman -S` also retries
+once after `pacman -Syu` when a download fails.
 
 ## zynthian-ease releases (ease-release.yml)
 

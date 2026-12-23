@@ -127,7 +127,13 @@ docker run --rm --name "$c" "${DOCKER_ARCH_OPTS[@]}" --shm-size=1g --ulimit core
 	audio="jack2"
 	[[ -z $PIPEWIRE ]] || audio="pipewire pipewire-jack wireplumber"
 	[[ -z $XVFB ]] || audio="$audio xorg-server-xvfb"
-	pacman -S --noconfirm $audio realtime-privileges $PACKAGES >>/out/pacman.log 2>&1 || { tail -30 /out/pacman.log; exit 2; }
+	# a download that fails (404: a file the synced database lists, gone from the release): once
+	# more after syncing again (tools/ci-publish.sh keeps such files an hour)
+	pacman -S --noconfirm $audio realtime-privileges $PACKAGES >>/out/pacman.log 2>&1 || {
+		grep -q "failed retrieving file\|404" /out/pacman.log &&
+			echo "pacman -S: a download failed, again after pacman -Syu" | tee -a /out/pacman.log &&
+			pacman -Syu --noconfirm $audio realtime-privileges $PACKAGES >>/out/pacman.log 2>&1
+	} || { tail -30 /out/pacman.log; exit 2; }
 	pacman -Q | grep -E "^(zynthian|linuxsampler|zynaddsubfx|sfizz|fluidsynth|aeolus|python |jack2|pipewire )" | tr "\n" " "; echo
 	# the version the run was started for: a newer one published meanwhile is the next run'"'"'s
 	if [[ -n $EXPECT_VERSION ]]; then
