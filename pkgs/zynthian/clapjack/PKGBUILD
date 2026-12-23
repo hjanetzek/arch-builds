@@ -16,8 +16,8 @@
 # the clapjack-host crate), not jalv's (meson.build's 1.10.0, zynthian-jalv's 1.12.2): raise it by
 # hand with clapjack's version.
 pkgname=clapjack
-_commit=fdde0f5f3f462db2ea94ed7de0bcbe658428ee80
-pkgver=0.1.0_git20261223011933
+_commit=e9803b1b4142cb50e44498b58a7f0d1362a27f29
+pkgver=0.1.0_git20261223033931
 pkgrel=1
 pkgdesc="jalv with CLAP plugins: zynthian's jalv command line hosting CLAP plugins on JACK"
 arch=('x86_64' 'aarch64')
@@ -27,7 +27,7 @@ license=('AGPL-3.0-or-later' 'ISC')
 depends=('gcc-libs' 'glibc' 'jack' 'lilv' 'serd' 'sord' 'sratom' 'suil' 'zix')
 makedepends=('lv2' 'meson' 'rust')
 source=("$pkgname-$_commit.tar.gz::https://github.com/hjanetzek/clapjack/archive/$_commit.tar.gz")
-sha512sums=('68d7b75a5125cc2aeb603e5e1473194107323d80aa9936d1f568356aa9db590f897e89f2bdfc2e0b66de9fec7f3f6b69009e2376d138ade82a9b67dcb745f067')
+sha512sums=('8f9ecc180d38a19867ec656fcb57a4a491c650986f8a44214ee2591e7b514ee01acf108b5dc77f129ea09b421c1b59dc4b13fa8a70e5cfc9e4cca8737677d7b8')
 
 build() {
 	cd "$srcdir/$pkgname-$_commit"
