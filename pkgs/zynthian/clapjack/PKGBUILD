@@ -16,9 +16,9 @@
 # the clapjack-host crate), not jalv's (meson.build's 1.10.0, zynthian-jalv's 1.12.2): raise it by
 # hand with clapjack's version.
 pkgname=clapjack
-_commit=e9803b1b4142cb50e44498b58a7f0d1362a27f29
-pkgver=0.1.0_git20261223033931
-pkgrel=2
+_commit=05e6ff77b2328f63686ef226fd0e08d65d88b8b7
+pkgver=0.1.0_git20261223044932
+pkgrel=1
 # clap-host: the virtual package Arch's CLAP plugins depend on (surge-xt-clap, ...): clapjack is
 # one, so pacman doesn't pull in qtractor/reaper for it
 provides=('clap-host')
@@ -33,7 +33,7 @@ depends=('gcc-libs' 'glibc' 'jack' 'lilv' 'serd' 'sord' 'sratom' 'suil' 'zix')
 optdepends=('libx11: CLAP plugin windows (ui show)')
 makedepends=('lv2' 'meson' 'rust')
 source=("$pkgname-$_commit.tar.gz::https://github.com/hjanetzek/clapjack/archive/$_commit.tar.gz")
-sha512sums=('8f9ecc180d38a19867ec656fcb57a4a491c650986f8a44214ee2591e7b514ee01acf108b5dc77f129ea09b421c1b59dc4b13fa8a70e5cfc9e4cca8737677d7b8')
+sha512sums=('cb692b7aab392f5c65304e805d91bf0482a0210ea744d905989c7aeab3216e14e9a388e2a877babd2c74f84d6d6fac1fd6a715db2db093fcb17f9bd4443d017f')
 
 build() {
 	cd "$srcdir/$pkgname-$_commit"
