@@ -5,7 +5,7 @@
 # Packages in aports/pd/; state: docs/lv2-plugins.md, "Pure Data on Nura".
 pkgname=zynthian-puredata
 pkgver=1
-pkgrel=3
+pkgrel=4
 pkgdesc="Pure Data and externals for zynthian's puredata engine"
 arch=('any')
 url="https://github.com/zynthian/zynthian-ui"
