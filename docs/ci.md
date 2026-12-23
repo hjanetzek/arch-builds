@@ -161,6 +161,16 @@ zynthian-ui releases yet), within three hours of a push. The base `0.2.0` (`ease
 stays until raised by hand. `arch=any` for now: when the native library (libeasempe) arrives,
 the recipe becomes arch-specific and gains jack.
 
+### clapjack: main's head
+
+clapjack (jalv with CLAP plugins, hjanetzek/clapjack; zynthian's CLAP engine offers CLAP plugins
+when `clapjack` is on PATH) is a tracked recipe since 2026-12-23 (`tools/track-branches.sh`, branch
+`main`, flag `time`: `pkgver` `0.1.0_git<commit time>`). Only track.yml moves it, within three
+hours of a push. The base `0.1.0` is clapjack's own version (`rust/Cargo.toml`), not jalv's: raise
+it by hand. nura-builds has it as a pinned recipe (`aports/clapjack`, moved by `recipe-move.py`).
+The package installs only `/usr/bin/clapjack` and its licences; its CLAP host is a Rust static
+library built offline (cargo, the vendored crates in `third_party/oscairn`).
+
 ### zynthian-ui-tomita: strand/port, force-pushed
 
 zynthian-ui-tomita (the Tk UI) is built from hjanetzek/zynthian-ui's branch `strand/port` (upstream

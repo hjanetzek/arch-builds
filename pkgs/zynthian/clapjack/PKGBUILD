@@ -1,0 +1,56 @@
+# Maintainer: arch-builds <https://github.com/hjanetzek/arch-builds>
+# As nura-builds aports/clapjack.
+# clapjack: jalv with CLAP plugins too (hjanetzek/clapjack, a fork in jalv's network: jalv's
+# ease-1.10 branch plus the CLAP host; CLAPJACK.md). One program, /usr/bin/clapjack: zynthian's
+# CLAP engine offers CLAP plugins when `clapjack` is on PATH. zynthian-jalv (ISC) stays its own
+# package; jalv, its JACK internal client and GUIs, which this tree also builds, aren't installed
+# here (they'd conflict with zynthian-jalv): only the clapjack target is built.
+#
+# The CLAP host is a Rust static library (rust/, over Oscairn's CLAP host in third_party/oscairn,
+# AGPL-3.0-or-later) that meson builds with cargo (tools/cargo-staticlib.sh, --locked). Its
+# dependencies are all path dependencies vendored in third_party/oscairn (nothing from
+# crates.io); CARGO_HOME in $srcdir and CARGO_NET_OFFLINE make sure cargo never goes online.
+#
+# Follows clapjack's branch main (tools/track-branches.sh: _commit, pkgver <base>_git<commit
+# time>, checksum), moved by track.yml. The base 0.1.0 is clapjack's own version (rust/Cargo.toml,
+# the clapjack-host crate), not jalv's (meson.build's 1.10.0, zynthian-jalv's 1.12.2): raise it by
+# hand with clapjack's version.
+pkgname=clapjack
+_commit=d8fc77b237f42cb60890c8b50075d8b1fef877e0
+pkgver=0.1.0_git20261223000157
+pkgrel=1
+pkgdesc="jalv with CLAP plugins: zynthian's jalv command line hosting CLAP plugins on JACK"
+arch=('x86_64' 'aarch64')
+url="https://github.com/hjanetzek/clapjack"
+license=('AGPL-3.0-or-later' 'ISC')
+# gcc-libs: the Rust static library's unwinder (libgcc_s)
+depends=('gcc-libs' 'glibc' 'jack' 'lilv' 'serd' 'sord' 'sratom' 'suil' 'zix')
+makedepends=('lv2' 'meson' 'rust')
+source=("$pkgname-$_commit.tar.gz::https://github.com/hjanetzek/clapjack/archive/$_commit.tar.gz")
+sha512sums=('34463b8315f4e11f4616993cc80ca6eccd5fb3d1e8b4d25a559c3bd94df6a38a038887415a4132c3ecf24d4c6599dadbe5435400bd464d27df472835ce621abf')
+
+build() {
+	cd "$srcdir/$pkgname-$_commit"
+	export CARGO_HOME="$srcdir"/cargo CARGO_NET_OFFLINE=true
+	arch-meson \
+		--wrap-mode=nodownload \
+		-Dclap=enabled \
+		-Djack=enabled \
+		-Dgtk3=disabled \
+		-Dqt5=disabled \
+		-Dqt6=disabled \
+		-Dman=disabled \
+		-Dman_html=disabled \
+		-Dportaudio=disabled \
+		-Dsuil=enabled \
+		-Dtests=disabled \
+		. output
+	meson compile -C output clapjack
+}
+
+package() {
+	cd "$srcdir/$pkgname-$_commit"
+	install -Dm755 output/clapjack -t "$pkgdir"/usr/bin/
+	install -Dm644 COPYING -t "$pkgdir"/usr/share/licenses/$pkgname/
+	install -Dm644 third_party/oscairn/LICENSE "$pkgdir"/usr/share/licenses/$pkgname/LICENSE.oscairn
+}
