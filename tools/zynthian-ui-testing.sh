@@ -19,6 +19,10 @@ set -euo pipefail
 # must not sit next to it (qt6-port, 2026-12-25). A versioned conflict, not a dependency: Anton stays
 # optional.
 anton_min=0.1.0.r20261224225051
+# N3 (electra-engine): per-note expression goes to CLAP synths only through clapjack's note ring
+# (clapjack d7e31c6, 8059b4a's same-frame order): an older clapjack must not sit next to it either
+# (qt6-port, 2026-12-25); CLAP stays optional
+clapjack_min=0.1.0_git20261225040544
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 src=$ROOT/pkgs/zynthian/zynthian-ui/PKGBUILD
 dst=$ROOT/pkgs/zynthian/zynthian-ui-testing/PKGBUILD
@@ -59,8 +63,8 @@ generate() { # PKGREL
 		-e 's|hjanetzek/zynthian-ui (branch main,|hjanetzek/zynthian-ui (here: branch testing,|' \
 		-e "s/ 'zyncoder'\( \|)\|\$\)/ 'zyncoder-testing'\1/" \
 		"$src" |
-		awk -v anton_min="$anton_min" '{ print } /^pkgrel=/ {
-			print "provides=(\"zynthian-ui=$pkgver\")"; print "conflicts=(\"zynthian-ui\" \"anton-ctrl<" anton_min "\")"
+		awk -v anton_min="$anton_min" -v clapjack_min="$clapjack_min" '{ print } /^pkgrel=/ {
+			print "provides=(\"zynthian-ui=$pkgver\")"; print "conflicts=(\"zynthian-ui\" \"anton-ctrl<" anton_min "\" \"clapjack<" clapjack_min "\")"
 			print "# pacman group zynthian-testing: all testing packages (pacman -S zynthian-testing; zynthian-ui'"'"'s"
 			print "# vm_new.sh --testing); a new *-testing package joins it, with provides/conflicts of its release one"
 			print "groups=('"'"'zynthian-testing'"'"')" }'
