@@ -4,9 +4,9 @@ usage_text='The base VMs: prepared, read-only qcow2 images that test VMs start f
 cloud-localds) creates the user "user" with your SSH keys (~/.ssh/id_*.pub) and passwordless sudo,
 then the variant'"'"'s setup script runs (docs/test-vm.md):
 
-  desktop    (arch-base, the default here) tools/vm-desktop-setup.sh: KDE Plasma (Wayland, SDDM
+  desktop    (arch-base; base made on demand) tools/vm-desktop-setup.sh: KDE Plasma (Wayland, SDDM
              autologin) with PipeWire, the arch-builds repository (docs/desktop.md "Tested in a VM")
-  zynthian   (arch-zynthian) tools/vm-zynthian-setup.sh: no KDE; greetd + cage with zynthian'"'"'s
+  zynthian   (arch-zynthian, the default) tools/vm-zynthian-setup.sh: no KDE; greetd + cage with zynthian'"'"'s
              Qt UI (zynthian-desktop), PipeWire + pipewire-jack, webconf, grim, and zynthian-ui'"'"'s
              test dependencies (pytest, xvfb, a private jackd in /opt/jack)
 

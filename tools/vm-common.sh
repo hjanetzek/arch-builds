@@ -14,10 +14,10 @@
 # New VMs (vm-new.sh / vm.sh new) need an owner (who runs it: a session or agent name), a purpose
 # and a descriptive name (check_new_name); existing VMs keep working without them.
 #
-# Variants (ARCH_BUILDS_VM_VARIANT or --variant; PREFIX): desktop (arch-base: KDE Plasma,
-# tools/vm-desktop-setup.sh; the default of vm-base.sh / vm-new.sh) and zynthian (arch-zynthian:
-# greetd + cage with zynthian's Qt UI and the test dependencies, tools/vm-zynthian-setup.sh; the
-# default of tools/vm.sh). docs/test-vm.md.
+# Variants (ARCH_BUILDS_VM_VARIANT or --variant; PREFIX): zynthian (arch-zynthian: greetd + cage with
+# zynthian's Qt UI and the test dependencies, tools/vm-zynthian-setup.sh; the default everywhere since
+# 2026-12-25) and desktop (arch-base: KDE Plasma, tools/vm-desktop-setup.sh; its base is made on
+# demand: tools/vm.sh base --variant desktop create). docs/test-vm.md.
 #
 # Ports: SSH 2600+N, webconf 8800+N, websocket 9000+N (qt6-port: 2400-2599, 8200-8399, 8600-8799;
 # fixed VMs below 2400). Never touches $vm_root/base/ (qt6-port's) or the fixed VMs' directories.
@@ -245,4 +245,4 @@ qmp() {
 		socat -t 5 - "UNIX-CONNECT:$1/qmp.sock" | grep -v '"QMP"' | tail -n 1
 }
 
-set_variant "${ARCH_BUILDS_VM_VARIANT:-desktop}"
+set_variant "${ARCH_BUILDS_VM_VARIANT:-zynthian}"

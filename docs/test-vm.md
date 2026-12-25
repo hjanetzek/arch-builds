@@ -14,8 +14,8 @@ kiosk (the package `zynthian-kiosk` and `tools/zynthian-kiosk.sh`, shared), with
 
 | Variant | Base | Setup script | What runs |
 |---|---|---|---|
-| `zynthian` (tools/vm.sh's default) | `arch-zynthian` | `tools/vm-zynthian-setup.sh` | greetd → cage → zynthian's Qt UI full-screen; PipeWire, webconf; zynthian-ui's test dependencies |
-| `desktop` (vm-base.sh/vm-new.sh's default) | `arch-base` | `tools/vm-desktop-setup.sh` | KDE Plasma (Wayland, SDDM autologin), PipeWire; zynthian installed by hand as [desktop.md](desktop.md) |
+| `zynthian` (the default) | `arch-zynthian` | `tools/vm-zynthian-setup.sh` | greetd → cage → zynthian's Qt UI full-screen; PipeWire, webconf; zynthian-ui's test dependencies |
+| `desktop` (base made on demand: `tools/vm.sh base --variant desktop create`; the 2026-12-04 base was deleted 2026-12-25, unused) | `arch-base` | `tools/vm-desktop-setup.sh` | KDE Plasma (Wayland, SDDM autologin), PipeWire; zynthian installed by hand as [desktop.md](desktop.md) |
 
 Both start from the Arch Linux cloud image (checked against `keys/arch-boxes.asc`); cloud-init
 creates the user `user` with the host's `~/.ssh/id_*.pub` (public keys only) and passwordless

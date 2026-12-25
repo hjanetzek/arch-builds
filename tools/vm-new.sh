@@ -17,7 +17,7 @@ Usage: vm-new.sh [options] --owner WHO --purpose TEXT NAME
   --purpose TEXT   one line, why it exists (default $VM_PURPOSE); required for new
   NAME (new only)  6-40 characters of a-z 0-9 -, at least one hyphen, descriptive (qt6-compare-tk); a path DIR/NAME:
                    the VM in DIR/NAME, the rule for NAME
-  --variant desktop|zynthian  the base of a new VM (default desktop; ARCH_BUILDS_VM_VARIANT)
+  --variant desktop|zynthian  the base of a new VM (default zynthian; ARCH_BUILDS_VM_VARIANT)
   --no-start  create only
   -D gtk      a window on the host'"'"'s desktop instead of headless
   -m MEM, -c CPUS, -R WxH, -A none|wav       vm-run.sh options (-A wav: the sound card output in
