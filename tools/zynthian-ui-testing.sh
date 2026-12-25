@@ -15,6 +15,10 @@
 # Everything else comes from zynthian-ui's PKGBUILD. When regenerating changes the file at the same
 # version, pkgrel is bumped (pacman doesn't upgrade to the same version).
 set -euo pipefail
+# zynthian-ui-testing's Anton wrapper needs libanton API 26 (anton-ctrl 33738df): an older anton-ctrl
+# must not sit next to it (qt6-port, 2026-12-25). A versioned conflict, not a dependency: Anton stays
+# optional.
+anton_min=0.1.0.r20261224225051
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 src=$ROOT/pkgs/zynthian/zynthian-ui/PKGBUILD
 dst=$ROOT/pkgs/zynthian/zynthian-ui-testing/PKGBUILD
@@ -55,8 +59,8 @@ generate() { # PKGREL
 		-e 's|hjanetzek/zynthian-ui (branch main,|hjanetzek/zynthian-ui (here: branch testing,|' \
 		-e "s/ 'zyncoder'\( \|)\|\$\)/ 'zyncoder-testing'\1/" \
 		"$src" |
-		awk '{ print } /^pkgrel=/ {
-			print "provides=(\"zynthian-ui=$pkgver\")"; print "conflicts=(\"zynthian-ui\")"
+		awk -v anton_min="$anton_min" '{ print } /^pkgrel=/ {
+			print "provides=(\"zynthian-ui=$pkgver\")"; print "conflicts=(\"zynthian-ui\" \"anton-ctrl<" anton_min "\")"
 			print "# pacman group zynthian-testing: all testing packages (pacman -S zynthian-testing; zynthian-ui'"'"'s"
 			print "# vm_new.sh --testing); a new *-testing package joins it, with provides/conflicts of its release one"
 			print "groups=('"'"'zynthian-testing'"'"')" }'
