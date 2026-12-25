@@ -147,6 +147,8 @@ if [[ -f $work/$name.superseded ]]; then
 fi
 obsolete=()
 : > "$work/superseded.new"
+# a header line: GitHub refuses an empty asset (HTTP 400 Bad Content-Length), and the upload
+# would stop before the manifest; the reader above skips it
 while read -r a; do
 	[[ $a == *.pkg.tar.zst || $a == *.pkg.tar.zst.sig ]] || continue
 	[[ -z ${listed[$a]:-} ]] || continue
@@ -157,8 +159,8 @@ while read -r a; do
 		echo "$t $a" >> "$work/superseded.new"
 	fi
 done < <(gh release view "$tag" -R "$repo" --json assets --jq '.assets[].name')
-sort -k2 "$work/superseded.new" > "$work/$name.superseded"
-echo ">> unlisted, kept (< ${keep}s): $(wc -l < "$work/$name.superseded"), deleted now: ${#obsolete[@]}" >&2
+{ echo "# <unix time> <file>: unlisted since"; sort -k2 "$work/superseded.new"; } > "$work/$name.superseded"
+echo ">> unlisted, kept (< ${keep}s): $(wc -l < "$work/superseded.new"), deleted now: ${#obsolete[@]}" >&2
 
 # the manifest: the built pkgbases' recipe hashes (and adopted entries), against the new database
 manifest=
