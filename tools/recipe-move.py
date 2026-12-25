@@ -28,6 +28,13 @@ release-manifest.py pins sees it):
     (No recipe uses it since 2026-12-15: uniwidgets, its only one, is a checkout of the zynthian
     targets here and a tracked recipe in arch-builds, both built from its branch's head.)
   - tool: the component's own recipe tool (TOOLS: anton-ctrl's), which writes the whole recipe.
+  - submodules (extra): {path: variable}: each submodule's variable (the archive's commit) follows
+    the gitlink at the new commit (GitHub's contents API; a nested path, e.g. a/b/c in the
+    submodule a/b, at the outer submodule's new commit). Only the variables the recipe has (an
+    APKBUILD may need a submodule a PKGBUILD takes from the system); a submodule now in another
+    repository, or gone, fails: by hand.
+  - file_pins (extra): {variable: (file, pattern)}: a commit the component's source names in a file
+    (norns-ease's linux/README.md: libmonome's), the pattern's group at the new commit.
   - pins (extra): a file in the component's repository that pins further sources (fm1player-lv2's
     firmware-sources.txt: core path repository commit); the recipe's variables of those sources'
     archives follow it, path by path, repository and commit (one repository may be pinned at
@@ -72,6 +79,19 @@ HANDLERS = {
     "mdt-va-lv2": {"scheme": "git-date", "version": ("va/CMakeLists.txt", CMAKE_VERSION)},
     "anton-ctrl": {"scheme": "tool"},
     "drivenbymoss": {"scheme": "p-time", "version": ("Cargo.toml", CARGO_VERSION)},
+    # norns-ease: the norns release in update/version.txt (260819), its git submodules (the ones
+    # the recipe builds with: variable per path, as gh-submodule-sources.py names them) and
+    # libmonome at the commit linux/README.md names
+    "norns": {"scheme": "p-time", "version": ("update/version.txt", r"^\s*([0-9][0-9.]*)\s*$"),
+              "submodules": {
+                  "crone/softcut": "_crone_softcut",
+                  "third-party/link": "_third_party_link",
+                  "third-party/link/modules/asio-standalone": "_third_party_link_modules_asio_standalone",
+                  "third-party/lua-cjson": "_third_party_lua_cjson",
+                  "third-party/readerwriterqueue": "_third_party_readerwriterqueue",
+                  "third-party/concurrentqueue": "_third_party_concurrentqueue",
+              },
+              "file_pins": {"_libmonome": ("linux/README.md", r"libmonome checkout ([0-9a-f]{40})")}},
 }
 # scheme "tool": the command per recipe kind ({sha}, {file}), run in the repository's root; it
 # rewrites the recipe when the commit is newer than the recipe's version (else leaves it)
@@ -358,6 +378,54 @@ def move_pins(text, info, slug, have, sha, pinfile, primary):
     return text, changed
 
 
+def gitlink(slug, sha, path):
+    """a submodule's repository (owner/name on GitHub) and commit at a commit of slug"""
+    e = gh(f"repos/{slug}/contents/{path}?ref={sha}")
+    if not isinstance(e, dict) or e.get("type") != "submodule":
+        raise Fail(f"{slug} {sha[:12]}: {path} isn't a submodule")
+    m = re.match(r"(?:https?://|git@)github\.com[/:]([^/]+/[^/]+?)(?:\.git)?/?$", e.get("submodule_git_url", ""))
+    if not m:
+        raise Fail(f"{slug} {sha[:12]}: the submodule {path} isn't on GitHub ({e.get('submodule_git_url')})")
+    return m.group(1), e["sha"]
+
+
+def move_submodules(text, slug, sha, mapping):
+    """the recipe's submodule variables to the gitlinks at sha (handler extra "submodules")"""
+    resolved, changed = {}, []
+    for path in sorted(mapping, key=lambda p: p.count("/")):
+        outer = max((p for p in resolved if path.startswith(p + "/")), key=len, default=None)
+        where, at, rel = (*resolved[outer], path[len(outer) + 1:]) if outer else (slug, sha, path)
+        var = mapping[path]
+        m = re.search(rf"^{var}=([0-9a-f]{{40}})$", text, re.M)
+        if not m:
+            if any(p.startswith(path + "/") and re.search(rf"^{mapping[p]}=", text, re.M) for p in mapping):
+                raise Fail(f"{var} ({path}) is missing, but a submodule inside it is pinned")
+            continue  # a submodule this recipe doesn't build with
+        sub, subsha = gitlink(where, at, rel)
+        resolved[path] = (sub, subsha)
+        if not re.search(rf"github\.com/{re.escape(sub)}/archive/\$\{{?{var}\}}?\.tar\.gz", text, re.I):
+            raise Fail(f"the submodule {path} is {sub} now, the recipe's ${var} another repository's: by hand")
+        if m.group(1) != subsha:
+            text = set_var(text, var, m.group(1), subsha)
+            changed.append(f"{path} {m.group(1)[:12]} to {subsha[:12]}")
+    return text, changed
+
+
+def move_file_pins(text, slug, sha, pins):
+    changed = []
+    for var, (path, pat) in pins.items():
+        m = re.search(rf"^{var}=([0-9a-f]{{40}})$", text, re.M)
+        if not m:
+            raise Fail(f"no {var}=<commit> in the recipe")
+        n = re.search(pat, raw(slug, sha, path), re.M)
+        if not n or not HEX40.fullmatch(n.group(1)):
+            raise Fail(f"{slug} {sha[:12]}: no commit for {var} in {path}")
+        if n.group(1) != m.group(1):
+            text = set_var(text, var, m.group(1), n.group(1))
+            changed.append(f"{var} ({path}) {m.group(1)[:12]} to {n.group(1)[:12]}")
+    return text, changed
+
+
 def rehash(path, text, old, tmp):
     """write text, then the checksums of the sources that changed (APKBUILD: with their names)"""
     open(path, "w").write(text)
@@ -503,6 +571,14 @@ def move_one(name, comp, recipe, opts, tmp):
             text, changed = move_pins(text, info, slug, have, want, h["pins"], repo)
             if changed:
                 extras.append(f"{h['pins']}: " + ", ".join(changed))
+        if h.get("submodules"):
+            text, changed = move_submodules(text, slug, want, h["submodules"])
+            if changed:
+                extras.append("submodules: " + ", ".join(changed))
+        if h.get("file_pins"):
+            text, changed = move_file_pins(text, slug, want, h["file_pins"])
+            if changed:
+                extras.append(", ".join(changed))
         if ver[0] != old[0]:
             text = set_var(text, "pkgver", old[0], ver[0])
         text = set_var(text, "pkgrel", old[1], ver[1])

@@ -13,6 +13,7 @@
 | `anton-ctrl-testing.yml` | anton-ctrl's CI, by hand | anton-ctrl from an exact commit (testing) into the repository anton-ctrl-testing |
 | `ui-ref-test.yml` | by hand (qt6-port) | zynthian-ui (Tk UI) from any ref of hjanetzek/zynthian-ui built and run through the snapshot test with runtime checks; never published (artifacts only) |
 | `drivenbymoss-release.yml` | drivenbymoss-rust's CI, by hand | drivenbymoss from an exact commit of drivenbymoss-rust main (track.yml: the fallback) |
+| `norns-release.yml` | norns-ease's CI, by hand | norns from an exact commit of norns-ease main (track.yml: the fallback) |
 | `mdt-release.yml` | mdt's CI, by hand | microdexed-touch from an exact commit of mdt main, when mdt's packaging has a newer version |
 | `mdt-testing.yml` | mdt's CI, by hand | microdexed-touch from an exact commit (testing-* branches) into the repository mdt-testing |
 | `zynthian-image.yml` | Sundays, after a successful `zynthian-release.yml` (when zynthian-ui or uniwidgets changed), by hand | the public QEMU image (`tools/image-qemu.sh`, no VM), a KVM boot test, published to the release `zynthian-latest` ([qemu-image.md](qemu-image.md)) |
@@ -42,6 +43,7 @@ SHA (a branch name is refused: the run would build whatever the branch is when i
 | `anton-ctrl-release` | `anton-ctrl-release.yml` | `anton-ctrl-release <SHA>` | anton-ctrl → releases `x86_64`, `aarch64` |
 | `anton-ctrl-testing` | `anton-ctrl-testing.yml` | `anton-ctrl-testing <SHA>` | anton-ctrl → releases `anton-ctrl-testing-x86_64`, `-aarch64` |
 | `drivenbymoss-release` | `drivenbymoss-release.yml` | `drivenbymoss-release <SHA>` | drivenbymoss → releases `x86_64`, `aarch64` |
+| `norns-release` | `norns-release.yml` | `norns-release <SHA>` | norns → releases `x86_64`, `aarch64` |
 | `mdt-release` | `mdt-release.yml` | `mdt-release <SHA>` | microdexed-touch → releases `x86_64`, `aarch64` |
 | `mdt-testing` | `mdt-testing.yml` | `mdt-testing <SHA>` | microdexed-touch → releases `mdt-testing-x86_64`, `-aarch64` |
 

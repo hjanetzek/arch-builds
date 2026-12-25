@@ -1,6 +1,6 @@
 # Follow the branches of hjanetzek's forks that zynthian's packages are built from (zynthian-ui
 # main and testing, zyncoder ease and testing (zyncoder-testing), zynthian-webconf, zynthian-packages ease, jalv ease, drivenbymoss-rust
-# main, uniwidgets master, ease-mpe main, clapjack main, zynthian-ui strand/port: zynthian-ui-tomita): tools/track-branches.sh compares each branch's tip (git ls-remote) with the recipe's
+# main, uniwidgets master, ease-mpe main, clapjack main, norns-ease main, zynthian-ui strand/port: zynthian-ui-tomita): tools/track-branches.sh compares each branch's tip (git ls-remote) with the recipe's
 # _commit and, where it moved, updates _commit, pkgver (the commit's date) and the checksum, one
 # commit per recipe. A tip whose commits since the recipe's change only documentation isn't moved
 # to (the repositories and files in tools/docs-only.conf: uniwidgets, ease-mpe, zynthian-ui, zyncoder, jalv, clapjack;

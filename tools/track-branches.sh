@@ -40,11 +40,15 @@ cd "$ROOT"
 # moved by drivenbymoss-rust's CI: drivenbymoss-release.yml), uniwidgets (master, as nura-builds'
 # zynthian targets; also moved with every zynthian-ui release and testing build), ease-mpe (main,
 # as nura-builds' zynthian targets) and clapjack (main: jalv with CLAP plugins; a pinned recipe in
-# nura-builds). zynthian-data and zynthian-sys-config follow upstream zynthian's repositories
+# nura-builds) and norns (norns-ease main; normally moved by its CI: norns-release.yml).
+# zynthian-data and zynthian-sys-config follow upstream zynthian's repositories
 # (fixed commits): not here.
 # The fourth column: flags (time: pkgver with the commit's time; dispatch: normally moved by the
 # repository's CI (repository_dispatch), a tip younger than three hours is left to it; forced: a
-# force-pushed branch, a head older than the recipe's commit is still moved to (pkgrel up); "-": none).
+# force-pushed branch, a head older than the recipe's commit is still moved to (pkgrel up); move:
+# moved by tools/recipe-move.py, whose handler also moves the recipe's other pinned sources and
+# takes the version's base from the source (norns: update/version.txt, the git submodules'
+# archives, libmonome; its pkgver <base>_p<the commit's time>); "-": none).
 BRANCHES="
 pkgs/zynthian/zynthian-ui          hjanetzek/zynthian-ui        main     time,dispatch
 pkgs/zynthian/zynthian-ui-testing  hjanetzek/zynthian-ui        testing  time,dispatch
@@ -57,6 +61,7 @@ pkgs/zynthian/drivenbymoss         hjanetzek/drivenbymoss-rust  main     dispatc
 pkgs/zynthian/uniwidgets           hjanetzek/uniwidgets         master   time
 pkgs/zynthian/ease-mpe             hjanetzek/ease-mpe           main     time
 pkgs/zynthian/clapjack             hjanetzek/clapjack           main     time
+pkgs/zynthian/norns                hjanetzek/norns-ease         main     dispatch,move
 pkgs/zynthian/zynthian-ui-tomita   hjanetzek/zynthian-ui        strand/port time,forced
 "
 
@@ -141,6 +146,17 @@ while read -r dir repo branch flags; do
 	if [[ -z $ref && ,$flags, == *,dispatch,* && $tip != "$old" ]] &&
 		(($(date +%s) - $(date -d "$date" +%s) < grace)); then
 		note "${dir##*/}: $repo $what, committed $date: left to the dispatch for now"
+		continue
+	fi
+	if [[ ,$flags, == *,move,* ]]; then
+		# tools/recipe-move.py: the version, the checksums and the other sources it pins
+		mv_out=$(tools/recipe-move.py ${commit:+--commit} --via "$via" "${dir##*/}=$repo@$tip") ||
+			die "${dir##*/}: tools/recipe-move.py failed"
+		if [[ -n $mv_out ]]; then
+			IFS=$'\t' read -r _ _ _ mv_ver _ _ <<<"$mv_out"
+			echo "$dir $old $tip $mv_ver"
+			moved=$((moved + 1))
+		fi
 		continue
 	fi
 	if [[ -n $time ]]; then
