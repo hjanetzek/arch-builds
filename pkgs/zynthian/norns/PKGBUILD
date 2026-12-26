@@ -16,9 +16,10 @@
 # gitlinks, _libmonome from linux/README.md, the checksums. By hand: nura-builds'
 # tools/gh-submodule-sources.py hjanetzek/norns-ease <commit> prints the gitlinks.
 # clang: the sources use designated initializers g++ rejects.
-pkgname=norns
+pkgbase=norns
+pkgname=(norns norns-desktop)
 pkgver=260819_p20261226011412
-pkgrel=1
+pkgrel=2
 _commit=053724b9d2f50f7b4d0f567385cc140175f94b16
 _crone_softcut=ce870c55fae1b58fd357ca639bbfe0754c0760e4
 _third_party_link=adbbb529831c22edecba20e983343b3b23a73f60
@@ -32,13 +33,18 @@ url="https://github.com/hjanetzek/norns-ease"
 license=('GPL-3.0-only')
 # sc3-plugins: norns' own engines use none, but a community engine naming a UGen class that
 # isn't there breaks sclang's whole class library
-depends=('glibc' 'libgcc' 'libstdc++' 'lua53' 'cairo' 'freetype2' 'sdl2-compat' 'liblo' 'libsndfile' 'curl'
-         'systemd-libs' 'libevdev' 'avahi' 'nng' 'jack' 'supercollider' 'sc3-plugins'
-         'python' 'bash')
+# Split (norns-ease 1a294159): norns = norns-run, the headless lib/norns/norns-engine (what
+# `norns-run --server` / `--instance N` and zynthian's norns engine run), ws-wrapper, daw-bridge,
+# share/norns; norns-desktop = lib/norns/norns, the desktop build with its window, SETUP and HARD,
+# the only program linking SDL, curl and avahi (norns-run without --server/--instance says when
+# it's missing).
+_depends=('glibc' 'libgcc' 'libstdc++' 'lua53' 'cairo' 'freetype2' 'liblo' 'libsndfile'
+          'systemd-libs' 'libevdev' 'nng' 'jack' 'supercollider' 'sc3-plugins' 'python' 'bash')
 # glib2: in the pkg-config list, but nothing links it
-makedepends=('clang' 'cmake' 'ninja' 'pkgconf' 'concurrentqueue' 'glib2')
+makedepends=("${_depends[@]}" 'sdl2-compat' 'curl' 'avahi'
+             'clang' 'cmake' 'ninja' 'pkgconf' 'concurrentqueue' 'glib2')
 checkdepends=('lua53' 'python')
-optdepends=('jack-example-tools: jack_connect/jack_lsp (else norns uses its own in /usr/lib/norns/bin)'
+_optdepends=('jack-example-tools: jack_connect/jack_lsp (else norns uses its own in /usr/lib/norns/bin)'
             'pyside6: the Qt viewer of share/norns/python/norns_display.py (or python-pyqt6, python-pyqt5)')
 # clang with Arch's LTO flags (-flto=auto is GCC's)
 options=('!lto')
@@ -87,8 +93,21 @@ check() {
 	ctest --test-dir build --output-on-failure
 }
 
-package() {
+package_norns() {
+	depends=("${_depends[@]}")
+	optdepends=("${_optdepends[@]}" 'norns-desktop: the desktop build (norns-run without --server/--instance)')
 	cd "$srcdir/norns-ease-$_commit"
 	DESTDIR="$pkgdir" cmake --install build
+	# the desktop build: norns-desktop
+	mkdir -p "$srcdir"/desktop/usr/lib/norns
+	mv "$pkgdir"/usr/lib/norns/norns "$srcdir"/desktop/usr/lib/norns/
 	install -Dm644 LICENSE.txt -t "$pkgdir"/usr/share/licenses/$pkgname/
+}
+
+package_norns-desktop() {
+	pkgdesc="norns' desktop build: matron with its window, SETUP and HARD (norns-run without --server/--instance)"
+	depends=("norns=$pkgver-$pkgrel" 'glibc' 'libgcc' 'libstdc++' 'sdl2-compat' 'curl' 'avahi'
+	         'lua53' 'cairo' 'freetype2' 'liblo' 'libsndfile' 'systemd-libs' 'libevdev' 'nng' 'jack')
+	mv "$srcdir"/desktop/usr "$pkgdir"/
+	install -Dm644 "$srcdir/norns-ease-$_commit"/LICENSE.txt -t "$pkgdir"/usr/share/licenses/$pkgname/
 }
