@@ -27,9 +27,9 @@ pkgname=zynthian-ui-testing
 _commit=2dc3fdd0e79241124e1f561a05815961ce41a193
 _pyliblo3_commit=029b83a03b4f24d905f818591903411753901273
 pkgver=2610_git20261226154646
-pkgrel=1
+pkgrel=2
 provides=("zynthian-ui=$pkgver")
-conflicts=("zynthian-ui" "anton-ctrl<0.1.0.r20261224225051" "clapjack<0.1.0_git20261225040544")
+conflicts=("zynthian-ui" "anton-ctrl<0.1.0.r20261225123150" "clapjack<0.1.0_git20261225040544" "drivenbymoss<26.1.0_p20261226014728")
 # pacman group zynthian-testing: all testing packages (pacman -S zynthian-testing; zynthian-ui's
 # vm_new.sh --testing); a new *-testing package joins it, with provides/conflicts of its release one
 groups=('zynthian-testing')
