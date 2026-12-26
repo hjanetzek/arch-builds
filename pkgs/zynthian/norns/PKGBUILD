@@ -17,9 +17,9 @@
 # tools/gh-submodule-sources.py hjanetzek/norns-ease <commit> prints the gitlinks.
 # clang: the sources use designated initializers g++ rejects.
 pkgname=norns
-pkgver=260819_p20261225233522
-pkgrel=2
-_commit=bfa8c5b319426c73ef0d2d10063b66870ac30cdf
+pkgver=260819_p20261226011412
+pkgrel=1
+_commit=053724b9d2f50f7b4d0f567385cc140175f94b16
 _crone_softcut=ce870c55fae1b58fd357ca639bbfe0754c0760e4
 _third_party_link=adbbb529831c22edecba20e983343b3b23a73f60
 _third_party_link_modules_asio_standalone=01b4e87c04abd4daec58e40463bcdc150085b269
@@ -49,7 +49,7 @@ source=("norns-ease-$_commit.tar.gz::https://github.com/hjanetzek/norns-ease/arc
         "lua-cjson-$_third_party_lua_cjson.tar.gz::https://github.com/mpx/lua-cjson/archive/$_third_party_lua_cjson.tar.gz"
         "readerwriterqueue-$_third_party_readerwriterqueue.tar.gz::https://github.com/cameron314/readerwriterqueue/archive/$_third_party_readerwriterqueue.tar.gz"
         "libmonome-$_libmonome.tar.gz::https://github.com/monome/libmonome/archive/$_libmonome.tar.gz")
-sha512sums=('82ba24702373ab0a478f6d4ee6e86a1a13846d35aa9b6deb79a3b105431a5c0a75e879c3fdbff965a22c12aa8d715b2e5ec38b92779fd66d8c337654e092a248'
+sha512sums=('efad458d9e90f76aa04a6ad1d884ca4e8c4511e929b7e981a62a44a3fd2535d82df1a234161f325d197b68e9d79816683a1ec1f4ade9615c8ca72331724ae7dd'
             '79b1cdf0f886da45049be37909cc45f031507ba1f10657fafea1d98bb9e69230054075e624f4dbb192ad9753d59fc6e8ab7636fd4e7956316d9c697921d4d965'
             'ae0930a7c9d131f33f6d7fcaaae16de78ee550765cd958311249b40a1cb4c8c158d0bd9c0b413ee5b79d64f2aa854ed385930bcce9d9f4000ed5c78d7855ee5a'
             'c44e02a88c60e055b3398618335fe0e0d64162fe364d543212331f2717edcc68d348b4c72e4eabe180f3ef48082c1b7eb1406ac57c07fe1f45963093bd25b887'
