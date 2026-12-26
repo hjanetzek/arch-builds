@@ -9,6 +9,11 @@ die() { echo "error: $*" >&2; exit 1; }
 # Arch Linux ARM: the root filesystem tarballs (no official docker image), signed by the
 # "Arch Linux ARM Build System" key (keys/archlinuxarm.asc).
 ALARM_URL=http://os.archlinuxarm.org/os
+# Direct mirrors, tried in order after it: the redirector sends to dead mirrors at times (2026-12-26:
+# mi.us and de unreachable from GitHub's runners, zynthian-testing run 51996581232). Any of them is
+# fine: the tarball is checked against ALARM's signing key, packages against pacman's keyring.
+# ALARM_MIRRORS overrides the list (space separated hostnames).
+ALARM_MIRRORS=${ALARM_MIRRORS:-fl.us.mirror.archlinuxarm.org de4.mirror.archlinuxarm.org dk.mirror.archlinuxarm.org ca.us.mirror.archlinuxarm.org}
 ALARM_KEY=68B3537F39A313B3E574D06777193F152BDBE6A6
 
 # docker's platform name and ALARM's tarball for an arch-builds architecture
@@ -65,14 +70,28 @@ fetch_alarm() {
 	dir=$ROOT/cache/alarm
 	mkdir -p "$dir"
 	echo ">> fetching $f" >&2
-	curl -fsSL -R -o "$dir/$f.md5" "$ALARM_URL/$f.md5"
-	curl -fsSL -R -o "$dir/$f.sig" "$ALARM_URL/$f.sig"
-	if [[ -f $dir/$f ]]; then
-		curl -fsSL -R -z "$dir/$f" -o "$dir/$f" "$ALARM_URL/$f"
-	else
-		curl -fsSL -R -o "$dir/$f" "$ALARM_URL/$f"
+	# md5, signature and tarball from the same mirror (they can be out of step with each other);
+	# the next mirror when one fails or doesn't match. All failing with a tarball and signature from
+	# an earlier run (cache/alarm): that one, after the signature check below.
+	local url ok= m urls=("$ALARM_URL")
+	for m in $ALARM_MIRRORS; do urls+=("http://$m/os"); done
+	for url in "${urls[@]}"; do
+		curl -fsSL --connect-timeout 15 --retry 2 -R -o "$dir/$f.md5.new" "$url/$f.md5" &&
+			curl -fsSL --connect-timeout 15 --retry 2 -R -o "$dir/$f.sig.new" "$url/$f.sig" &&
+			if [[ -f $dir/$f ]] && (cd "$dir" && md5sum --quiet -c "$f.md5.new") 2>/dev/null; then
+				true # the cached tarball is this mirror's
+			else
+				curl -fsSL --connect-timeout 15 --retry 2 -R -o "$dir/$f.new" "$url/$f" &&
+					(cd "$dir" && sed "s/ $f\$/ $f.new/" "$f.md5.new" | md5sum --quiet -c -) &&
+					mv "$dir/$f.new" "$dir/$f"
+			fi && { mv "$dir/$f.md5.new" "$dir/$f.md5"; mv "$dir/$f.sig.new" "$dir/$f.sig"; ok=1; break; }
+		echo ">> $url: failed or md5 mismatch, trying the next mirror" >&2
+		rm -f "$dir/$f.new" "$dir/$f.md5.new" "$dir/$f.sig.new"
+	done
+	if [[ -z $ok ]]; then
+		[[ -f $dir/$f && -f $dir/$f.sig ]] || die "$f: no mirror reachable ($ALARM_URL $ALARM_MIRRORS)"
+		echo ">> no mirror reachable: the cached $f (its signature is checked)" >&2
 	fi
-	(cd "$dir" && md5sum --quiet -c "$f.md5") >&2 || die "$f: md5 mismatch"
 	keyring=$(mktemp)
 	gpg --dearmor <"$ROOT/keys/archlinuxarm.asc" >"$keyring"
 	if ! gpgv --keyring "$keyring" "$dir/$f.sig" "$dir/$f" 2>&1 | grep -q "using RSA key $ALARM_KEY"; then
@@ -115,8 +134,13 @@ ensure_image() {
 		# its Landlock part fails in containers ("Operation not permitted" on GitHub's arm64
 		# runners; qemu-user doesn't implement Landlock), so it's off, as in the official archlinux
 		# image (DisableSandboxFilesystem); under qemu-user the syscall filter too.
+		# pacman tries the next Server when one fails: the redirector first, then ALARM_MIRRORS
+		local servers='' m
+		for m in $ALARM_MIRRORS; do servers+='Server = http://'$m'/\$arch/\$repo'$'\n'; done
 		setup='sed -i "s/^#\(DisableSandboxFilesystem\)/\1/" /etc/pacman.conf
 			grep -q "^DisableSandboxFilesystem" /etc/pacman.conf
+			printf "%s" "'"$servers"'" >> /etc/pacman.d/mirrorlist
+			grep -c "^Server" /etc/pacman.d/mirrorlist
 			pacman-key --init
 			pacman-key --populate archlinuxarm
 			pacman -Rdd --noconfirm $(pacman -Qq | grep -E "^linux-(aarch64|armv7|firmware)") || true
