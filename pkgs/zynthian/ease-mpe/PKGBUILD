@@ -17,8 +17,8 @@
 # The base (0.3.0, ease_mpe.__version__ = native/meson.build's version) stays: raise it by hand
 # with ease-mpe's version.
 pkgname=ease-mpe
-_commit=4cc3393f166215d0e918644b8f4124059e85f94b
-pkgver=0.6.0_git20261222131946
+_commit=0d581e6c5760a8da1aff78b0ba453542789ec7ec
+pkgver=0.6.0_git20261225001023
 pkgrel=1
 pkgdesc="A touchscreen MPE instrument (isomorphic keygrid), also a library and a QML module for hosts"
 arch=('x86_64' 'aarch64' 'armv7h')
@@ -31,7 +31,7 @@ depends=('glibc' 'jack' 'python' 'pyside6' 'qt6-declarative' 'alsa-lib' 'hicolor
 makedepends=('meson' 'python-build' 'python-installer' 'python-setuptools' 'python-wheel')
 provides=('libeasempe.so')
 source=("$pkgname-$_commit.tar.gz::https://github.com/hjanetzek/ease-mpe/archive/$_commit.tar.gz")
-sha512sums=('a9a4eefadba79788da3d0634b761dd90da25bdfe86042309642a83eda6729266062cd3748fbca8bf0ed8d4792e62d2b2f3240693d0cd6f425b7a1d7ab4f6f477')
+sha512sums=('4ef2bf9ffa9cc5e233a2ca8f9b4f95272318a4f4b6507ea6d2ef60fc994928b63af4e0c07dd24f0b0befc27fa44f0dcb3734ded1b72c0ed768969d2163a0c06b')
 
 build() {
 	cd "$pkgname-$_commit"
