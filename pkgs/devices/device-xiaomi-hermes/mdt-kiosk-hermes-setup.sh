@@ -3,7 +3,7 @@
 # service hermes-mdt), run by mdt-kiosk-root with the settings sourced (conf.d, /etc/default/mdt-kiosk).
 #   start: the CPU governor MDT_GOVERNOR (default ondemand, all 8 cores share one policy: up to
 #          1885 MHz as soon as a core's load passes MDT_UP_THRESHOLD % (default 50), down only
-#          after MDT_DOWN_FACTOR sampling periods of 8 ms (default 125 = 1 s) below it; schedutil
+#          after MDT_DOWN_FACTOR sampling periods of 8 ms (default 25 = 0.2 s) below it; schedutil
 #          clocks down to 1482 MHz with MDT's light load and the audio threads' share doubles,
 #          performance keeps the cores at 1885 MHz all the time), the backlight at MDT_BRIGHTNESS
 #          (default 64) unless MDT_ARGS has --headless
@@ -16,7 +16,7 @@ start)
 		echo "${MDT_GOVERNOR:-ondemand}" > "$policy/scaling_governor"
 		if [ -d "$policy/ondemand" ]; then
 			echo "${MDT_UP_THRESHOLD:-50}" > "$policy/ondemand/up_threshold"
-			echo "${MDT_DOWN_FACTOR:-125}" > "$policy/ondemand/sampling_down_factor"
+			echo "${MDT_DOWN_FACTOR:-25}" > "$policy/ondemand/sampling_down_factor"
 		fi
 	fi
 	case " ${MDT_ARGS:-} " in
