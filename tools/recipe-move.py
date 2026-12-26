@@ -90,6 +90,7 @@ HANDLERS = {
                   "third-party/lua-cjson": "_third_party_lua_cjson",
                   "third-party/readerwriterqueue": "_third_party_readerwriterqueue",
                   "third-party/concurrentqueue": "_third_party_concurrentqueue",
+                  "third-party/ease-mpe": "_third_party_ease_mpe",
               },
               "file_pins": {"_libmonome": ("linux/README.md", r"libmonome checkout ([0-9a-f]{40})")}},
 }
