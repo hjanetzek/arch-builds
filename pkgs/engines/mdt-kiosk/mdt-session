@@ -69,20 +69,16 @@ s.sendto(("audiothreads " + sys.argv[1]).encode(), ("127.0.0.1", 5000))
 PY
 ) </dev/null >/dev/null 2>&1 &
 
-# MDT's outputs to the card's sink, again after a switch (stops with MDT)
+# MDT's outputs to the card's sink, again after a switch: PipeWire's port events (pw-link's
+# monitor: one process, the shell only reads its lines), not a poll, which would wake a core every
+# second and keep ondemand at the top clock while MDT idles. A new sink's ports appear as
+# "+alsa_output...:playback_FL/FR"; MDT links itself at its start (stops with the session).
 (
-	seen=0
-	while sleep 1; do
-		if ! pgrep -x mdt >/dev/null; then
-			[ $seen = 1 ] && break
-			continue
-		fi
-		seen=1
-		sink=$(pw-link -i 2>/dev/null | grep -m1 '^alsa_output\..*:playback_FL$')
-		[ -n "$sink" ] || continue
-		sink=${sink%:playback_FL}
-		pw-link microdexed-touch:out_l "$sink:playback_FL" 2>/dev/null
-		pw-link microdexed-touch:out_r "$sink:playback_FR" 2>/dev/null
+	pw-link -m -i 2>/dev/null | while IFS= read -r l; do
+		case $l in
+		+alsa_output.*:playback_FL) pw-link microdexed-touch:out_l "${l#+}" ;;
+		+alsa_output.*:playback_FR) pw-link microdexed-touch:out_r "${l#+}" ;;
+		esac
 	done
 ) </dev/null >/dev/null 2>&1 &
 
