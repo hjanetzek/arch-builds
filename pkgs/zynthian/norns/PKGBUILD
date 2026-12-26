@@ -18,7 +18,7 @@
 # clang: the sources use designated initializers g++ rejects.
 pkgname=norns
 pkgver=260819_p20261225233522
-pkgrel=1
+pkgrel=2
 _commit=bfa8c5b319426c73ef0d2d10063b66870ac30cdf
 _crone_softcut=ce870c55fae1b58fd357ca639bbfe0754c0760e4
 _third_party_link=adbbb529831c22edecba20e983343b3b23a73f60
@@ -26,18 +26,20 @@ _third_party_link_modules_asio_standalone=01b4e87c04abd4daec58e40463bcdc150085b2
 _third_party_lua_cjson=e8972ac754788d3ef10a57a36016d6c3e85ba20d
 _third_party_readerwriterqueue=211616e0554f93152ab3108b8d93fbc23174a9d9
 _libmonome=9055ea22fd824839be821c10f6e9b13e9d2aa3cd
-pkgdesc="norns (monome) on Linux: matron, crone, softcut and the norns-run launcher"
+pkgdesc="monome's sound computer on Linux: matron, crone, softcut and a launcher"
 arch=('x86_64' 'aarch64')
 url="https://github.com/hjanetzek/norns-ease"
 license=('GPL-3.0-only')
 # sc3-plugins: norns' own engines use none, but a community engine naming a UGen class that
 # isn't there breaks sclang's whole class library
-depends=('glibc' 'gcc-libs' 'lua53' 'cairo' 'freetype2' 'sdl2-compat' 'liblo' 'libsndfile' 'curl'
-         'systemd-libs' 'libevdev' 'glib2' 'avahi' 'nng' 'jack' 'supercollider' 'sc3-plugins'
+depends=('glibc' 'libgcc' 'libstdc++' 'lua53' 'cairo' 'freetype2' 'sdl2-compat' 'liblo' 'libsndfile' 'curl'
+         'systemd-libs' 'libevdev' 'avahi' 'nng' 'jack' 'supercollider' 'sc3-plugins'
          'python' 'bash')
-makedepends=('clang' 'cmake' 'ninja' 'pkgconf' 'concurrentqueue')
+# glib2: in the pkg-config list, but nothing links it
+makedepends=('clang' 'cmake' 'ninja' 'pkgconf' 'concurrentqueue' 'glib2')
 checkdepends=('lua53' 'python')
-optdepends=('jack-example-tools: jack_connect/jack_lsp (else norns uses its own in /usr/lib/norns/bin)')
+optdepends=('jack-example-tools: jack_connect/jack_lsp (else norns uses its own in /usr/lib/norns/bin)'
+            'pyside6: the Qt viewer of share/norns/python/norns_display.py (or python-pyqt6, python-pyqt5)')
 # clang with Arch's LTO flags (-flto=auto is GCC's)
 options=('!lto')
 source=("norns-ease-$_commit.tar.gz::https://github.com/hjanetzek/norns-ease/archive/$_commit.tar.gz"
@@ -72,6 +74,9 @@ prepare() {
 
 build() {
 	cd "$srcdir/norns-ease-$_commit"
+	# assert()'s file names without the build directory
+	export CFLAGS="$CFLAGS -ffile-prefix-map=$srcdir=/usr/src/debug/$pkgname"
+	export CXXFLAGS="$CXXFLAGS -ffile-prefix-map=$srcdir=/usr/src/debug/$pkgname"
 	CC=clang CXX=clang++ cmake -S linux -B build -G Ninja -DCMAKE_BUILD_TYPE=None \
 		-DCMAKE_INSTALL_PREFIX=/usr -DLIBMONOME_DIR="$srcdir/libmonome-$_libmonome"
 	cmake --build build
