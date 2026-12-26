@@ -1,7 +1,8 @@
 #!/bin/sh
 usage_text='Run an arch-builds VM (DIR/disk.qcow2) in QEMU, headless: KVM, UEFI (OVMF), OpenGL through
 virgl (virtio-vga-gl with egl-headless: the guest renders on the host GPU'"'"'s render node), an Intel
-HDA sound card, SSH/webconf/websocket forwarded to 127.0.0.1, a QMP socket (screendump). Usually
+HDA sound card, an xHCI controller (USB passthrough), SSH/webconf/websocket forwarded to 127.0.0.1,
+a QMP socket (screendump, hot-plugging USB devices). Usually
 started by tools/vm-new.sh / vm-base.sh (in the background, with the ports from vm.env).
 
 Usage: vm-run.sh -d DIR -p SSH -w WEB -S WS [options]
@@ -15,6 +16,9 @@ Usage: vm-run.sh -d DIR -p SSH -w WEB -S WS [options]
              48 kHz stereo 16 bit: to check what the guest plays; grows by 11 MB a minute,
              rewritten at each start)
   -s ISO     a cloud-init seed (cloud-localds) as a CD-ROM (first boot of a base)
+  -U VID:PID pass a host USB device through (repeatable), e.g. -U 17cc:1500: usb-host on the xHCI
+             controller, id usb-VID-PID; QEMU waits for it when it isn'"'"'t plugged in and takes it
+             again after a replug. Needs read/write access to its /dev/bus/usb node (uaccess)
   -D DISPLAY headless (default: egl-headless) or gtk (a window on the host'"'"'s desktop, OpenGL
              through its GTK display: gtk,gl=on)
 
@@ -23,8 +27,8 @@ set -eu
 tools_dir=$(cd "$(dirname "$0")" && pwd)
 . "$tools_dir/vm-common.sh"
 
-dir= ssh_port= web_port= ws_port= mem=6G cpus=4 res=1280x800 audio=none seed= display=headless
-while getopts d:p:w:S:m:c:R:A:s:D:h opt; do
+dir= ssh_port= web_port= ws_port= mem=6G cpus=4 res=1280x800 audio=none seed= display=headless usb=
+while getopts d:p:w:S:m:c:R:A:s:D:U:h opt; do
 	case $opt in
 		d) dir=$OPTARG ;;
 		p) ssh_port=$OPTARG ;;
@@ -36,6 +40,7 @@ while getopts d:p:w:S:m:c:R:A:s:D:h opt; do
 		A) audio=$OPTARG ;;
 		s) seed=$OPTARG ;;
 		D) display=$OPTARG ;;
+		U) u=$(usb_norm "$OPTARG"); usb=$(usb_list_add "$usb" "$u") ;;
 		h) printf '%s\n' "$usage_text"; exit 0 ;;
 		*) printf '%s\n' "$usage_text" >&2; exit 1 ;;
 	esac
@@ -73,6 +78,9 @@ probe=$(printf '%s\n' '{"execute":"qmp_capabilities"}' '{"execute":"quit"}' |
 	timeout 20 qemu-system-x86_64 -nodefaults -machine none -display egl-headless -qmp stdio 2>&1 >/dev/null) ||
 	die "egl-headless doesn't initialise on $node: $probe"
 
+[ -z "$usb" ] || qemu-system-x86_64 -device help 2>/dev/null | grep -q 'name "usb-host"' ||
+	die "QEMU has no usb-host device (USB passthrough): ask the user to install qemu-hw-usb-host"
+
 xres=${res%x*} yres=${res#*x}
 case $audio in
 	none) aud="none,id=snd" ;;
@@ -90,12 +98,17 @@ set -- -nodefaults -machine q35 -smp "$cpus" -m "$mem" -enable-kvm -cpu host \
 	-smbios "type=1,sku=nura-screen=${xres}x${yres}" \
 	-audiodev "$aud" -device intel-hda -device hda-output,audiodev=snd \
 	-device virtio-rng-pci \
+	-device qemu-xhci,id=xhci \
 	-serial "file:$dir/serial.log" -qmp "unix:$dir/qmp.sock,server=on,wait=off" \
 	-pidfile "$dir/qemu.pid"
+for u in $usb; do
+	set -- "$@" -device "usb-host,bus=xhci.0,vendorid=0x${u%%:*},productid=0x${u#*:},id=$(usb_id "$u")"
+done
 [ -z "$seed" ] || set -- "$@" -drive "file=$seed,format=raw,media=cdrom,readonly=on"
 
 echo "disk:   $disk ($(basename "$(backing_of "$disk")"))"
 echo "ssh:    ssh -p $ssh_port $vm_user@127.0.0.1"
 echo "screen: ${xres}x${yres} (virgl on $node, $display); screendump: tools/vm-new.sh screenshot NAME FILE.png"
 echo "audio:  $audio"
+echo "usb:    ${usb:-none} (tools/vm.sh usb NAME list)"
 exec qemu-system-x86_64 "$@"

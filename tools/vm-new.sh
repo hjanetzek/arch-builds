@@ -22,6 +22,9 @@ Usage: vm-new.sh [options] --owner WHO --purpose TEXT NAME
   -D gtk      a window on the host'"'"'s desktop instead of headless
   -m MEM, -c CPUS, -R WxH, -A none|wav       vm-run.sh options (-A wav: the sound card output in
                                              NAME/audio.wav)
+  -U VID:PID  pass a host USB device through (repeatable; new and start). Stored in vm.env
+              (USB_DEVICES=), so a later start without -U keeps them; -U given at start replaces
+              the stored list; -U none clears it
 
 Only directories with disk.qcow2 + vm.env whose BASE is an arch-base or arch-zynthian version are
 touched.'
@@ -31,7 +34,7 @@ tools_dir=$(cd "$(dirname "$0")" && pwd)
 
 usage() { printf '%s\n' "$usage_text"; exit "${1:-0}"; }
 
-start=1 runopts= cmd= name= owner=${VM_OWNER:-} purpose=${VM_PURPOSE:-}
+start=1 runopts= usb_set=0 usb_new= cmd= name= owner=${VM_OWNER:-} purpose=${VM_PURPOSE:-}
 while [ $# -gt 0 ]; do
 	case $1 in
 		--no-start) start=0 ;;
@@ -41,7 +44,12 @@ while [ $# -gt 0 ]; do
 		--purpose=*) purpose=${1#--purpose=} ;;
 		--variant) set_variant "$2"; shift ;;
 		--variant=*) set_variant "${1#--variant=}" ;;
-		-m | -c | -R | -A | -D) runopts="$runopts $1 $2"; shift ;;
+		-m | -c | -R | -A | -D) [ $# -ge 2 ] || usage 1; runopts="$runopts $1 $2"; shift ;;
+		-U)
+			[ $# -ge 2 ] || usage 1
+			usb_set=1
+			if [ "$2" = none ]; then usb_new=; else u=$(usb_norm "$2"); usb_new=$(usb_list_add "$usb_new" "$u"); fi
+			shift ;;
 		-h | --help) usage ;;
 		-*) usage 1 ;;
 		*)
@@ -74,7 +82,12 @@ need_ours() {
 
 do_start() {
 	need_ours
-	[ -z "$(vm_pid "$dir")" ] || { echo "$name: running (SSH $SSH_PORT)"; return 0; }
+	if [ -n "$(vm_pid "$dir")" ]; then
+		[ $usb_set = 0 ] || echo "$name: already running, -U not applied (tools/vm.sh usb $name add|del VID:PID [--save])" >&2
+		echo "$name: running (SSH $SSH_PORT)"
+		return 0
+	fi
+	[ $usb_set = 0 ] || USB_DEVICES=$usb_new
 	mkdir -p "${ports_lock%/*}"
 	exec 8>"$ports_lock"
 	flock 8
@@ -83,6 +96,7 @@ do_start() {
 	[ $keep = 1 ] || pick_ports "$dir"
 	vm_env_write "$dir"
 	flock -u 8
+	for u in $USB_DEVICES; do runopts="$runopts -U $u"; done
 	# shellcheck disable=SC2086
 	start_vm "$dir" $runopts
 	i=0
@@ -112,7 +126,7 @@ case $cmd in
 		mkdir -p "${ports_lock%/*}"
 		exec 8>"$ports_lock"
 		flock 8
-		BASE=$b CREATED= VARIANT=$vm_variant OWNER=$owner
+		BASE=$b CREATED= VARIANT=$vm_variant OWNER=$owner USB_DEVICES=$usb_new
 		pick_ports "$dir"
 		vm_env_write "$dir"
 		flock -u 8

@@ -8,7 +8,8 @@
 #   $vm_root/arch-base/.lock.ports              ours (port allocation, all variants)
 #   $vm_root/NAME/disk.qcow2                    an overlay of a concrete base version
 #   $vm_root/NAME/vm.env                        BASE=, SSH_PORT=, WEB_PORT=, WS_PORT= (qt6-port's
-#                                               format), VARIANT=, CREATED=, OWNER=
+#                                               format), VARIANT=, CREATED=, OWNER=,
+#                                               USB_DEVICES= (VID:PID ..., passed through at start)
 #   $vm_root/NAME/purpose                       one line: why it exists (read, never sourced)
 #
 # New VMs (vm-new.sh / vm.sh new) need an owner (who runs it: a session or agent name), a purpose
@@ -112,12 +113,13 @@ WEB_PORT=$WEB_PORT
 WS_PORT=$WS_PORT
 CREATED=${CREATED:-$(date -Iseconds)}
 OWNER=${OWNER:-}
+USB_DEVICES="${USB_DEVICES:-}"
 EOF
 	mv "$1/vm.env.tmp" "$1/vm.env"
 }
 
 load_env() {
-	BASE= SSH_PORT= WEB_PORT= WS_PORT= CREATED= VARIANT= OWNER=
+	BASE= SSH_PORT= WEB_PORT= WS_PORT= CREATED= VARIANT= OWNER= USB_DEVICES=
 	# shellcheck disable=SC1091
 	. "$1/vm.env"
 	[ -n "$VARIANT" ] || VARIANT=$(variant_of_base "$BASE")
@@ -240,9 +242,29 @@ stop_vm() {
 }
 
 # qmp DIR COMMAND-JSON: one QMP command on the VM's socket (DIR/qmp.sock), prints the reply
+# (events such as DEVICE_DELETED dropped)
 qmp() {
 	printf '%s\n' '{"execute":"qmp_capabilities"}' "$2" |
-		socat -t 5 - "UNIX-CONNECT:$1/qmp.sock" | grep -v '"QMP"' | tail -n 1
+		socat -t 5 - "UNIX-CONNECT:$1/qmp.sock" | grep -v '"QMP"\|"event"' | tail -n 1
 }
+
+# USB passthrough (docs/test-vm.md "USB passthrough"): devices as VID:PID (4 hex digits each), the
+# QEMU device usb-host,vendorid=0xVID,productid=0xPID,id=usb-VID-PID on the xHCI controller
+# (-device qemu-xhci,id=xhci, bus xhci.0) that vm-run.sh always adds.
+
+# usb_norm VID:PID: lower case, checked; prints it
+usb_norm() {
+	u=$(printf '%s' "$1" | tr 'A-F' 'a-f')
+	case $u in
+		[0-9a-f][0-9a-f][0-9a-f][0-9a-f]:[0-9a-f][0-9a-f][0-9a-f][0-9a-f]) echo "$u" ;;
+		*) die "'$1': not a USB device VID:PID (4 hex digits each, e.g. 17cc:1500; lsusb shows them)" ;;
+	esac
+}
+
+# usb_list_add LIST VID:PID / usb_list_del LIST VID:PID: the space-separated list with/without it
+usb_list_add() { case " $1 " in *" $2 "*) echo "$1" ;; *) echo "${1:+$1 }$2" ;; esac; }
+usb_list_del() { for u in $1; do [ "$u" = "$2" ] || printf '%s ' "$u"; done | sed 's/ $//'; }
+
+usb_id() { echo "usb-${1%%:*}-${1#*:}"; }
 
 set_variant "${ARCH_BUILDS_VM_VARIANT:-zynthian}"

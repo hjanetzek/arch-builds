@@ -100,9 +100,11 @@ first boot.
 
 ```
 tools/vm.sh base [--variant zynthian|desktop] create|refresh|gc|path|list
-tools/vm.sh new [--variant zynthian|desktop] --owner WHO --purpose TEXT NAME
+tools/vm.sh new [--variant zynthian|desktop] --owner WHO --purpose TEXT [-U VID:PID]... NAME
                                                       # overlay of the current base; not started
-tools/vm.sh start NAME [--headless|--gtk] [-m MEM] [-c CPUS] [-R WxH]
+tools/vm.sh start NAME [--headless|--gtk] [-m MEM] [-c CPUS] [-R WxH] [-U VID:PID|none]...
+tools/vm.sh usb NAME list
+tools/vm.sh usb NAME add|del VID:PID [--save]         # hot-plug (running VM); --save: vm.env too
 tools/vm.sh stop NAME
 tools/vm.sh rm NAME
 tools/vm.sh list
@@ -134,7 +136,7 @@ tools/vm.sh screenshot NAME FILE.png
 - Output: `new` and `start` print only `SSH_PORT=`, `WEB_PORT=`, `WS_PORT=` on stdout (one each,
   eval-able); every human message (progress, "running", errors; also `stop`, `rm`) goes to
   stderr only. `list`, `port`, `ssh`, `base path`/`list` print their result on stdout. `new` writes `$VM_ROOT/NAME/vm.env` (`BASE=`, `SSH_PORT=`, `WEB_PORT=`,
-  `WS_PORT=`, `CREATED=`, `VARIANT=`, `OWNER=`) and `NAME/purpose`. An overlay keeps its base version: a later `base refresh`
+  `WS_PORT=`, `CREATED=`, `VARIANT=`, `OWNER=`, `USB_DEVICES=`) and `NAME/purpose`. An overlay keeps its base version: a later `base refresh`
   doesn't change it.
 - `start`: headless by default (virgl through `egl-headless` on the host's render node), `--gtk` a
   window (`gtk,gl=on`, needs a desktop session); 4 vCPUs, 6G, 1280x800 by default; waits for SSH.
@@ -152,8 +154,53 @@ tools/vm.sh screenshot NAME FILE.png
 - `screenshot`: QEMU's screendump; virgl scanouts have no surface for it, then `grim` in the
   session (Plasma: spectacle).
 
+- `-U`, `usb`: USB passthrough, below.
+
 `tools/vm-base.sh [--variant V] ...` and `tools/vm-new.sh [--variant V] ...` keep working (their
 default is still `desktop`); `vm.sh` wraps them.
+
+## USB passthrough
+
+A host USB device (a controller such as the Maschine JAM, `17cc:1500`) in the VM, as QEMU's
+`usb-host` (libusb). The model is zynthian-ui's `tools/run_qemu.sh -U`.
+
+- Devices are `VID:PID` as `lsusb` shows them (4 hex digits each, any case; stored lower case).
+  The user's devices are read/write for the logged-in user (uaccess), so no root and no udev rule;
+  without access QEMU can't open it (it gives up after 3 tries until the device is replugged).
+  Needs QEMU's usb-host module (Arch: `qemu-hw-usb-host`; vm-run.sh checks when `-U` is given).
+- Every start (also the base's work VM) adds an xHCI controller, `-device qemu-xhci,id=xhci`
+  (bus `xhci.0`); there was no USB controller before (`-nodefaults`; tablet and keyboard are
+  virtio-pci), so it conflicts with nothing. Each device is
+  `-device usb-host,bus=xhci.0,vendorid=0xVID,productid=0xPID,id=usb-VID-PID`.
+- `new ... -U VID:PID` (repeatable) stores the list in vm.env as `USB_DEVICES="17cc:1500 ..."`;
+  `start` passes the stored devices through. `start NAME -U ...` replaces the stored list (and
+  stores it), `-U none` clears it. `start` of a running VM changes nothing (a message to use
+  `usb add`).
+- A device that isn't plugged in doesn't stop QEMU: the `usb-host` device waits on the bus (`usb
+  list`: `waiting (not on the host)`), and QEMU takes it when it shows up.
+- `usb NAME add VID:PID` / `del VID:PID`: QMP `device_add` (driver `usb-host`, bus `xhci.0`, id
+  `usb-VID-PID`) / `device_del` on the running VM's `qmp.sock`. Without `--save` only the running
+  VM changes (the next start passes vm.env's list); `--save` also adds it to / removes it from
+  `USB_DEVICES=`, and for a stopped VM it changes only vm.env. VMs started before this have no
+  xHCI controller: `add` says so; stop and start them.
+- `usb NAME list`, tab-separated: `VID:PID`, the QEMU id, the state (`attached`: the guest has it;
+  `waiting (not on the host)`; `not in the VM`: stored but removed with `del`), `stored` / `not
+  stored`. Stopped VM: the stored ones, state `stopped`. The state is QOM's `attached` property of
+  `/machine/peripheral/usb-VID-PID`; `info usb` (human-monitor-command) lists waiting devices too.
+- While the VM holds a device it is gone from the host (QEMU detaches the host's kernel driver; the
+  host's ALSA/MIDI port disappears) until `usb del` or the VM stops.
+- Replugging needs no `del`/`add`: QEMU's usb-host (hw/usb/host-libusb.c, checked in QEMU 11.2's
+  source) scans the host's devices every 2 seconds (`usb_host_auto_check`) and opens every
+  matching one that it doesn't hold; a device that is gone is closed (unplugged in the guest).
+  So unplugging and replugging the JAM during a test brings it back in the guest within about 2 s.
+  Only matching by vendor/product id does this for any port; the guest sees a new device each
+  time (new USB address, the driver probes again). Two devices with the same VID:PID: one
+  `usb-host` takes one of them (each id once: `usb-VID-PID`).
+
+Tested (2026-12-26) without real devices: VID:PIDs not connected (1234:5678, abcd:ef01): QEMU
+starts and waits, `info qtree` has the `usb-host` devices on `xhci.0`, `add`/`del`/`list` on the
+running VM, `--save`, stop/start keeping vm.env's list, `-U none`. Not tested here: attaching a
+real device and the replug (the source above).
 
 ## Paths and ports
 

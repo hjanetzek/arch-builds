@@ -4,7 +4,7 @@ tools/vm-new.sh (both keep working). Variants: zynthian (default here: greetd + 
 Qt UI, webconf, and zynthian-ui'"'"'s test dependencies) and desktop (KDE Plasma).
 
 Usage: vm.sh base [--variant zynthian|desktop] create|refresh|gc|path|list
-       vm.sh new [--variant zynthian|desktop] --owner WHO --purpose TEXT NAME
+       vm.sh new [--variant zynthian|desktop] --owner WHO --purpose TEXT [-U VID:PID]... NAME
                                       an overlay of the current base version in $VM_ROOT/NAME (not
                                       started); prints SSH_PORT= WEB_PORT= WS_PORT=, writes
                                       NAME/vm.env (OWNER=) and NAME/purpose
@@ -12,9 +12,19 @@ Usage: vm.sh base [--variant zynthian|desktop] create|refresh|gc|path|list
                                       TEXT: one line, why the VM exists (default $VM_PURPOSE)
                                       NAME: 6-40 characters of a-z 0-9 -, at least one hyphen, says
                                       what it is for (qt6-compare-tk; not ls, pc2, test)
-       vm.sh start NAME [--headless|--gtk] [-m MEM] [-c CPUS] [-R WxH]
+                                      -U VID:PID: a host USB device to pass through (repeatable),
+                                      stored in NAME/vm.env (USB_DEVICES=)
+       vm.sh start NAME [--headless|--gtk] [-m MEM] [-c CPUS] [-R WxH] [-U VID:PID|none]...
                                       start it (default headless, 4 vCPUs, 6G, 1280x800) and wait
-                                      for SSH; prints the ports again
+                                      for SSH; prints the ports again. Passes vm.env'"'"'s USB devices
+                                      through; -U replaces them (and is stored), -U none clears
+       vm.sh usb NAME list            the USB devices: running, each passed-through one (attached,
+                                      or waiting for it on the host) and whether it is stored;
+                                      stopped, the stored ones
+       vm.sh usb NAME add|del VID:PID [--save]
+                                      hot-plug into / unplug from the running VM (QMP); --save
+                                      also stores it in vm.env (add) or removes it (del), also
+                                      for a stopped VM. Without --save the next start forgets it
        vm.sh stop NAME                power it off (sudo poweroff; killed after 90 s)
        vm.sh rm NAME                  kill it and delete its directory
        vm.sh list                     the overlays: name, owner, purpose, state, created, last
@@ -30,6 +40,9 @@ Usage: vm.sh base [--variant zynthian|desktop] create|refresh|gc|path|list
 
 Output: new and start print only SSH_PORT=, WEB_PORT=, WS_PORT= on stdout (eval-able); every
 message goes to stderr (also stop, rm). list, port, ssh, base path: their result on stdout.
+
+USB: VID:PID as lsusb shows it (17cc:1500); the device needs rw access for the user (uaccess), no
+root. While the VM holds it, it is gone from the host; QEMU takes it again when it is replugged.
 
 Ports (host 127.0.0.1 only): SSH 2600+N, webconf 8800+N, websocket 9000+N, never 8080/8370.
 VM_ROOT: $ARCH_BUILDS_VM_ROOT (default /mnt/ssd860/qemu); bases in VM_ROOT/arch-zynthian and
@@ -74,7 +87,7 @@ case $cmd in
 		exec "$tools_dir/vm-base.sh" --variant "$variant" "$1"
 		;;
 	new)
-		owner=${VM_OWNER:-} purpose=${VM_PURPOSE:-} vmname=''
+		owner=${VM_OWNER:-} purpose=${VM_PURPOSE:-} vmname='' usbopts=
 		while [ $# -gt 0 ]; do
 			case $1 in
 				--variant | --owner | --purpose)
@@ -84,13 +97,15 @@ case $cmd in
 				--variant=*) variant=${1#--variant=} ;;
 				--owner=*) owner=${1#--owner=} ;;
 				--purpose=*) purpose=${1#--purpose=} ;;
+				-U) [ $# -ge 2 ] || usage 1; usbopts="$usbopts -U $2"; shift ;;
 				-*) usage 1 ;;
 				*) [ -z "$vmname" ] || usage 1; vmname=$1 ;;
 			esac
 			shift
 		done
 		[ -n "$vmname" ] || die "vm.sh new: NAME missing, $new_vm_example"
-		"$tools_dir/vm-new.sh" --variant "$variant" --no-start --owner "$owner" --purpose "$purpose" "$vmname" >&2
+		# shellcheck disable=SC2086
+		"$tools_dir/vm-new.sh" --variant "$variant" --no-start --owner "$owner" --purpose "$purpose" $usbopts "$vmname" >&2
 		need_vm "$vmname"
 		print_ports
 		;;
@@ -103,7 +118,7 @@ case $cmd in
 			case $1 in
 				--headless) ;;
 				--gtk) opts="$opts -D gtk" ;;
-				-m | -c | -R | -A) [ $# -ge 2 ] || usage 1; opts="$opts $1 $2"; shift ;;
+				-m | -c | -R | -A | -U) [ $# -ge 2 ] || usage 1; opts="$opts $1 $2"; shift ;;
 				*) usage 1 ;;
 			esac
 			shift
@@ -148,6 +163,69 @@ case $cmd in
 		[ "$VARIANT" = zynthian ] || die "$name: setup-deps is for the zynthian variant (this is $VARIANT)"
 		[ -n "$(vm_pid "$dir")" ] || die "$name: not running (vm.sh start $name)"
 		cat "$tools_dir/zynthian-kiosk.sh" "$tools_dir/vm-zynthian-setup.sh" | vm_ssh "$SSH_PORT" "sudo bash -s deps $vm_user"
+		;;
+	usb)
+		[ $# -ge 2 ] || usage 1
+		need_vm "$1"
+		action=$2
+		shift 2
+		save=0 dev=
+		for a in "$@"; do
+			case $a in
+				--save) save=1 ;;
+				-*) usage 1 ;;
+				*) [ -z "$dev" ] || usage 1; dev=$(usb_norm "$a") ;;
+			esac
+		done
+		running=$(vm_pid "$dir") || running=
+		case $action in
+			list)
+				[ -z "$dev" ] && [ $save = 0 ] || usage 1
+				if [ -z "$running" ]; then
+					for u in $USB_DEVICES; do printf '%s\t%s\tstopped\tstored\n' "$u" "$(usb_id "$u")"; done
+					exit 0
+				fi
+				ids=$(qmp "$dir" '{"execute":"qom-list","arguments":{"path":"/machine/peripheral"}}' |
+					jq -r '.return[]? | select(.type == "child<usb-host>") | .name')
+				for id in $ids; do
+					u=$(printf '%s' "$id" | sed -n 's/^usb-\([0-9a-f]\{4\}\)-\([0-9a-f]\{4\}\)$/\1:\2/p')
+					[ -n "$u" ] || continue
+					att=$(qmp "$dir" "{\"execute\":\"qom-get\",\"arguments\":{\"path\":\"/machine/peripheral/$id\",\"property\":\"attached\"}}" | jq -r '.return')
+					case $att in true) st=attached ;; *) st='waiting (not on the host)' ;; esac
+					case " $USB_DEVICES " in *" $u "*) sv=stored ;; *) sv='not stored' ;; esac
+					printf '%s\t%s\t%s\t%s\n' "$u" "$id" "$st" "$sv"
+				done
+				for u in $USB_DEVICES; do
+					echo "$ids" | grep -qx "$(usb_id "$u")" || printf '%s\t%s\t%s\t%s\n' "$u" "$(usb_id "$u")" 'not in the VM' stored
+				done
+				;;
+			add | del)
+				[ -n "$dev" ] || usage 1
+				id=$(usb_id "$dev")
+				if [ -n "$running" ]; then
+					if [ "$action" = add ]; then
+						qmp "$dir" '{"execute":"qom-list","arguments":{"path":"/machine/peripheral"}}' | grep -q '"name": *"xhci"' ||
+							die "$name: no xhci controller (started before USB support): restart it (vm.sh stop/start $name)"
+						r=$(qmp "$dir" "{\"execute\":\"device_add\",\"arguments\":{\"driver\":\"usb-host\",\"bus\":\"xhci.0\",\"vendorid\":$((0x${dev%%:*})),\"productid\":$((0x${dev#*:})),\"id\":\"$id\"}}")
+					else
+						r=$(qmp "$dir" "{\"execute\":\"device_del\",\"arguments\":{\"id\":\"$id\"}}")
+					fi
+					case $r in
+						*'"return"'*) echo "$name: $action $dev ($id)" >&2 ;;
+						*) die "$name: $action $dev: $(printf '%s' "$r" | jq -r '.error.desc // .' 2>/dev/null || echo "$r")" ;;
+					esac
+				elif [ $save = 0 ]; then
+					die "$name: not running (--save changes only what start passes through)"
+				fi
+				if [ $save = 1 ]; then
+					if [ "$action" = add ]; then USB_DEVICES=$(usb_list_add "$USB_DEVICES" "$dev")
+					else USB_DEVICES=$(usb_list_del "$USB_DEVICES" "$dev"); fi
+					vm_env_write "$dir"
+					echo "$name: stored USB_DEVICES=\"$USB_DEVICES\"" >&2
+				fi
+				;;
+			*) usage 1 ;;
+		esac
 		;;
 	-h | --help | help) usage ;;
 	*) usage 1 ;;
