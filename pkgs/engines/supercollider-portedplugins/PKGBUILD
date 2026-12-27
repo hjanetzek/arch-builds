@@ -1,0 +1,84 @@
+# Maintainer: arch-builds <https://github.com/hjanetzek/arch-builds>
+# Mads Kjeldgaard's PortedPlugins (SuperCollider UGens ported from other projects: AnalogTape,
+# ChenOsc, LPG, VarShapeOsc, ...), for norns scripts (amenbreak's engine needs AnalogTape). After
+# the AUR's supercollider-portedplugins (0.3.0d, which repackages upstream's prebuilt x86_64 zip),
+# but built from source for x86_64 and aarch64, at the newest tag (0.4.2), with the AUR's layout:
+# everything (<UGen>_scsynth.so and _supernova.so, Classes, HelpSource) in
+# /usr/share/SuperCollider/Extensions/PortedPlugins, the system extension directory of Arch's
+# supercollider (sc3-plugins' classes are in .../Extensions/SC3plugins); scsynth and sclang
+# search it recursively.
+# The plugins build against SuperCollider's sources (SC_PATH: the plugin interface headers and
+# nova-simd/nova-tt): the release tarball of the version Arch's supercollider has (_scver, same
+# sha512 as Arch's PKGBUILD); prepare() stops when the installed supercollider is another
+# version, so that a supercollider update shows up here as a failed build: raise _scver and
+# pkgrel then. Upstream's CMakeLists fetches CPM.cmake and DaisySP at configure time: both are
+# sources here instead (CPM_daisysp_SOURCE, DaisySP at v0.0.2, upstream main's pin).
+pkgname=supercollider-portedplugins
+pkgver=0.4.2
+pkgrel=1
+_scver=3.14.1
+_daisysp=0.0.2
+_cpm=0.36.0
+pkgdesc="SuperCollider plugins ported and remixed from other projects (AnalogTape and others)"
+arch=('x86_64' 'aarch64')
+url="https://github.com/madskjeldgaard/portedplugins"
+license=('GPL-3.0-only')
+groups=('pro-audio' 'supercollider-plugins')
+depends=('supercollider' 'glibc' 'libgcc' 'libstdc++')
+makedepends=('cmake')
+conflicts=('supercollider-mkplugins' 'supercollider-mkplugins-git' 'supercollider-portedplugins-git')
+source=("portedplugins-$pkgver.tar.gz::$url/archive/refs/tags/v$pkgver.tar.gz"
+	"https://github.com/supercollider/supercollider/releases/download/Version-$_scver/SuperCollider-$_scver-Source.tar.bz2"
+	"DaisySP-$_daisysp.tar.gz::https://github.com/electro-smith/DaisySP/archive/refs/tags/v$_daisysp.tar.gz"
+	"CPM-$_cpm.cmake::https://github.com/cpm-cmake/CPM.cmake/releases/download/v$_cpm/CPM.cmake")
+noextract=("CPM-$_cpm.cmake")
+sha512sums=('f919b38053d22f2f344f6ee106db02d93b08a2dc573c4d883cd9bc95ae1c10975683a4ffca3184da5b27098f17eb284e131f41ce658f0b43c9e9997f4d97d96f'
+            'de3c303feaeb8555859c3bef603214df98b920808b72d0790372147e127d69a721462b358e78fcd006eefcfe08a4818bc144161fff7253a6772cef55b1f0d9ac'
+            '5a0b3c7c4ced7a45f5e5cfa2decd9dcf3d7c9244746930a9e81e30745dd7377d0e0d315cf17a7e265bc1cb336177b3c51b7c5c86df0392419042e584cb77ec60'
+            '01635c08fb5417be6a3138060eedd2d45b320f0cd91d8bff58a4e159dc669a5362e149d38a84c47f6fa9cf5c054f62212525357dba6159acebfda542dfe0dc2e')
+
+prepare() {
+	local have
+	have=$(pacman -Q supercollider | awk '{print $2}')
+	have=${have#*:}
+	have=${have%-*}
+	if [[ $have != "$_scver" ]]; then
+		echo "supercollider $have is installed, the recipe builds against $_scver: raise _scver" >&2
+		return 1
+	fi
+	grep -q "SC_VERSION_MAJOR $(cut -d. -f1 <<<"$_scver")" SuperCollider-$_scver-Source/SCVersion.txt
+	# what CMakeLists.txt would download
+	install -Dm644 CPM-$_cpm.cmake build/cmake/CPM_$_cpm.cmake
+}
+
+build() {
+	# MODULE plugins link the static DaisySP: PIC
+	cmake -B build -S portedplugins-$pkgver \
+		-DCMAKE_BUILD_TYPE=Release \
+		-DCMAKE_INSTALL_PREFIX=/usr/share/SuperCollider/Extensions \
+		-DCMAKE_POSITION_INDEPENDENT_CODE=ON \
+		-DSC_PATH="$srcdir/SuperCollider-$_scver-Source" \
+		-DCPM_daisysp_SOURCE="$srcdir/DaisySP-$_daisysp" \
+		-DSUPERNOVA=ON \
+		-DNATIVE=OFF
+	cmake --build build
+}
+
+check() {
+	local so
+	for so in build/AnalogTape_scsynth.so build/AnalogTape_supernova.so; do
+		[[ -f $so ]] || so=$(find build -name "${so##*/}" -print -quit)
+		[[ -n $so ]]
+		# the entry points scsynth/supernova look up
+		nm -D --defined-only "$so" | grep -qw load
+		nm -D --defined-only "$so" | grep -qw api_version
+	done
+}
+
+package() {
+	DESTDIR="$pkgdir" cmake --install build
+	install -Dm644 portedplugins-$pkgver/README.md -t "$pkgdir"/usr/share/doc/$pkgname/
+	install -Dm644 portedplugins-$pkgver/LICENSE -t "$pkgdir"/usr/share/licenses/$pkgname/
+	# the layout amenbreak and others expect
+	[[ -f "$pkgdir"/usr/share/SuperCollider/Extensions/PortedPlugins/AnalogTape_scsynth.so ]]
+}
