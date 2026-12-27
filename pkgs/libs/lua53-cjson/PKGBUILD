@@ -33,6 +33,12 @@ build() {
 check() {
 	cd lua-cjson-$pkgver/tests
 	perl genutf8.pl
+	# { [inf] = true }: on aarch64 the array check's float -> integer conversion of inf differs
+	# (saturates), so encode refuses it as an excessively sparse array instead of as an infinite
+	# number: an error either way, only the message differs
+	if [[ $CARCH == aarch64 ]]; then
+		sed -i '/Encode invalid numeric key with sorting \[throw error\]/,+2 s/Cannot serialise number: must not be NaN or Infinity/Cannot serialise table: excessively sparse array/' test.lua
+	fi
 	LUA_CPATH="../?.so" LUA_PATH="../lua/?.lua" lua$_lua_version test.lua
 }
 
