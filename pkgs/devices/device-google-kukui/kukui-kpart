@@ -140,7 +140,7 @@ update() {
 }
 
 mark_good() {
-	local booted disk n p f
+	local booted disk n p f g
 	booted=$(booted_part)
 	[ -n "$booted" ] || { say "no kern_guid= on the command line: not booted by depthcharge?"; return 0; }
 	disk=$(disk_of "$booted")
@@ -150,6 +150,22 @@ mark_good() {
 		cgpt add -i "$n" -S 1 -T 0 "$disk"
 		say "$booted booted fine: successful=1"
 	fi
+	# depthcharge sets a partition's priority to 0 when it uses up its last try (tries 1 -> 0, not
+	# yet successful), so after a good try the booted one has priority 0: give it the highest again
+	# and the other good kernel partitions 1, else the next boot falls back to the old kernel
+	# (2026-12-27 on the Duet: KERN-B booted, marked good, left at priority 0)
+	if (( f[0] < 2 )); then
+		cgpt add -i "$n" -P 2 "$disk"
+		say "$booted: priority 2 (the next boot's kernel)"
+	fi
+	for p in $(cgpt find -t kernel "$disk" 2>/dev/null); do
+		[ "$p" = "$booted" ] && continue
+		local m; m=$(partnum "$p")
+		read -r -a g <<<"$(flags "$disk" "$m")"
+		if [ "${g[2]}" = 1 ] && (( g[0] != 1 )); then
+			cgpt add -i "$m" -P 1 "$disk"
+		fi
+	done
 	# a kernel partition with priority but neither tries nor success failed its try
 	for p in $(cgpt find -t kernel "$disk" 2>/dev/null); do
 		[ "$p" = "$booted" ] && continue
