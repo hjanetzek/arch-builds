@@ -35,7 +35,7 @@ license=('GPL-3.0-only')
 # sc3-plugins: norns' own engines use none, but a community engine naming a UGen class that
 # isn't there breaks sclang's whole class library
 # Split (norns-ease 1a294159): norns = norns-run, the headless lib/norns/norns-engine (what
-# `norns-run --server` / `--instance N` and zynthian's norns engine run), ws-wrapper, daw-bridge,
+# `norns-run --server` / `--instance N` and zynthian's norns engine run), ws-wrapper,
 # share/norns; norns-desktop = lib/norns/norns, the desktop build with its window, SETUP and HARD,
 # the only program linking SDL, curl and avahi (norns-run without --server/--instance says when
 # it's missing).
