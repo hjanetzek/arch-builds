@@ -21,7 +21,7 @@
 # PipeWire's JACK here).
 pkgname=device-google-kukui
 pkgver=1
-pkgrel=2
+pkgrel=3
 pkgdesc="Lenovo IdeaPad Duet (MT8183 kukui): kernel partition updates, firmware, sound, network, kiosk defaults"
 arch=('aarch64')
 url="https://github.com/hjanetzek/arch-builds/blob/main/docs/devices/google-kukui.md"
@@ -55,7 +55,7 @@ source=(kukui-kpart
 	zram-generator.conf
 	80-google-kukui.preset
 	LICENSE)
-sha512sums=('9b37cc6689f3a8b2ad3ada2deb84bf3282c5f4f0f2e725b851cda499ec8b65a384aad3cead59139c90bdcc2dbc82850f4c7ba489ba9d04b644d37863de5c01f0'
+sha512sums=('14e4313ec67b054474083987d7b0503fd0a24a9dfc527d07754946712a53bede660c1f1bf1ac0bf1aa200fcc332a4f05605312c44720b97e1fc58a90c38aedfc'
             'c9a6b06990f504ed191b3e756860a148e61889ea75b42a7c8ff2ba00f39d766f1374c53f3414441540587118b96f08ab9c9335cd8aed7bfd3910550632309ca0'
             '445e5d4902eb6b504e3ceb84fceffb3604fdfe8e47067bdd2fa69c927ebba702cfa902ca4db57fb23e2906cdea9156f0f43d576f46af9136bb42a8eddab9c1ab'
             'c5f5a58ffd9650c6cd1d66fb01f5b9a95dcd5d114475864312976be5bf3f3b4404138f9cdacab5bbc8f114af0864b232377a181889731c58ff5d66c2b33b1c03'

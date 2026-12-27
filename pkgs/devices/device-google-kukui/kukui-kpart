@@ -9,24 +9,34 @@
 #                                    only make the signed kpart (image builds, a manual dd)
 #   kukui-kpart mark-good            the running kernel's partition booted fine: successful=1
 #                                    (kukui-kpart-boot-ok.service, after each boot)
-#   kukui-kpart status               the kernel partitions of the root's disk and their flags
+#   kukui-kpart status [--disk DISK] the kernel partitions of the root's disk (or DISK), their
+#                                    flags and the default system
+#   kukui-kpart boot arch|nura [--disk DISK]
+#                                    dual boot with Nura (pmOS_kernel on the same disk): make Arch
+#                                    or Nura the default (pmOS_kernel priority 1 or 4)
 #
 # The kpart: vbutil_kernel with the vboot developer keys (/usr/share/kukui-kpart/), the FIT image
 # /usr/lib/modules/<release>/kernel.itb (lzma kernel + the kukui DTBs) and the command line
 # "kern_guid=%U root=PARTUUID=<root's PARTUUID> rootwait rw noinitrd" + CMDLINE (depthcharge puts
 # the booted partition's GUID in for %U and adds cros_secure). No initramfs.
 #
-# A/B: with two (or more) kernel partitions on the root's disk, update writes the one that didn't
-# boot this time (kern_guid on the command line) and gives it priority 2, tries 1, successful 0;
-# the booted one gets priority 1 and keeps its flags. depthcharge then tries the new kernel once;
-# when the system comes up, kukui-kpart-boot-ok.service sets successful=1. If it doesn't come up,
-# its tries are used up and depthcharge boots the old kernel again (mark-good then lowers the
-# failed partition's priority to 0 and says so in the journal). With one kernel partition it is
-# overwritten (priority 1, successful 1: nothing to fall back to).
+# A/B: with both KERN-A and KERN-B on the root's disk, update writes the one that didn't boot this
+# time (kern_guid on the command line) and gives it priority 3, tries 1, successful 0; the booted
+# one gets priority 2 and keeps its flags. depthcharge then tries the new kernel once; when the
+# system comes up, kukui-kpart-boot-ok.service sets successful=1. If it doesn't come up, its tries
+# are used up and depthcharge boots the old kernel again (mark-good then lowers the failed
+# partition's priority to 0 and says so in the journal). With one of them it is overwritten
+# (priority 3, successful 1: nothing to fall back to).
+#
+# Dual boot (the Duet's eMMC: Nura's pmOS_kernel/pmOS_boot/pmOS_root + KERN-A, KERN-B, arch_root):
+# Arch's kernels have priorities 3 (newest good) and 2 (fallback); pmOS_kernel has 1 when Arch is
+# the default (the last fallback) and 4 when Nura is (boot nura). depthcharge boots the highest.
 #
 # Safety: only the disk the running root lives on, only partitions of the ChromeOS kernel type
-# (cgpt find -t kernel), only when the kpart fits; a root that isn't on a block device (a container,
-# a chroot during an image build) or a disk without kernel partitions: nothing is written.
+# labelled KERN-A or KERN-B (another system's kernel partition, e.g. Nura's pmOS_kernel, is never
+# written; boot changes only its priority), only when the kpart fits; a root that isn't on a block
+# device (a container, a chroot during an image build) or a disk without KERN-A/KERN-B: nothing is
+# written.
 # Settings: /etc/default/kukui-kpart (KPART_UPDATE=no: the hook only builds /boot/vmlinux.kpart).
 set -euo pipefail
 
@@ -79,6 +89,54 @@ booted_part() {
 flags() {	# DISK N: "priority tries successful"
 	echo "$(cgpt show -i "$2" -P "$1") $(cgpt show -i "$2" -T "$1") $(cgpt show -i "$2" -S "$1")"
 }
+# Arch's kernel partitions on DISK, the only ones kukui-kpart writes: ChromeOS kernel type and
+# labelled KERN-A or KERN-B
+kparts_of() {
+	local p
+	for p in $(cgpt find -t kernel "$1" 2>/dev/null | sort -V); do
+		case $(cgpt show -i "$(partnum "$p")" -l "$1") in
+		KERN-A | KERN-B) echo "$p" ;;
+		esac
+	done
+}
+# Nura's kernel partition on DISK (ChromeOS kernel type, label pmOS_kernel), if any
+nura_kpart() {
+	local p
+	for p in $(cgpt find -t kernel "$1" 2>/dev/null | sort -V); do
+		[ "$(cgpt show -i "$(partnum "$p")" -l "$1")" = pmOS_kernel ] && { echo "$p"; return 0; }
+	done
+	true
+}
+is_kpart() {	# DISK PART: is PART one of Arch's kernel partitions on DISK?
+	local p
+	for p in $(kparts_of "$1"); do [ "$p" = "$2" ] && return 0; done
+	return 1
+}
+# the default system of DISK: the label of the kernel partition depthcharge would boot (the highest
+# priority with successful=1 or tries>0)
+default_of() {
+	local p n best='' bp=0 f
+	for p in $(cgpt find -t kernel "$1" 2>/dev/null | sort -V); do
+		n=$(partnum "$p")
+		read -r -a f <<<"$(flags "$1" "$n")"
+		(( f[0] > bp )) || continue
+		[ "${f[2]}" = 1 ] || (( f[1] > 0 )) || continue
+		bp=${f[0]} best=$(cgpt show -i "$n" -l "$1")
+	done
+	echo "${best:-none}"
+}
+# the disk for status/boot: --disk DISK, else the running root's
+pick_disk() {
+	local root
+	if [ -n "${1:-}" ]; then
+		[ -b "$1" ] || die "no block device $1"
+		echo "$1"
+		return 0
+	fi
+	root=$(root_dev)
+	[ -n "$root" ] || die "/ isn't on a block device: give --disk DISK"
+	disk_of "$root"
+}
 
 update() {
 	local dry=$1 itb root disk rootuuid booted target kparts p size n
@@ -96,9 +154,9 @@ update() {
 		return 0
 	fi
 	command -v cgpt >/dev/null || die "cgpt missing (vboot-utils)"
-	mapfile -t kparts < <(cgpt find -t kernel "$disk" 2>/dev/null | sort -V)
+	mapfile -t kparts < <(kparts_of "$disk")
 	if ((${#kparts[@]} == 0)); then
-		say "no ChromeOS kernel partition on $disk (the root's disk): nothing written;"
+		say "no kernel partition KERN-A/KERN-B on $disk (the root's disk): nothing written;"
 		say "  write /boot/vmlinux.kpart to one yourself"
 		return 0
 	fi
@@ -126,17 +184,20 @@ update() {
 	cmp -n "$(stat -c %s /boot/vmlinux.kpart)" /boot/vmlinux.kpart "$target" ||
 		die "$target doesn't read back as written: check it before rebooting (kukui-kpart status)"
 	if ((${#kparts[@]} >= 2)); then
-		cgpt add -i "$n" -P 2 -T 1 -S 0 "$disk"
+		cgpt add -i "$n" -P 3 -T 1 -S 0 "$disk"
 		for p in "${kparts[@]}"; do
 			[ "$p" = "$target" ] && continue
-			cgpt add -i "$(partnum "$p")" -P 1 "$disk"
+			cgpt add -i "$(partnum "$p")" -P 2 "$disk"
 		done
-		say "wrote $target: tried once at the next boot (priority 2, tries 1), then marked good by"
+		say "wrote $target: tried once at the next boot of Arch (priority 3, tries 1), then marked good by"
 		say "  kukui-kpart-boot-ok.service; if it doesn't come up, depthcharge boots ${booted:-the other one} again"
 	else
-		cgpt add -i "$n" -P 1 -S 1 "$disk"
-		say "wrote $target (the only kernel partition on $disk: no fallback)"
+		cgpt add -i "$n" -P 3 -S 1 "$disk"
+		say "wrote $target (the only KERN-A/KERN-B on $disk: no fallback)"
 	fi
+	[ "$(default_of "$disk")" = pmOS_kernel ] &&
+		say "note: Nura is the default system on $disk (pmOS_kernel priority 4): kukui-kpart boot arch"
+	true
 }
 
 mark_good() {
@@ -144,6 +205,10 @@ mark_good() {
 	booted=$(booted_part)
 	[ -n "$booted" ] || { say "no kern_guid= on the command line: not booted by depthcharge?"; return 0; }
 	disk=$(disk_of "$booted")
+	if ! is_kpart "$disk" "$booted"; then
+		say "$booted isn't KERN-A/KERN-B (another system's kernel partition?): nothing changed"
+		return 0
+	fi
 	n=$(partnum "$booted")
 	read -r -a f <<<"$(flags "$disk" "$n")"
 	if [ "${f[2]}" != 1 ]; then
@@ -152,22 +217,22 @@ mark_good() {
 	fi
 	# depthcharge sets a partition's priority to 0 when it uses up its last try (tries 1 -> 0, not
 	# yet successful), so after a good try the booted one has priority 0: give it the highest again
-	# and the other good kernel partitions 1, else the next boot falls back to the old kernel
+	# (3) and the other good one 2, else the next boot falls back to the old kernel
 	# (2026-12-27 on the Duet: KERN-B booted, marked good, left at priority 0)
-	if (( f[0] < 2 )); then
-		cgpt add -i "$n" -P 2 "$disk"
-		say "$booted: priority 2 (the next boot's kernel)"
+	if (( f[0] < 3 )); then
+		cgpt add -i "$n" -P 3 "$disk"
+		say "$booted: priority 3 (the next boot's kernel)"
 	fi
-	for p in $(cgpt find -t kernel "$disk" 2>/dev/null); do
+	for p in $(kparts_of "$disk"); do
 		[ "$p" = "$booted" ] && continue
 		local m; m=$(partnum "$p")
 		read -r -a g <<<"$(flags "$disk" "$m")"
-		if [ "${g[2]}" = 1 ] && (( g[0] != 1 )); then
-			cgpt add -i "$m" -P 1 "$disk"
+		if [ "${g[2]}" = 1 ] && (( g[0] != 2 )); then
+			cgpt add -i "$m" -P 2 "$disk"
 		fi
 	done
 	# a kernel partition with priority but neither tries nor success failed its try
-	for p in $(cgpt find -t kernel "$disk" 2>/dev/null); do
+	for p in $(kparts_of "$disk"); do
 		[ "$p" = "$booted" ] && continue
 		n=$(partnum "$p")
 		read -r -a f <<<"$(flags "$disk" "$n")"
@@ -179,17 +244,71 @@ mark_good() {
 }
 
 status() {
-	local root disk p n booted
+	local disk=$1 root p n booted d
 	root=$(root_dev)
-	[ -n "$root" ] || die "/ isn't on a block device"
-	disk=$(disk_of "$root")
+	disk=$(pick_disk "$disk")
 	booted=$(booted_part)
-	echo "root $root (PARTUUID $(lsblk -no PARTUUID "$root")) on $disk; booted kernel partition: ${booted:-unknown}"
+	echo "root ${root:-none} (PARTUUID $([ -n "$root" ] && lsblk -no PARTUUID "$root")); disk $disk; booted kernel partition: ${booted:-unknown}"
 	echo "installed: $(find_itb || echo none)"
-	for p in $(cgpt find -t kernel "$disk" 2>/dev/null); do
+	for p in $(cgpt find -t kernel "$disk" 2>/dev/null | sort -V); do
 		n=$(partnum "$p")
-		echo "$p ($(cgpt show -i "$n" -l "$disk")): priority $(cgpt show -i "$n" -P "$disk") tries $(cgpt show -i "$n" -T "$disk") successful $(cgpt show -i "$n" -S "$disk")$([ "$p" = "$booted" ] && echo ' (booted)')"
+		echo "$p ($(cgpt show -i "$n" -l "$disk")): priority $(cgpt show -i "$n" -P "$disk") tries $(cgpt show -i "$n" -T "$disk") successful $(cgpt show -i "$n" -S "$disk")$([ "$p" = "$booted" ] && echo ' (booted)')$(is_kpart "$disk" "$p" || echo ' (not written by kukui-kpart)')"
 	done
+	d=$(default_of "$disk")
+	case $d in
+	KERN-A | KERN-B) echo "default: arch ($d)" ;;
+	pmOS_kernel) echo "default: nura (pmOS_kernel)" ;;
+	*) echo "default: $d" ;;
+	esac
+}
+
+# boot arch|nura DISK: the default system of a dual boot with Nura
+boot() {
+	local which=$1 disk=$2 nura n p m pending='' good=() f
+	nura=$(nura_kpart "$disk")
+	[ -n "$nura" ] || die "no pmOS_kernel (Nura) on $disk: nothing to switch (--disk DISK?)"
+	n=$(partnum "$nura")
+	case $which in
+	nura)
+		read -r -a f <<<"$(flags "$disk" "$n")"
+		[ "${f[2]}" = 1 ] || (( f[1] > 0 )) || die "$nura has successful=0 and tries=0: depthcharge wouldn't boot it; nothing changed"
+		cgpt add -i "$n" -P 4 "$disk"
+		say "default: nura ($nura priority 4); Arch's kernels stay as they are" ;;
+	arch)
+		# a new kernel waiting for its try keeps 3; the good ones by their priority: 3 (or 2 behind
+		# a waiting one), 2
+		for p in $(kparts_of "$disk"); do
+			m=$(partnum "$p")
+			read -r -a f <<<"$(flags "$disk" "$m")"
+			if [ "${f[2]}" != 1 ] && (( f[1] > 0 && f[0] > 0 )); then
+				pending=$p
+			fi
+		done
+		mapfile -t good < <(for p in $(kparts_of "$disk"); do
+			m=$(partnum "$p")
+			[ "$(cgpt show -i "$m" -S "$disk")" = 1 ] && echo "$(cgpt show -i "$m" -P "$disk") $p"
+		done | sort -rn | awk '{print $2}')
+		((${#good[@]})) || die "no KERN-A/KERN-B with successful=1 on $disk: nothing changed"
+		if [ -n "$pending" ]; then
+			cgpt add -i "$(partnum "$pending")" -P 3 "$disk"
+			cgpt add -i "$(partnum "${good[0]}")" -P 2 "$disk"
+		else
+			cgpt add -i "$(partnum "${good[0]}")" -P 3 "$disk"
+			((${#good[@]} < 2)) || cgpt add -i "$(partnum "${good[1]}")" -P 2 "$disk"
+		fi
+		cgpt add -i "$n" -P 1 "$disk"
+		say "default: arch; $nura priority 1 (the last fallback)" ;;
+	*) die "usage: kukui-kpart boot arch|nura [--disk DISK]" ;;
+	esac
+}
+
+disk_arg() {	# [--disk DISK] -> DISK (the variable disk)
+	disk=''
+	case ${1:-} in
+	"") ;;
+	--disk) [ -n "${2:-}" ] || die "--disk needs a disk"; disk=$2 ;;
+	*) die "unknown argument $1" ;;
+	esac
 }
 
 cmd=${1:-}
@@ -215,6 +334,15 @@ build)
 mark-good)
 	[ "$(id -u)" = 0 ] || die "run as root"
 	mark_good ;;
-status) status ;;
+status)
+	disk_arg "$@"
+	status "$disk" ;;
+boot)
+	[ "$(id -u)" = 0 ] || die "run as root"
+	which=${1:-}; shift || true
+	disk_arg "$@"
+	disk=$(pick_disk "$disk")
+	boot "$which" "$disk"
+	status "$disk" ;;
 *) sed -n '2,/^set /{/^set /d;s/^# \{0,1\}//;p}' "$0"; exit 2 ;;
 esac
