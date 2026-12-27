@@ -1,0 +1,31 @@
+# device-google-kukui: Nura's nura-wired profile of the Duet (nura-builds docs/odroid-n2-netjack2.md):
+# a USB Ethernet adapter (r8152) on the ODROID N2's cable or a LAN: DHCP without a timeout plus the
+# fixed 172.16.46.2/24 (the N2 is 172.16.46.1) plus link-local; RX interrupt coalescing off for
+# NetJACK2's latency. Read-only here (/usr/lib/NetworkManager/system-connections): a changed copy
+# in /etc/NetworkManager/system-connections wins.
+[connection]
+id=nura-wired
+uuid=91246945-ce4e-4aeb-aa6e-29e1926e69d1
+type=ethernet
+autoconnect-priority=50
+
+[ethernet]
+cloned-mac-address=permanent
+
+[ethtool]
+coalesce-rx-usecs=0
+
+[match]
+driver=r8152;
+
+[ipv4]
+address1=172.16.46.2/24
+dhcp-timeout=2147483647
+link-local=3
+method=auto
+
+[ipv6]
+addr-gen-mode=eui64
+method=auto
+
+[proxy]

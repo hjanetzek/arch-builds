@@ -1,0 +1,8 @@
+# the services as the preset says (NetworkManager instead of systemd-networkd, the kernel
+# partition marked good after each boot); an admin's own systemctl enable/disable wins later
+post_install() {
+	systemctl preset NetworkManager.service kukui-kpart-boot-ok.service \
+		systemd-networkd.service systemd-networkd-wait-online.service >/dev/null 2>&1 || true
+	echo ">> google-kukui: kernel updates go to the ChromeOS kernel partitions of the root's disk"
+	echo "   (kukui-kpart, tried once, then marked good): docs/devices/google-kukui.md"
+}

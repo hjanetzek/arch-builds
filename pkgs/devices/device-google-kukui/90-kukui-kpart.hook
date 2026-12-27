@@ -1,0 +1,16 @@
+# device-google-kukui: a new linux-google-kukui (or this package's kukui-kpart) -> the signed kpart
+# for the running root, written to the inactive ChromeOS kernel partition of the root's disk and
+# tried once at the next boot (kukui-kpart update; settings: /etc/default/kukui-kpart)
+[Trigger]
+Type = Path
+Operation = Install
+Operation = Upgrade
+Target = usr/lib/modules/*/kernel.itb
+Target = usr/bin/kukui-kpart
+
+[Action]
+Description = Writing the kernel to the ChromeOS kernel partition (kukui-kpart)...
+When = PostTransaction
+Exec = /usr/bin/kukui-kpart update
+Depends = vboot-utils
+Depends = util-linux

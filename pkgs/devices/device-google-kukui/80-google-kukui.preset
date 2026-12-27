@@ -1,0 +1,6 @@
+# device-google-kukui: NetworkManager (Nura's nura-wired profile, Wi-Fi with nmcli) instead of
+# ALARM's systemd-networkd; the kernel partition marked good after each boot (kukui-kpart)
+enable NetworkManager.service
+enable kukui-kpart-boot-ok.service
+disable systemd-networkd.service
+disable systemd-networkd-wait-online.service

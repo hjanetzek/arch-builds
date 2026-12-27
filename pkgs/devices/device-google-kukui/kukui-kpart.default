@@ -1,0 +1,8 @@
+# kukui-kpart (device-google-kukui): read when the kernel is written (pacman's hook, kukui-kpart
+# update). After a change: sudo kukui-kpart update
+#
+# yes: write the kpart to the inactive kernel partition of the root's disk (A/B, tried once);
+# no: only make /boot/vmlinux.kpart (dd it yourself)
+KPART_UPDATE=yes
+# the kernel command line after "kern_guid=%U root=PARTUUID=<root> rootwait rw noinitrd"
+CMDLINE="console=tty0 loglevel=4"

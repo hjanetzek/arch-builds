@@ -1,0 +1,204 @@
+#!/bin/bash
+# kukui-kpart: the kernel of linux-google-kukui into a ChromeOS kernel partition, for depthcharge
+# (device-google-kukui, docs/devices/google-kukui.md).
+#
+#   kukui-kpart update [--dry-run]   sign the installed kernel.itb for the running root and write
+#                                    it to the inactive kernel partition of the root's disk, to be
+#                                    tried once at the next boot (the alpm hook runs this)
+#   kukui-kpart build OUT --root-partuuid UUID [--itb FILE]
+#                                    only make the signed kpart (image builds, a manual dd)
+#   kukui-kpart mark-good            the running kernel's partition booted fine: successful=1
+#                                    (kukui-kpart-boot-ok.service, after each boot)
+#   kukui-kpart status               the kernel partitions of the root's disk and their flags
+#
+# The kpart: vbutil_kernel with the vboot developer keys (/usr/share/kukui-kpart/), the FIT image
+# /usr/lib/modules/<release>/kernel.itb (lzma kernel + the kukui DTBs) and the command line
+# "kern_guid=%U root=PARTUUID=<root's PARTUUID> rootwait rw noinitrd" + CMDLINE (depthcharge puts
+# the booted partition's GUID in for %U and adds cros_secure). No initramfs.
+#
+# A/B: with two (or more) kernel partitions on the root's disk, update writes the one that didn't
+# boot this time (kern_guid on the command line) and gives it priority 2, tries 1, successful 0;
+# the booted one gets priority 1 and keeps its flags. depthcharge then tries the new kernel once;
+# when the system comes up, kukui-kpart-boot-ok.service sets successful=1. If it doesn't come up,
+# its tries are used up and depthcharge boots the old kernel again (mark-good then lowers the
+# failed partition's priority to 0 and says so in the journal). With one kernel partition it is
+# overwritten (priority 1, successful 1: nothing to fall back to).
+#
+# Safety: only the disk the running root lives on, only partitions of the ChromeOS kernel type
+# (cgpt find -t kernel), only when the kpart fits; a root that isn't on a block device (a container,
+# a chroot during an image build) or a disk without kernel partitions: nothing is written.
+# Settings: /etc/default/kukui-kpart (KPART_UPDATE=no: the hook only builds /boot/vmlinux.kpart).
+set -euo pipefail
+
+KEYDIR=/usr/share/kukui-kpart
+KPART_UPDATE=yes
+CMDLINE="console=tty0 loglevel=4"
+[ -f /etc/default/kukui-kpart ] && . /etc/default/kukui-kpart
+
+say() { echo "kukui-kpart: $*" >&2; }
+die() { say "$*"; exit 1; }
+
+find_itb() {	# the kernel of linux-google-kukui (one installed kernel; the newest if more)
+	local d best=
+	for d in /usr/lib/modules/*/; do
+		[ -f "$d/kernel.itb" ] || continue
+		[ "$(cat "$d/pkgbase" 2>/dev/null)" = linux-google-kukui ] || continue
+		best=$d/kernel.itb
+	done
+	[ -n "$best" ] && echo "$best"
+}
+
+# build OUT ROOT_PARTUUID ITB: the signed kpart
+build() {
+	local out=$1 root=$2 itb=$3 tmp
+	[[ $root =~ ^[0-9a-fA-F-]{36}$ ]] || die "not a PARTUUID: '$root'"
+	[ -f "$itb" ] || die "no $itb"
+	command -v vbutil_kernel >/dev/null || die "vbutil_kernel missing (vboot-utils)"
+	tmp=$(mktemp -d)
+	echo "kern_guid=%U root=PARTUUID=${root,,} rootwait rw noinitrd $CMDLINE" > "$tmp/cmdline"
+	dd if=/dev/zero of="$tmp/bootloader.bin" bs=512 count=1 status=none
+	vbutil_kernel --pack "$tmp/kpart" --version 1 --vmlinuz "$itb" --arch aarch64 \
+		--keyblock "$KEYDIR/kernel.keyblock" --signprivate "$KEYDIR/kernel_data_key.vbprivk" \
+		--config "$tmp/cmdline" --bootloader "$tmp/bootloader.bin" >/dev/null
+	mv "$tmp/kpart" "$out"
+	say "$out: $(stat -c %s "$out") bytes from $itb, command line: $(cat "$tmp/cmdline")"
+	rm -rf "$tmp"
+}
+
+# the root's block device, its disk, its PARTUUID; empty when / isn't on a block device
+root_dev() { local s; s=$(findmnt -no SOURCE / 2>/dev/null || true); [ -b "$s" ] && echo "$s"; true; }
+disk_of() { local p; p=$(lsblk -no PKNAME "$1" | head -n 1); [ -n "$p" ] && echo "/dev/$p"; }
+partnum() { cat "/sys/class/block/${1##*/}/partition"; }
+# the partition depthcharge booted (kern_guid= on the command line), if any
+booted_part() {
+	local g
+	g=$(sed -n 's/.*\bkern_guid=\([0-9a-fA-F-]*\).*/\1/p' /proc/cmdline)
+	[ -n "$g" ] || return 0
+	lsblk -rno PATH,PARTUUID | awk -v g="${g,,}" 'tolower($2) == g {print $1; exit}'
+}
+flags() {	# DISK N: "priority tries successful"
+	echo "$(cgpt show -i "$2" -P "$1") $(cgpt show -i "$2" -T "$1") $(cgpt show -i "$2" -S "$1")"
+}
+
+update() {
+	local dry=$1 itb root disk rootuuid booted target kparts p size n
+	itb=$(find_itb) || { say "no linux-google-kukui kernel.itb installed: nothing to do"; return 0; }
+	root=$(root_dev)
+	if [ -z "$root" ]; then
+		say "/ isn't on a block device (container or chroot?): no kernel partition written"
+		return 0
+	fi
+	rootuuid=$(lsblk -no PARTUUID "$root")
+	disk=$(disk_of "$root") || { say "no disk for $root: no kernel partition written"; return 0; }
+	build /boot/vmlinux.kpart "$rootuuid" "$itb"
+	if [ "$KPART_UPDATE" != yes ]; then
+		say "KPART_UPDATE=$KPART_UPDATE (/etc/default/kukui-kpart): /boot/vmlinux.kpart only"
+		return 0
+	fi
+	command -v cgpt >/dev/null || die "cgpt missing (vboot-utils)"
+	mapfile -t kparts < <(cgpt find -t kernel "$disk" 2>/dev/null | sort -V)
+	if ((${#kparts[@]} == 0)); then
+		say "no ChromeOS kernel partition on $disk (the root's disk): nothing written;"
+		say "  write /boot/vmlinux.kpart to one yourself"
+		return 0
+	fi
+	booted=$(booted_part)
+	target=
+	if ((${#kparts[@]} >= 2)); then
+		for p in "${kparts[@]}"; do
+			[ "$p" = "$booted" ] && continue
+			if [ -z "$target" ] || (( $(cgpt show -i "$(partnum "$p")" -P "$disk") < $(cgpt show -i "$(partnum "$target")" -P "$disk") )); then
+				target=$p
+			fi
+		done
+	else
+		target=${kparts[0]}
+	fi
+	size=$(blockdev --getsize64 "$target")
+	(( $(stat -c %s /boot/vmlinux.kpart) <= size )) ||
+		die "/boot/vmlinux.kpart ($(stat -c %s /boot/vmlinux.kpart) bytes) doesn't fit $target ($size bytes): nothing written"
+	n=$(partnum "$target")
+	if [ "$dry" = 1 ]; then
+		say "dry run: would write $target (partition $n of $disk; booted: ${booted:-unknown})"
+		return 0
+	fi
+	dd if=/boot/vmlinux.kpart of="$target" bs=1M conv=fsync status=none
+	cmp -n "$(stat -c %s /boot/vmlinux.kpart)" /boot/vmlinux.kpart "$target" ||
+		die "$target doesn't read back as written: check it before rebooting (kukui-kpart status)"
+	if ((${#kparts[@]} >= 2)); then
+		cgpt add -i "$n" -P 2 -T 1 -S 0 "$disk"
+		for p in "${kparts[@]}"; do
+			[ "$p" = "$target" ] && continue
+			cgpt add -i "$(partnum "$p")" -P 1 "$disk"
+		done
+		say "wrote $target: tried once at the next boot (priority 2, tries 1), then marked good by"
+		say "  kukui-kpart-boot-ok.service; if it doesn't come up, depthcharge boots ${booted:-the other one} again"
+	else
+		cgpt add -i "$n" -P 1 -S 1 "$disk"
+		say "wrote $target (the only kernel partition on $disk: no fallback)"
+	fi
+}
+
+mark_good() {
+	local booted disk n p f
+	booted=$(booted_part)
+	[ -n "$booted" ] || { say "no kern_guid= on the command line: not booted by depthcharge?"; return 0; }
+	disk=$(disk_of "$booted")
+	n=$(partnum "$booted")
+	read -r -a f <<<"$(flags "$disk" "$n")"
+	if [ "${f[2]}" != 1 ]; then
+		cgpt add -i "$n" -S 1 -T 0 "$disk"
+		say "$booted booted fine: successful=1"
+	fi
+	# a kernel partition with priority but neither tries nor success failed its try
+	for p in $(cgpt find -t kernel "$disk" 2>/dev/null); do
+		[ "$p" = "$booted" ] && continue
+		n=$(partnum "$p")
+		read -r -a f <<<"$(flags "$disk" "$n")"
+		if (( f[0] > 0 )) && [ "${f[1]}" = 0 ] && [ "${f[2]}" = 0 ]; then
+			cgpt add -i "$n" -P 0 "$disk"
+			say "WARNING: the kernel in $p was tried and didn't come up; booted $booted instead (priority of $p now 0)"
+		fi
+	done
+}
+
+status() {
+	local root disk p n booted
+	root=$(root_dev)
+	[ -n "$root" ] || die "/ isn't on a block device"
+	disk=$(disk_of "$root")
+	booted=$(booted_part)
+	echo "root $root (PARTUUID $(lsblk -no PARTUUID "$root")) on $disk; booted kernel partition: ${booted:-unknown}"
+	echo "installed: $(find_itb || echo none)"
+	for p in $(cgpt find -t kernel "$disk" 2>/dev/null); do
+		n=$(partnum "$p")
+		echo "$p ($(cgpt show -i "$n" -l "$disk")): priority $(cgpt show -i "$n" -P "$disk") tries $(cgpt show -i "$n" -T "$disk") successful $(cgpt show -i "$n" -S "$disk")$([ "$p" = "$booted" ] && echo ' (booted)')"
+	done
+}
+
+cmd=${1:-}
+shift || true
+case $cmd in
+update)
+	[ "$(id -u)" = 0 ] || die "run as root"
+	update "$([ "${1:-}" = --dry-run ] && echo 1 || echo 0)" ;;
+build)
+	out=${1:-}; shift || true
+	root="" itb=""
+	while (($#)); do
+		case $1 in
+		--root-partuuid) root=$2; shift ;;
+		--itb) itb=$2; shift ;;
+		*) die "unknown argument $1" ;;
+		esac
+		shift
+	done
+	[ -n "$out" ] && [ -n "$root" ] || die "usage: kukui-kpart build OUT --root-partuuid UUID [--itb FILE]"
+	[ -n "$itb" ] || itb=$(find_itb) || die "no linux-google-kukui kernel.itb installed"
+	build "$out" "$root" "$itb" ;;
+mark-good)
+	[ "$(id -u)" = 0 ] || die "run as root"
+	mark_good ;;
+status) status ;;
+*) sed -n '2,/^set /{/^set /d;s/^# \{0,1\}//;p}' "$0"; exit 2 ;;
+esac

@@ -1,0 +1,14 @@
+# device-google-kukui: the kernel partition this boot came from is good (cgpt successful=1), once
+# the system is up: a kernel that kukui-kpart wrote is tried once by depthcharge, and stays only
+# if this runs (kukui-kpart mark-good; docs/devices/google-kukui.md)
+[Unit]
+Description=Mark the booted ChromeOS kernel partition good (kukui-kpart)
+After=multi-user.target
+ConditionKernelCommandLine=kern_guid
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/kukui-kpart mark-good
+
+[Install]
+WantedBy=multi-user.target

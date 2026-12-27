@@ -1,0 +1,87 @@
+# Maintainer: arch-builds <https://github.com/hjanetzek/arch-builds>
+# The Lenovo IdeaPad Duet (google-kukui, krane; MediaTek MT8183) on Arch Linux ARM,
+# docs/devices/google-kukui.md: the kernel (linux-google-kukui) into the ChromeOS kernel partitions
+# and the Duet's setup as Nura has it (nura-builds' device-google-kukui, pmaports'
+# device-google-kukui 14 and soc-mediatek-mt8183, the Duet's own configuration):
+# - kukui-kpart + its alpm hook: on each kernel install/upgrade the FIT image signed with the vboot
+#   developer keys (ALARM's copies of vboot_reference's tests/devkeys, as linux-aarch64-chromebook
+#   ships them) for the running root (root=PARTUUID=, no initramfs), written to the inactive kernel
+#   partition of the root's disk and tried once; kukui-kpart-boot-ok.service marks it good after
+#   the boot (A/B fallback). Never another disk, never a non-kernel partition
+# - firmware: Arch's split linux-firmware packages (mediatek: SCP, video; atheros: ath10k Wi-Fi
+#   and the qca Bluetooth files), as pmaports' linux-firmware-{mediatek,ath10k,qca}
+# - sound: alsa-ucm-conf-cros (the card mt8183_mt6358_ts3a227_max98357's UCM)
+# - network: NetworkManager with Nura's nura-wired profile (DHCP without timeout + 172.16.46.2/24 +
+#   link-local, r8152 adapters, RX coalescing off), instead of ALARM's systemd-networkd
+# - the zynthian kiosk (zynthian-kiosk, optional): the output turned 90 degrees and scale 1.5 as
+#   the Duet's defaults (/usr/lib/zynthian-kiosk/device.d/), the touch input turned with it (udev)
+# - the power key switches the screen (nura-powerkey), zram swap (zram-generator)
+# Not ported: depthcharge-tools (kukui-kpart does its part), postmarketos-cros-common (keymaps:
+# keyd), the X11 config of soc-mediatek-mt8183, Nura's jack2 zynthian mode (the kiosk uses
+# PipeWire's JACK here).
+pkgname=device-google-kukui
+pkgver=1
+pkgrel=1
+pkgdesc="Lenovo IdeaPad Duet (MT8183 kukui): kernel partition updates, firmware, sound, network, kiosk defaults"
+arch=('aarch64')
+url="https://github.com/hjanetzek/arch-builds/blob/main/docs/devices/google-kukui.md"
+license=('MIT')
+_alarm_commit=7fb7c8a80c4507498a480b7e0c2f38e45ed63c12
+depends=('bash'
+	'linux-google-kukui'
+	'vboot-utils'
+	'util-linux'
+	'linux-firmware-mediatek'
+	'linux-firmware-atheros'
+	'alsa-ucm-conf'
+	'alsa-ucm-conf-cros'
+	'alsa-utils'
+	'networkmanager'
+	'nura-powerkey'
+	'zram-generator'
+	'systemd')
+optdepends=('zynthian-kiosk: boot into zynthian (zynthian-kiosk-setup USER)')
+backup=('etc/default/kukui-kpart')
+install=device-google-kukui.install
+source=(kukui-kpart
+	90-kukui-kpart.hook
+	kukui-kpart-boot-ok.service
+	kukui-kpart.default
+	"kernel.keyblock::https://raw.githubusercontent.com/archlinuxarm/PKGBUILDs/$_alarm_commit/core/linux-aarch64/kernel.keyblock"
+	"kernel_data_key.vbprivk::https://raw.githubusercontent.com/archlinuxarm/PKGBUILDs/$_alarm_commit/core/linux-aarch64/kernel_data_key.vbprivk"
+	nura-wired.nmconnection
+	90-google-kukui-touch.rules
+	zynthian-kiosk-google-kukui.conf
+	zram-generator.conf
+	80-google-kukui.preset
+	LICENSE)
+sha512sums=('fdad9c83790bd05d1aa4ce1058156f10f92c05c12a9de051ad9f429d7b953a8a974e31db37dafd02ac4a2ae8fbe7be4804c80c674429ecd41c2ab906dbc7fdd3'
+            'c9a6b06990f504ed191b3e756860a148e61889ea75b42a7c8ff2ba00f39d766f1374c53f3414441540587118b96f08ab9c9335cd8aed7bfd3910550632309ca0'
+            '445e5d4902eb6b504e3ceb84fceffb3604fdfe8e47067bdd2fa69c927ebba702cfa902ca4db57fb23e2906cdea9156f0f43d576f46af9136bb42a8eddab9c1ab'
+            'c5f5a58ffd9650c6cd1d66fb01f5b9a95dcd5d114475864312976be5bf3f3b4404138f9cdacab5bbc8f114af0864b232377a181889731c58ff5d66c2b33b1c03'
+            'bb6718984a7357c9b00c37e4788480e5b8b75018c172ecc1441bc3fc5d2d42444eb5d8c7f9d2e3a7d6fed6d03acb565e3c0559486e494c40a7fe6bd0570c9ede'
+            '143dea30c6da00e504c99984a98a0eb2411f558fcdd9dfa7f607d6c14e9e7dffff9cb00121d9317044b07e3e210808286598c785ee854084b993ec9cb14d8232'
+            '4824ca22e78503423d7a4d764f034ad4f7d7c0cea58e1a2317c20ef9e0e39943dfbf3c177a96c01a5ff9792f1374220cf6f7b9bcc3b607d6b3d21f23c713dd81'
+            '78322c4540cfd3ab8c5683a9c4c6bfb6e98c83eb57ebbfbe4299c9d5086d94e106d92a1c84364448836aeb042493bf36579117d98002990ff068c2c7a6d3deac'
+            'bf394105c3adcb016bba6f47fc82ae8522246df461ad877b7883f9d18222982a9dc7b5769831cdc73e2b24e8a6f5dabac4b09e462d81823a1de1c6b911309a36'
+            '7483532fa5bbd7290b80162436006e8b75646f2dc3c8c5f2c025f87315cdf0eff7f7c8a69ef85340f6574569fc037ec3cf90ec0f1f15c84639dd31565de06ceb'
+            'e071b9e1ea63100e0ce163f684e25243a3fec50cd7c64ee0809838f107726b85b2484331e13b70dc0c1b35bb86772b74cad23351e3161152a3bd8c948f228b3d'
+            'de0bda53f38e0e77a19879165b48487d76b08d502f139700b4b64160b0ac745d82c4afd050381e33c1d006341ade15e5966f05a1f7ec04b015eec83b5ce1e2c5')
+
+package() {
+	install -Dm755 kukui-kpart -t "$pkgdir"/usr/bin/
+	install -Dm644 90-kukui-kpart.hook -t "$pkgdir"/usr/share/libalpm/hooks/
+	install -Dm644 kukui-kpart-boot-ok.service -t "$pkgdir"/usr/lib/systemd/system/
+	install -Dm644 kukui-kpart.default "$pkgdir"/etc/default/kukui-kpart
+	# the vboot developer keys (public test keys of vboot_reference; depthcharge in developer
+	# mode accepts kernels signed with them)
+	install -Dm644 kernel.keyblock kernel_data_key.vbprivk -t "$pkgdir"/usr/share/kukui-kpart/
+
+	install -Dm600 nura-wired.nmconnection -t "$pkgdir"/usr/lib/NetworkManager/system-connections/
+	install -Dm644 90-google-kukui-touch.rules -t "$pkgdir"/usr/lib/udev/rules.d/
+	install -Dm644 zynthian-kiosk-google-kukui.conf \
+		"$pkgdir"/usr/lib/zynthian-kiosk/device.d/50-google-kukui.conf
+	install -Dm644 zram-generator.conf -t "$pkgdir"/usr/lib/systemd/
+	install -Dm644 80-google-kukui.preset -t "$pkgdir"/usr/lib/systemd/system-preset/
+	install -Dm644 LICENSE -t "$pkgdir"/usr/share/licenses/$pkgname/
+}
