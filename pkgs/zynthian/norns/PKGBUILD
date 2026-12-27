@@ -19,7 +19,7 @@
 pkgbase=norns
 pkgname=(norns norns-desktop)
 pkgver=260819_p20261227193347
-pkgrel=1
+pkgrel=2
 _commit=4887f124a8f3f41c8f752dfec5c423cd23a43db1
 _crone_softcut=ce870c55fae1b58fd357ca639bbfe0754c0760e4
 _third_party_link=adbbb529831c22edecba20e983343b3b23a73f60
@@ -102,7 +102,10 @@ check() {
 }
 
 package_norns() {
-	depends=("${_depends[@]}")
+	# what norns scripts need at runtime (amenbreak and others): SuperCollider's PortedPlugins
+	# (AnalogTape ...), audiowaveform (waveform images), cjson.so for Lua 5.3 (lua5.3 programs
+	# the scripts start; matron's require("cjson") is its built-in copy)
+	depends=("${_depends[@]}" 'supercollider-portedplugins' 'audiowaveform' 'lua53-cjson')
 	optdepends=("${_optdepends[@]}" 'norns-desktop: the desktop build (norns-run without --server/--instance)')
 	cd "$srcdir/norns-ease-$_commit"
 	DESTDIR="$pkgdir" cmake --install build
