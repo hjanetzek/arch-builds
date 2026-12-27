@@ -10,7 +10,7 @@ First image (duet-usb-image.yml run 52163115164): linux-google-kukui 7.3.7-2, de
 1-1, zynthian-kiosk 1-3, zynthian-ui 2610_git20261222171150-1, 690 packages; 7.0 GiB raw (KERN-A,
 KERN-B, root 7067 MiB: a stick of 8 GB or more), 1.38 GB zstd; the kpart 12.9 MB;
 `arch-google-kukui-usb.img.zst` sha256 `8a45150928a9cd67875af265c1fcce8840941c38c28fb9464ae42073a670ae2d`.
-Step 4 (booting the stick) is the user's, step 5 (the eMMC) comes later.
+Step 4 (booting the stick) is the user's; step 5 (the eMMC) became the dual boot below.
 
 The Duet runs Nura from its eMMC (`kick-duet`): GPT with `pmOS_kernel` (p1, ChromeOS kernel,
 32 MiB, priority 10), `pmOS_boot` (p2, 512 MiB) and `pmOS_root` (p3). A backup of it is in
@@ -57,18 +57,24 @@ into the command line where it says `%U`.
   + `CMDLINE` from `/etc/default/kukui-kpart` (default `console=tty0 loglevel=4`) into
   `/boot/vmlinux.kpart`, then writes it to a kernel partition **of the disk the running root is
   on**:
-  - two or more kernel partitions (the stick: KERN-A, KERN-B): the one that didn't boot this time
-    (`kern_guid=` of /proc/cmdline), priority 2, tries 1, successful 0; the booted one priority 1,
-    its flags kept. depthcharge tries the new kernel once.
-  - one kernel partition: overwritten, priority 1, successful 1 (no fallback).
+  - only partitions of the ChromeOS kernel type **labelled `KERN-A` or `KERN-B`**; another
+    system's kernel partition on the same disk (Nura's `pmOS_kernel` in the dual boot) is never
+    written.
+  - both (the stick, the eMMC): the one that didn't boot this time (`kern_guid=` of
+    /proc/cmdline), priority 3, tries 1, successful 0; the booted one priority 2, its flags kept.
+    depthcharge tries the new kernel once.
+  - only one of them: overwritten, priority 3, successful 1 (no fallback).
   - nothing is written when `/` isn't on a block device (container, chroot: the image build), the
-    root's disk has no ChromeOS kernel partition, the kpart doesn't fit, or `KPART_UPDATE=no`.
+    root's disk has no KERN-A/KERN-B, the kpart doesn't fit, or `KPART_UPDATE=no`.
     The partition is read back and compared after `dd ... conv=fsync`.
 - **`kukui-kpart-boot-ok.service`** (enabled by the preset; after multi-user.target, only with
-  `kern_guid` on the command line) runs **`kukui-kpart mark-good`**: the booted partition gets
-  successful=1. A partition with priority but tries 0 and successful 0 (a failed try) gets
+  `kern_guid` on the command line) runs **`kukui-kpart mark-good`**: the booted partition (if it
+  is KERN-A/KERN-B) gets successful=1 and priority 3, the other good one 2. A partition with priority but tries 0 and successful 0 (a failed try) gets
   priority 0 and a warning in the journal (`journalctl -u kukui-kpart-boot-ok`).
-- **`kukui-kpart status`**: root, PARTUUID, booted partition, each kernel partition's flags.
+- **`kukui-kpart status [--disk DISK]`**: root, PARTUUID, booted partition, each kernel
+  partition's flags (others than KERN-A/KERN-B marked "not written by kukui-kpart"), and the
+  default system (`default: arch (KERN-x)` or `default: nura (pmOS_kernel)`).
+- **`kukui-kpart boot arch|nura [--disk DISK]`**: the dual boot's default (below).
 - **`kukui-kpart build OUT --root-partuuid UUID`**: only the signed kpart (the image build; a
   manual `dd`).
 
@@ -76,8 +82,9 @@ So a kernel that doesn't come up costs one failed boot: the next power-on boots 
 (depthcharge skips the partition with tries 0, successful 0). Upgrading twice without a reboot
 overwrites the same inactive partition again.
 
-Never touched: other disks (with root on the stick, the eMMC is never written), partitions that
-aren't of the ChromeOS kernel type.
+Never touched: other disks (with root on the stick, the eMMC is never written; `boot` and
+`status` take `--disk`), partitions that aren't KERN-A/KERN-B (`boot` changes only pmOS_kernel's
+priority).
 
 ## The USB stick image
 
@@ -152,7 +159,7 @@ nmcli device; nmcli connection          # nura-wired on the adapter
 
 The kernel update path, once the stick boots: `sudo pacman -Syu` with a newer linux-google-kukui
 (or `sudo kukui-kpart update` to rewrite the same kernel) writes KERN-B (priority 2, tries 1);
-reboot with Ctrl+U → KERN-B; `kukui-kpart status` shows it successful after the boot. If it
+reboot with Ctrl+U → KERN-B (priority 3, tries 1); `kukui-kpart status` shows it successful after the boot. If it
 doesn't come up, the next Ctrl+U boots KERN-A again.
 
 If nothing boots: Ctrl+U beeps/does nothing = depthcharge found no bootable kernel on the stick
@@ -183,21 +190,44 @@ wasn't found (another USB port or adapter; the image's PARTUUID vs `cgpt show`).
 - The fork's CI (nura-ci `google-kukui.conf`: `ARCH_RECIPE=pkgs/devices/linux-google-kukui`, pushed
   2026-12-27) dispatches kernel-fork.yml here on the next push of the branch.
 
-## Later: the eMMC (step 5)
+## Dual boot on the eMMC: Nura + Arch, shared /home
 
-An outline; nothing of it is done, and it replaces Nura on the eMMC (backup first: there is one in
-`/mnt/ssd860/duet-backup-20261227/`).
+Since 2026-12-27 the eMMC holds both (set up from the stick's Arch; Nura's partitions p1-p3 kept
+with their PARTUUIDs and filesystem UUIDs, Nura's root shrunk; backup of the old state:
+`/mnt/ssd860/duet-backup-20261227/`):
 
-1. Boot the stick (Ctrl+U), check everything above, including a kernel update through KERN-B.
-2. From the stick's system: a new GPT on `mmcblk0` with the stick's layout (KERN-A, KERN-B 32 MiB
-   each from 4 MiB, root the rest; `sfdisk` as `tools/image-chromebook/assemble.sh`, then `cgpt`
-   for the flags), the stick's root copied over (`mkfs.ext4` + `rsync -aHAX --exclude=/proc ...`,
-   or `dd` of p3 and `resize2fs`), a new PARTUUID → fstab; then with the eMMC's root mounted at
-   `/mnt`: `kukui-kpart build /mnt/boot/vmlinux.kpart --root-partuuid <eMMC p3>` and `dd` it to
-   mmcblk0p1 and p2, flags as the image's (`cgpt add -i 1 -P 2 -S 1`, `-i 2 -P 1 -S 1`).
-   (Alternatively keep Nura's layout: one kernel partition p1 + Arch's root in p3; kukui-kpart then
-   overwrites p1 without a fallback.)
-3. Reboot without the stick (Ctrl+D / the default boot): depthcharge's internal boot takes the
-   eMMC's KERN-A. From then on kukui-kpart's A/B updates work on the eMMC as on the stick, since the
-   running root's disk is the eMMC.
-4. The stick stays as the way back (Ctrl+U); Nura's backup restores the old state.
+| # | Label | Type | Size | What |
+|---|---|---|---|---|
+| 1 | `pmOS_kernel` | ChromeOS kernel | 32 MiB | Nura's kpart (pmOS' boot-deploy writes it) |
+| 2 | `pmOS_boot` | EFI | 512 MiB | Nura's /boot |
+| 3 | `pmOS_root` | basic data | 20 GiB | Nura's root (ext4; 12 GB used after dropping the apk cache, the abuild dirs and /home) |
+| 4 | `KERN-A` | ChromeOS kernel | 32 MiB | Arch's kpart (kukui-kpart) |
+| 5 | `KERN-B` | ChromeOS kernel | 32 MiB | Arch's kpart (kukui-kpart) |
+| 6 | `arch_root` | Linux root (arm64) | 14 GiB | Arch's root (ext4), a copy of the stick's; no repart/growfs |
+| 7 | `home` | Linux filesystem | the rest (~23.6 GiB) | /home of both (ext4, fstab by PARTUUID, `nofail`) |
+
+jeff has uid/gid 10000 on both (Nura's; the stick's Arch keeps 1000). Arch's versions of files
+that both homes had (zynthian config, authorized_keys, ...) are in `~/.arch-home-conflicts/`;
+Nura's were kept (authorized_keys: the union).
+
+The first eMMC boot: KERN-A priority 3 and KERN-B 2, both tries 1 (the same kernel), pmOS_kernel 1:
+if neither Arch kernel comes up, depthcharge ends at Nura.
+
+**Which one boots** (Ctrl+D or the default boot): depthcharge takes the highest priority.
+Arch's kernels: 3 (newest good) and 2 (fallback), kept so by kukui-kpart update/mark-good. Nura's
+`pmOS_kernel`: **1** when Arch is the default (the last fallback, if both Arch kernels fail),
+**4** when Nura is.
+
+- From Arch: `sudo kukui-kpart boot nura` / `sudo kukui-kpart boot arch`, `sudo kukui-kpart status`
+  (shows `default: ...`).
+- From Nura: `sudo boot-arch` / `sudo boot-nura` (`/usr/local/bin/`, shell scripts with Nura's
+  cgpt; same priorities).
+- Nura's kernel updates don't change priorities: pmOS' boot-deploy `dd`s the new kpart to the
+  partition it booted from (`kern_guid=`), nothing else. Don't run `depthchargectl write` on
+  Nura: depthcharge-tools picks a kernel partition by itself and might take KERN-A/KERN-B.
+- Nura's apk keeps a download cache in /var/cache/apk (12 GB before the dual boot): `apk cache
+  clean` now and then, the root has ~7 GiB free.
+- After restoring Nura's old priority by hand (`cgpt add -i 1 -P 10`) Nura is the default again.
+
+The stick stays the way back (Ctrl+U, its own KERN-A/B); the backup restores the old eMMC
+(`zstd -dc mmcblk0.img.zst | dd of=/dev/mmcblk0`, from the stick).
