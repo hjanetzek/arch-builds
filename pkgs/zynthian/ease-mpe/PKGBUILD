@@ -18,8 +18,8 @@
 # from the source: native/meson.build's project() version (= ease_mpe.__version__). Nothing to
 # raise by hand. nura-builds builds it from a checkout (--src) of the zynthian target.
 pkgname=ease-mpe
-_commit=8828d73590ce5d75e9ea246a991166a13e0e2721
-pkgver=0.8.0_git20261227131006
+_commit=813f71468449471d23d57448e9211a036097afc0
+pkgver=0.8.0_git20261227135030
 pkgrel=1
 pkgdesc="A touchscreen MPE instrument (isomorphic keygrid), also a library and a QML module for hosts"
 arch=('x86_64' 'aarch64' 'armv7h')
@@ -33,7 +33,7 @@ optdepends=('norns: norns_host, the norns screen in the combined surface view')
 makedepends=('meson' 'python-build' 'python-installer' 'python-setuptools' 'python-wheel')
 provides=('libeasempe.so')
 source=("$pkgname-$_commit.tar.gz::https://github.com/hjanetzek/ease-mpe/archive/$_commit.tar.gz")
-sha512sums=('e5b79d09094959bef65759d7f9a4156f6edcb76e560db9cdb475c89170d2427ca7d274b0c4dcdb1145f77eec484fc4bf179df6dc38a52f830bd479eee3d29524')
+sha512sums=('1c6d1ab6d8b23b8bb66e731b4ce7ba1c027ef8e373ff7abfe782591747961a52f83ea27349b59680c41daefb7420b876ff88e99ad6c17a5d810650f4c180e71a')
 
 build() {
 	cd "$pkgname-$_commit"
