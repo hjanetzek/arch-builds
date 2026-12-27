@@ -6,6 +6,10 @@ as Nura on it, and zynthian's Qt UI as a kiosk. The research behind it:
 [../images-ecosystem.md](../images-ecosystem.md) ("Lenovo IdeaPad Duet").
 
 Status (2026-12-27): steps 1-3 done (kernel, device package, USB stick image), **not booted yet**.
+First image (duet-usb-image.yml run 52163115164): linux-google-kukui 7.3.7-2, device-google-kukui
+1-1, zynthian-kiosk 1-3, zynthian-ui 2610_git20261222171150-1, 690 packages; 7.0 GiB raw (KERN-A,
+KERN-B, root 7067 MiB: a stick of 8 GB or more), 1.38 GB zstd; the kpart 12.9 MB;
+`arch-google-kukui-usb.img.zst` sha256 `8a45150928a9cd67875af265c1fcce8840941c38c28fb9464ae42073a670ae2d`.
 Step 4 (booting the stick) is the user's, step 5 (the eMMC) comes later.
 
 The Duet runs Nura from its eMMC (`kick-duet`): GPT with `pmOS_kernel` (p1, ChromeOS kernel,
@@ -17,7 +21,7 @@ are on.
 
 | Package | What |
 |---|---|
-| `linux-google-kukui` | kernel.org's 7.3.7 + the fork's series `linux-google-kukui-7.3.7` (4b45ba0d67ee: Nura's 7 patches + `nura_mt81_defconfig`), the same commit as nura-builds' `linux-nura-mediatek-mt81` 7.3.7-r100; config = Nura's + `kukui-arch.config` (`USB_STORAGE=y`, `USB_UAS=y`); clang, Rust. Release `7.3.7-<pkgrel>-mt81`. `/usr/lib/modules/<release>/kernel.itb`: the FIT for the kpart (lzma Image + all 30 `mt8183-kukui-*.dtb`); DTBs also in `/boot/dtbs/mediatek/` |
+| `linux-google-kukui` | kernel.org's 7.3.7 + the fork's series `linux-google-kukui-7.3.7` (4b45ba0d67ee: Nura's 7 patches + `nura_mt81_defconfig`), the same commit as nura-builds' `linux-nura-mediatek-mt81` 7.3.7-r100; config = Nura's + `kukui-arch.config` (`USB_STORAGE=y`, `USB_UAS=y`); clang, Rust. Release `7.3.7-<pkgrel>-mt81`. `/usr/lib/modules/<release>/kernel.itb`: the FIT for the kpart (lzma Image + all 27 `mt8183-kukui-*.dtb` (12.8 MB in 7.3.7-2)); DTBs also in `/boot/dtbs/mediatek/` |
 | `device-google-kukui` | `kukui-kpart` + its alpm hook + `kukui-kpart-boot-ok.service`, the vboot developer keys, firmware dependencies, NetworkManager with `nura-wired`, the kiosk defaults (rotation, scale), the touch rotation, zram |
 | `alsa-ucm-conf-cros` | 0.9 (WeirdTreeThing's ChromeOS UCM; pmOS packages 0.8, Nura's Duet has 0.9): `ucm2/` only, no file in common with Arch's alsa-ucm-conf 1.2.16.1. The Duet's card `mt8183_mt6358_ts3a227_max98357` (Speaker, Mic; krane has no headphone jack) |
 | `nura-powerkey` | from nura-builds `aports/base/nura-powerkey` 1-r2: the power key switches the screen (bl_power 4, touch inhibited); logind ignores the key; enabled by its preset |
