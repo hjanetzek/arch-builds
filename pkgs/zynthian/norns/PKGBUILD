@@ -18,15 +18,15 @@
 # clang: the sources use designated initializers g++ rejects.
 pkgbase=norns
 pkgname=(norns norns-desktop)
-pkgver=260819_p20261227113612
+pkgver=260819_p20261227125652
 pkgrel=1
-_commit=91d4cdd5f053de254f4d5d117e3a63af87051b49
+_commit=d11f05f4f37cafd7d38dfbe763eff7abdafa51c6
 _crone_softcut=ce870c55fae1b58fd357ca639bbfe0754c0760e4
 _third_party_link=adbbb529831c22edecba20e983343b3b23a73f60
 _third_party_link_modules_asio_standalone=01b4e87c04abd4daec58e40463bcdc150085b269
 _third_party_lua_cjson=e8972ac754788d3ef10a57a36016d6c3e85ba20d
 _third_party_readerwriterqueue=211616e0554f93152ab3108b8d93fbc23174a9d9
-_third_party_ease_mpe=1f505d158b3b94bf39ef94e6867008af090c362c
+_third_party_ease_mpe=e639cd4bf5a7598bca0e9ce058b9ff9aed95660e
 _libmonome=9055ea22fd824839be821c10f6e9b13e9d2aa3cd
 pkgdesc="monome's sound computer on Linux: matron, crone, softcut and a launcher"
 arch=('x86_64' 'aarch64')
@@ -59,14 +59,14 @@ source=("norns-ease-$_commit.tar.gz::https://github.com/hjanetzek/norns-ease/arc
         "readerwriterqueue-$_third_party_readerwriterqueue.tar.gz::https://github.com/cameron314/readerwriterqueue/archive/$_third_party_readerwriterqueue.tar.gz"
         "libmonome-$_libmonome.tar.gz::https://github.com/monome/libmonome/archive/$_libmonome.tar.gz"
         "ease-mpe-$_third_party_ease_mpe.tar.gz::https://github.com/hjanetzek/ease-mpe/archive/$_third_party_ease_mpe.tar.gz")
-sha512sums=('9ed2357ad0cdb3581c7eed60d83412f2e86dfe53f5ffd2e92a4452eefc27ef529aabed2b398bede84759c4eab229de243a75d99d3685d12d307cc6ccc4089491'
+sha512sums=('dce1e931458704a9dbdc38d7a7872ecff2fe8962b2c3cde855fb3c4ded1133b03e5795c6b56ae166b6a720315cf4ea24670ae09277913ac245de2a7dfd2f04f8'
             '79b1cdf0f886da45049be37909cc45f031507ba1f10657fafea1d98bb9e69230054075e624f4dbb192ad9753d59fc6e8ab7636fd4e7956316d9c697921d4d965'
             'ae0930a7c9d131f33f6d7fcaaae16de78ee550765cd958311249b40a1cb4c8c158d0bd9c0b413ee5b79d64f2aa854ed385930bcce9d9f4000ed5c78d7855ee5a'
             'c44e02a88c60e055b3398618335fe0e0d64162fe364d543212331f2717edcc68d348b4c72e4eabe180f3ef48082c1b7eb1406ac57c07fe1f45963093bd25b887'
             '0ce6cdb775f9318275af72d05aceb95f7e706ccdab092f890f880c7de3c367309949db01840bc64c9978be133f1b33c4eb2a011cba76d7f8f83647cd728140ee'
             '92b78309a5002a1b0dc4ab88827e37a2e32574cb0824b700920f0922068341c82e8c440bfb284db3dbdd550e4d970af33fe8b14ada223e7bdd796b693d42e852'
             '9695b0c76f44c94bd76afe6a4c2504dcff188abee352594552616757f1bc6501cfd9f6a6fe034667fcab6acdb17fef982eb5ad204ced3575cf95977fad360083'
-            '0956a168770e135c5d862ff45b8d0553f8b8d5214aab03d01cd570d947b8ee210b270978909087e30e7f57b74efd47488308866c9a5be8b94cf5db41ee73d306')
+            'e8d19624e677101c96a324c1e38a24f94945f15ee0cc8163e0c52fbf12b1f247e00f79879c001c3496ab4c921a976a1820f0602eb7663e92195ecd293f559a23')
 
 prepare() {
 	cd "$srcdir/norns-ease-$_commit"
