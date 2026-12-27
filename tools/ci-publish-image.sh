@@ -8,7 +8,8 @@
 #
 #   tools/ci-publish-image.sh TAG NOTES_FILE FILE...
 #
-# Environment: GH_TOKEN (contents: write), GITHUB_REPOSITORY, GITHUB_RUN_ID.
+# Environment: GH_TOKEN (contents: write), GITHUB_REPOSITORY, GITHUB_RUN_ID; RELEASE_TITLE (the
+# title of a release this creates; default the QEMU image's).
 set -euo pipefail
 (($# >= 3)) || { sed -n '2,/^set /{/^set /d;s/^# \{0,1\}//;p}' "$0"; exit 2; }
 tag=$1 notes=$2
@@ -16,7 +17,7 @@ shift 2
 repo=${GITHUB_REPOSITORY:-hjanetzek/arch-builds}
 
 if ! gh release view "$tag" -R "$repo" >/dev/null 2>&1; then
-	gh release create "$tag" -R "$repo" --prerelease --title "zynthian QEMU image (latest build)" \
+	gh release create "$tag" -R "$repo" --prerelease --title "${RELEASE_TITLE:-zynthian QEMU image (latest build)}" \
 		--notes-file "$notes"
 fi
 id=$(gh api "repos/$repo/releases/tags/$tag" --jq .id)

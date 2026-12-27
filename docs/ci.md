@@ -18,6 +18,7 @@
 | `mdt-release.yml` | mdt's CI, by hand | microdexed-touch from an exact commit of mdt main, when mdt's packaging has a newer version |
 | `mdt-testing.yml` | mdt's CI, by hand | microdexed-touch from an exact commit (testing-* branches) into the repository mdt-testing |
 | `zynthian-image.yml` | Sundays, after a successful `zynthian-release.yml` (when zynthian-ui or uniwidgets changed), by hand | the public QEMU image (`tools/image-qemu.sh`, no VM), a KVM boot test, published to the release `zynthian-latest` ([qemu-image.md](qemu-image.md)) |
+| `duet-usb-image.yml` | by hand | the Lenovo Duet's USB stick image (`tools/image-chromebook.sh google-kukui`, arm64 runner), published to the release `duet-usb-latest` ([devices/google-kukui.md](devices/google-kukui.md)) |
 | `kernel-fork.yml` | the kernel fork's CI (hjanetzek/linux, nura-ci strand), by hand | a fork branch's series into its kernel PKGBUILD, built (aarch64) and published |
 
 ## Builds dispatched by the sources' CI
@@ -328,6 +329,7 @@ update moves `_fork_commit`, `_fork_series` and the tarball's sha512.
 | `linux-xiaomi-hermes-<ver>` | `pkgs/devices/linux-xiaomi-hermes` | [devices/xiaomi-hermes.md](devices/xiaomi-hermes.md) |
 | `linux-raspberrypi-rpi4-<ver>` | `pkgs/devices/linux-rpi4-rt` | [devices/rpi4.md](devices/rpi4.md) |
 | `linux-hardkernel-odroid-n2-<ver>` | `pkgs/devices/linux-odroid-n2-rt` | [devices/odroid-n2.md](devices/odroid-n2.md) |
+| `linux-google-kukui-<ver>` | `pkgs/devices/linux-google-kukui` | [devices/google-kukui.md](devices/google-kukui.md) |
 
 Without `recipe` in the payload, the recipe is the one whose `_fork_branch` is the branch's
 device (the branch without its version).

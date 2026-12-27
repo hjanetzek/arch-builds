@@ -1,0 +1,93 @@
+# The Lenovo IdeaPad Duet's USB stick image (docs/devices/google-kukui.md): Arch Linux ARM with
+# linux-google-kukui (a signed kpart in KERN-A and KERN-B), device-google-kukui and zynthian's
+# kiosk, root=PARTUUID of the stick's root partition, from the published arch-builds repository and
+# ALARM's (tools/image-chromebook.sh google-kukui), natively on an arm64 runner. The user jeff gets
+# the repository owner's GitHub SSH keys (public keys; https://github.com/<owner>.keys). Published
+# to the release duet-usb-latest without a gap (tools/ci-publish-image.sh):
+# arch-google-kukui-usb.img.zst (split in .00, .01, ... above GitHub's 2 GiB asset limit),
+# arch-google-kukui-usb.packages.txt, vmlinux.kpart, SHA256SUMS.
+#
+# When: by hand (gh workflow run duet-usb-image.yml [-f publish=false]).
+name: duet-usb-image
+on:
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: "publish to the release duet-usb-latest (else only build; the files are the run's artifact)"
+        type: boolean
+        default: true
+
+concurrency: { group: duet-usb-image, cancel-in-progress: false }
+permissions: { contents: read }
+
+jobs:
+  image:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 150
+    permissions: { contents: write }
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TAG: duet-usb-latest
+      NAME: arch-google-kukui-usb
+    steps:
+      - uses: actions/checkout@v7
+        with: { ref: main, persist-credentials: false }
+      - name: Work space
+        run: |
+          df -h / /mnt 2>/dev/null || df -h /
+          # room for the root filesystem (container, export, image): the preinstalled toolchains out
+          sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache/CodeQL || true
+          d=$GITHUB_WORKSPACE/out/images/google-kukui
+          if [ -d /mnt ] && [ "$(df --output=avail /mnt | tail -n 1)" -gt "$(df --output=avail / | tail -n 1)" ]; then
+            sudo mkdir -p /mnt/image && sudo chown "$(id -u):$(id -g)" /mnt/image
+            d=/mnt/image
+          fi
+          mkdir -p "$d"
+          echo "OUT=$d" >> "$GITHUB_ENV"
+          df -h / "$d"
+      - name: SSH keys (the repository owner's GitHub keys)
+        run: |
+          curl -fsSL "https://github.com/${{ github.repository_owner }}.keys" > "$RUNNER_TEMP/keys.pub"
+          ssh-keygen -lf "$RUNNER_TEMP/keys.pub"
+      - name: Build (tools/image-chromebook.sh google-kukui)
+        run: |
+          t=$(date +%s)
+          SSH_KEYS=$RUNNER_TEMP/keys.pub tools/image-chromebook.sh google-kukui --out "$OUT"
+          {
+            echo "### $NAME.img.zst: $(stat -c %s "$OUT/$NAME.img.zst") bytes, built in $(( $(date +%s) - t )) s"
+            echo "$(wc -l < "$OUT/$NAME.packages.txt") packages; $(grep -E '^(linux-google-kukui|device-google-kukui|zynthian-ui|zynthian-kiosk|alsa-ucm-conf-cros|nura-powerkey) ' "$OUT/$NAME.packages.txt" | tr '\n' ',' | sed 's/,$//; s/,/, /g')"
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+          df -h "$OUT"
+      - name: Split above 2 GiB
+        run: |
+          cd "$OUT"
+          if [ "$(stat -c %s "$NAME.img.zst")" -gt $(( 2000 * 1024 * 1024 )) ]; then
+            split -d -b 1900M "$NAME.img.zst" "$NAME.img.zst."
+            rm "$NAME.img.zst"
+            sha256sum "$NAME".img.zst.* >> SHA256SUMS
+          fi
+          ls -la
+      - name: Files (artifact)
+        if: ${{ github.event_name == 'workflow_dispatch' && !inputs.publish }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: duet-usb
+          path: ${{ env.OUT }}/*
+          retention-days: 3
+      - name: Publish (release duet-usb-latest)
+        if: ${{ inputs.publish }}
+        env:
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          RELEASE_TITLE: "Lenovo Duet: Arch Linux ARM USB stick image (latest build)"
+        run: |
+          cd "$OUT"
+          files=$(ls "$NAME".img.zst* "$NAME.packages.txt" vmlinux.kpart SHA256SUMS)
+          # shellcheck disable=SC2086 # a list
+          "$GITHUB_WORKSPACE"/tools/ci-publish-image.sh "$TAG" "$GITHUB_WORKSPACE"/tools/image-chromebook/release-notes-google-kukui.md $files
+          # parts of an earlier image that this one doesn't have
+          id=$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/$TAG" --jq .id)
+          gh api "repos/$GITHUB_REPOSITORY/releases/$id/assets?per_page=100" --paginate --jq '.[] | "\(.id) \(.name)"' |
+            while read -r aid n; do
+              case $n in "$NAME".img.zst*) grep -qxF "$n" <<<"$files" || { echo "deleting stale $n"; gh api -X DELETE "repos/$GITHUB_REPOSITORY/releases/assets/$aid"; } ;; esac
+            done
+          for f in $files; do echo "- https://github.com/$GITHUB_REPOSITORY/releases/download/$TAG/$f"; done >> "$GITHUB_STEP_SUMMARY"
