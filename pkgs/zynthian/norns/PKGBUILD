@@ -42,11 +42,13 @@ license=('GPL-3.0-only')
 _depends=('glibc' 'libgcc' 'libstdc++' 'lua53' 'cairo' 'freetype2' 'liblo' 'libsndfile'
           'systemd-libs' 'libevdev' 'nng' 'jack' 'supercollider' 'sc3-plugins' 'python' 'bash')
 # glib2: in the pkg-config list, but nothing links it
-makedepends=("${_depends[@]}" 'sdl2-compat' 'curl' 'avahi'
+# python-pytest: configure needs it (norns-ease ecea120d: the ctest norns-host runs norns_host's
+# pytest suite)
+makedepends=("${_depends[@]}" 'sdl2-compat' 'curl' 'avahi' 'python-pytest'
              'clang' 'cmake' 'ninja' 'pkgconf' 'concurrentqueue' 'glib2')
 checkdepends=('lua53' 'python')
 _optdepends=('jack-example-tools: jack_connect/jack_lsp (else norns uses its own in /usr/lib/norns/bin)'
-            'pyside6: the Qt viewer of share/norns/python/norns_display.py (or python-pyqt6, python-pyqt5)')
+            'pyside6: the Qt viewer norns_host.display (or python-pyqt6, python-pyqt5)')
 # clang with Arch's LTO flags (-flto=auto is GCC's)
 options=('!lto')
 source=("norns-ease-$_commit.tar.gz::https://github.com/hjanetzek/norns-ease/archive/$_commit.tar.gz"
