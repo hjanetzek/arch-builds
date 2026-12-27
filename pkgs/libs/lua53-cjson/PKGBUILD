@@ -1,0 +1,48 @@
+# Maintainer: arch-builds <https://github.com/hjanetzek/arch-builds>
+# lua-cjson (fast JSON for Lua) for Lua 5.3: /usr/lib/lua/5.3/cjson.so, which lua5.3's default
+# package.cpath finds. For norns scripts (amenbreak's require("cjson")) and the lua5.3 programs
+# they start; inside matron, require("cjson") is norns' own built-in copy (norns-ease's
+# lua/core/virtual_home.lua preloads it), so this is for everything outside matron. After the
+# AUR's lua53-cjson (2.1.0.20-1): OpenResty's maintained fork, the AUR's layout (cjson.so,
+# cjson/util.lua, lua532json and json2lua53 so as not to clash with a lua-cjson), for x86_64 and
+# aarch64; the tests' data and scripts aren't installed (the AUR's no-tests.patch, here
+# rm), check() runs them instead.
+pkgname=lua53-cjson
+pkgver=2.1.0.20
+pkgrel=1
+_lua_version=5.3
+pkgdesc="Fast JSON parsing and encoding support for Lua 5.3"
+arch=('x86_64' 'aarch64')
+url="https://github.com/openresty/lua-cjson"
+license=('MIT')
+depends=('lua53' 'glibc')
+checkdepends=('perl')
+source=("lua-cjson-$pkgver.tar.gz::$url/archive/refs/tags/$pkgver.tar.gz")
+sha512sums=('513451522fa0e1674c51315ac620a47740dd899a22f9fa7208a45b25438053787955948a1a811095f5426356dc66b6e6cfcb00cd4b2b822e0ead1fb838c0eeb8')
+
+_make() {
+	make PREFIX=/usr LUA_VERSION=$_lua_version LUA_INCLUDE_DIR=/usr/include/lua$_lua_version \
+		CFLAGS="$CFLAGS -Wall -DNDEBUG" "$@"
+}
+
+build() {
+	cd lua-cjson-$pkgver
+	_make
+}
+
+check() {
+	cd lua-cjson-$pkgver/tests
+	perl genutf8.pl
+	LUA_CPATH="../?.so" LUA_PATH="../lua/?.lua" lua$_lua_version test.lua
+}
+
+package() {
+	cd lua-cjson-$pkgver
+	_make DESTDIR="$pkgdir" install install-extra
+	rm -r "$pkgdir"/usr/share/lua/$_lua_version/cjson/tests
+	install -Dm644 LICENSE -t "$pkgdir"/usr/share/licenses/$pkgname/
+	# lua5.3, and names that don't clash with a lua-cjson
+	sed -i "1s|env lua\$|&$_lua_version|" "$pkgdir"/usr/bin/lua2json "$pkgdir"/usr/bin/json2lua
+	mv "$pkgdir"/usr/bin/lua2json "$pkgdir"/usr/bin/lua${_lua_version/./}2json
+	mv "$pkgdir"/usr/bin/json2lua "$pkgdir"/usr/bin/json2lua${_lua_version/./}
+}
