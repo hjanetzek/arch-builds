@@ -1,0 +1,46 @@
+# Maintainer: arch-builds <https://github.com/hjanetzek/arch-builds>
+# BBC's audiowaveform (waveform data and PNG images from audio files), for norns scripts
+# (amenbreak's lib/sample.lua runs it for its waveform views). After the AUR's audiowaveform
+# (1.11.1-1), for x86_64 and aarch64, with the unit tests: upstream builds them against a
+# googletest source tree (googletest/ in the sources; 1.12.1 as the README says, the last release
+# that builds as C++11, which CMakeLists.txt sets).
+pkgname=audiowaveform
+pkgver=1.11.1
+pkgrel=1
+_gtest=1.12.1
+pkgdesc="Generate waveform data and render waveform images from audio files"
+arch=('x86_64' 'aarch64')
+url="https://codeberg.org/chrisn/audiowaveform"
+license=('GPL-3.0-only')
+depends=('libmad' 'libsndfile' 'libid3tag' 'gd' 'boost-libs' 'glibc' 'libstdc++' 'libgcc')
+makedepends=('cmake' 'boost')
+source=("$pkgname-$pkgver.tar.gz::https://codeberg.org/chrisn/audiowaveform/archive/$pkgver.tar.gz"
+	"googletest-$_gtest.tar.gz::https://github.com/google/googletest/archive/refs/tags/release-$_gtest.tar.gz")
+sha512sums=('a609d66ca63790fe714bdc66d0a585637cd4988cfd41d1c7f5dc0084abf763f9fa9b2e30c687ae63d30841220d08541929e7af904eefe81ff9d975d9f3954fbd'
+            'a9104dc6c53747e36e7dd7bb93dfce51a558bd31b487a9ef08def095518e1296da140e0db263e0644d9055dbd903c0cb69380cb2322941dbfb04780ef247df9c')
+
+prepare() {
+	ln -sfn ../googletest-release-$_gtest $pkgname/googletest
+}
+
+build() {
+	cd $pkgname
+	# CMakeLists.txt sets its own CMAKE_CXX_FLAGS (-std=c++11 and warnings) over the cache
+	cmake -B build -S . \
+		-DENABLE_TESTS=1 \
+		-DCMAKE_BUILD_TYPE=Release \
+		-DCMAKE_INSTALL_PREFIX=/usr
+	cmake --build build
+}
+
+check() {
+	# the tests read test/data relative to the build directory (upstream: make test in build/)
+	cd $pkgname/build
+	ctest --output-on-failure
+	./audiowaveform --version
+}
+
+package() {
+	DESTDIR="$pkgdir" cmake --install $pkgname/build
+	install -Dm644 $pkgname/README.md -t "$pkgdir"/usr/share/doc/$pkgname/
+}
