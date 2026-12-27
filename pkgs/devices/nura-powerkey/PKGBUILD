@@ -1,0 +1,36 @@
+# Maintainer: arch-builds <https://github.com/hjanetzek/arch-builds>
+# Converted from nura-builds aports/base/nura-powerkey (1-r2, dc4ab7a; its systemd subpackage).
+# The power key switches the screen off and on (backlight bl_power 4, the touchscreen inhibited
+# while dark), for tablets and phones running zynthian without a desktop (the Lenovo Duet:
+# device-google-kukui). Devices found by capability; overrides in /etc/default/nura-powerkey
+# (POWERKEY_NAME, TOUCH_NAMES, BACKLIGHT). logind ignores the key (logind.conf.d); the preset
+# enables the service (post_install runs systemctl preset, as postmarketOS' trigger does).
+pkgname=nura-powerkey
+pkgver=1
+pkgrel=1
+pkgdesc="Power key switches the screen (backlight and touchscreen)"
+arch=('any')
+url="https://github.com/hjanetzek/nura-builds"
+license=('MIT')
+# sh, dd, od, logger
+depends=('sh' 'coreutils' 'util-linux')
+install=nura-powerkey.install
+source=(nura-powerkey.sh
+	nura-powerkey.service
+	50-nura-powerkey.conf
+	80-nura-powerkey.preset
+	LICENSE)
+sha512sums=('fa6aa82e38b2776abdff5cef9c400b4b009c2be2b6cf89f1534bba3adde9ae811c323d38f93a7d135f5a4888d5ae772c7645146e4a35750cbf63bad018a3e4f3'
+            '11b3237e8c5ec19c46336daa98c5aff6eccc8ab06f550dec9c6534291248a2fe0847ea755573d83f5fc1699edbbb3aea6b8101099a9ee9a8c42b32f3ba74df32'
+            '5b7f1d31bf849a6bfec5c630b253c09bae2a67d5ac31ba7ab1aabe97493da8991b6a1d05db1b0272f66bc2dd333f5a3634a967b9711f883025b89e89cb5f0af3'
+            '464183607d95961ac46ed92b793167ea47b8d423f8cb241d6476605715f6c564906217ebb269d048eca655b5234b31463635cb36c8710102b8b92ea53745d667'
+            'de0bda53f38e0e77a19879165b48487d76b08d502f139700b4b64160b0ac745d82c4afd050381e33c1d006341ade15e5966f05a1f7ec04b015eec83b5ce1e2c5')
+
+package() {
+	install -Dm755 nura-powerkey.sh "$pkgdir"/usr/lib/nura-powerkey/nura-powerkey
+	sed 's|/usr/libexec/nura-powerkey|/usr/lib/nura-powerkey/nura-powerkey|' nura-powerkey.service |
+		install -Dm644 /dev/stdin "$pkgdir"/usr/lib/systemd/system/nura-powerkey.service
+	install -Dm644 50-nura-powerkey.conf -t "$pkgdir"/usr/lib/systemd/logind.conf.d/
+	install -Dm644 80-nura-powerkey.preset -t "$pkgdir"/usr/lib/systemd/system-preset/
+	install -Dm644 LICENSE -t "$pkgdir"/usr/share/licenses/$pkgname/
+}
