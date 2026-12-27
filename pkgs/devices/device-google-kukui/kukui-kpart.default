@@ -5,4 +5,4 @@
 # no: only make /boot/vmlinux.kpart (dd it yourself)
 KPART_UPDATE=yes
 # the kernel command line after "kern_guid=%U root=PARTUUID=<root> rootwait rw noinitrd"
-CMDLINE="console=tty0 loglevel=4"
+CMDLINE="console=tty0 loglevel=4 systemd.gpt_auto=0"

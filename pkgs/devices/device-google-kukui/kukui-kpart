@@ -42,7 +42,7 @@ set -euo pipefail
 
 KEYDIR=/usr/share/kukui-kpart
 KPART_UPDATE=yes
-CMDLINE="console=tty0 loglevel=4"
+CMDLINE="console=tty0 loglevel=4 systemd.gpt_auto=0"
 [ -f /etc/default/kukui-kpart ] && . /etc/default/kukui-kpart
 
 say() { echo "kukui-kpart: $*" >&2; }
