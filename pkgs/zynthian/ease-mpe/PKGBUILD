@@ -17,8 +17,8 @@
 # The base (0.3.0, ease_mpe.__version__ = native/meson.build's version) stays: raise it by hand
 # with ease-mpe's version.
 pkgname=ease-mpe
-_commit=37ae207d910b4d42314b8561c9ebbd2621c81753
-pkgver=0.7.0_git20261227010240
+_commit=e639cd4bf5a7598bca0e9ce058b9ff9aed95660e
+pkgver=0.8.0_git20261227121159
 pkgrel=1
 pkgdesc="A touchscreen MPE instrument (isomorphic keygrid), also a library and a QML module for hosts"
 arch=('x86_64' 'aarch64' 'armv7h')
@@ -28,10 +28,11 @@ license=('GPL-3.0-or-later')
 # pyside6 depends on it, named for namcap); alsa-lib: loaded through ctypes (namcap can't see
 # that); hicolor-icon-theme: the icon's directory
 depends=('glibc' 'jack' 'python' 'pyside6' 'qt6-declarative' 'alsa-lib' 'hicolor-icon-theme')
+optdepends=('norns: norns_host, the norns screen in the combined surface view')
 makedepends=('meson' 'python-build' 'python-installer' 'python-setuptools' 'python-wheel')
 provides=('libeasempe.so')
 source=("$pkgname-$_commit.tar.gz::https://github.com/hjanetzek/ease-mpe/archive/$_commit.tar.gz")
-sha512sums=('cafbc0cea91262ef3c44a9d6b93034d6d974c2c645adafe7cac1c5dbd97d85146917c0b44cb4ac3cb9a40d0f80c8a342b61aa9e436438d42f8aa9998c826c743')
+sha512sums=('e8d19624e677101c96a324c1e38a24f94945f15ee0cc8163e0c52fbf12b1f247e00f79879c001c3496ab4c921a976a1820f0602eb7663e92195ecd293f559a23')
 
 build() {
 	cd "$pkgname-$_commit"
