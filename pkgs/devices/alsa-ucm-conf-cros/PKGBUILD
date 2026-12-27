@@ -1,0 +1,24 @@
+# Maintainer: arch-builds <https://github.com/hjanetzek/arch-builds>
+# ALSA UCM configurations for Chromebooks (WeirdTreeThing's overlay of alsa-ucm-conf), as pmaports'
+# device/community/alsa-ucm-conf-cros (0.8 there; 0.9 is what Nura runs on the Duet). Not in Arch,
+# ALARM or the AUR. Needed on the Lenovo Duet (google-kukui): its card mt8183_mt6358_ts3a227_max98357
+# has no UCM in alsa-ucm-conf 1.2.16 (upstreamed after it). Like pmaports, only ucm2/ (the
+# additions; overrides/ replaces upstream files and stays out): none of its files is in Arch's
+# alsa-ucm-conf (checked against 1.2.16.1), so no conflicts.
+pkgname=alsa-ucm-conf-cros
+pkgver=0.9
+pkgrel=1
+pkgdesc="ALSA UCM configuration for ChromeOS devices (MT8183 kukui and others)"
+arch=('any')
+url="https://github.com/WeirdTreeThing/alsa-ucm-conf-cros"
+license=('BSD-3-Clause')
+depends=('alsa-ucm-conf')
+source=("$pkgname-$pkgver.tar.gz::$url/archive/refs/tags/$pkgver.tar.gz")
+sha512sums=('3ea3ddde365cfcac2b0b31a7d4a2a5bd12371d262cc78a33233638324c4c7a39f5243c1741ddcebcaa386eddc3464adc8b43ed7ec15502ffe9292c9ace30458c')
+
+package() {
+	cd $pkgname-$pkgver
+	install -d "$pkgdir"/usr/share/alsa
+	cp -r --no-preserve=ownership ucm2 "$pkgdir"/usr/share/alsa/
+	install -Dm644 LICENSE -t "$pkgdir"/usr/share/licenses/$pkgname/
+}
