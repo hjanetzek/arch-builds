@@ -39,7 +39,7 @@ cd "$ROOT"
 # (ease: zynthian's asyncli plus the topic branches), DrivenByMoss' Rust port (main; normally
 # moved by drivenbymoss-rust's CI: drivenbymoss-release.yml), uniwidgets (master, as nura-builds'
 # zynthian targets; also moved with every zynthian-ui release and testing build), ease-mpe (main,
-# as nura-builds' zynthian targets) and clapjack (main: jalv with CLAP plugins; a pinned recipe in
+# as nura-builds' zynthian targets; normally moved by its CI: ease-mpe-release.yml) and clapjack (main: jalv with CLAP plugins; a pinned recipe in
 # nura-builds) and norns (norns-ease main; normally moved by its CI: norns-release.yml).
 # zynthian-data and zynthian-sys-config follow upstream zynthian's repositories
 # (fixed commits): not here.
@@ -48,7 +48,8 @@ cd "$ROOT"
 # force-pushed branch, a head older than the recipe's commit is still moved to (pkgrel up); move:
 # moved by tools/recipe-move.py, whose handler also moves the recipe's other pinned sources and
 # takes the version's base from the source (norns: update/version.txt, the git submodules'
-# archives, libmonome; its pkgver <base>_p<the commit's time>); "-": none).
+# archives, libmonome; its pkgver <base>_p<the commit's time>; ease-mpe: native/meson.build's
+# version, pkgver <base>_git<the commit's time>); "-": none).
 BRANCHES="
 pkgs/zynthian/zynthian-ui          hjanetzek/zynthian-ui        main     time,dispatch
 pkgs/zynthian/zynthian-ui-testing  hjanetzek/zynthian-ui        testing  time,dispatch
@@ -59,7 +60,7 @@ pkgs/zynthian/zynthian-packages    hjanetzek/zynthian-packages  ease     -
 pkgs/zynthian/zynthian-jalv        hjanetzek/jalv               ease-1.10     -
 pkgs/zynthian/drivenbymoss         hjanetzek/drivenbymoss-rust  main     dispatch
 pkgs/zynthian/uniwidgets           hjanetzek/uniwidgets         master   time
-pkgs/zynthian/ease-mpe             hjanetzek/ease-mpe           main     time
+pkgs/zynthian/ease-mpe             hjanetzek/ease-mpe           main     dispatch,move
 pkgs/zynthian/clapjack             hjanetzek/clapjack           main     time
 pkgs/zynthian/norns                hjanetzek/norns-ease         main     dispatch,move
 pkgs/zynthian/zynthian-ui-tomita   hjanetzek/zynthian-ui        strand/port time,forced

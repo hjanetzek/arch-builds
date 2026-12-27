@@ -12,10 +12,11 @@
 #   (pyproject's extra "gui": declared here).
 # The desktop file and the icon: meson's -Dinstall_data=true.
 #
-# Follows ease-mpe's branch main (tools/track-branches.sh: _commit, pkgver <base>_git<commit
-# time>, checksum), moved by track.yml; nura-builds builds it from a checkout of main (--src).
-# The base (0.3.0, ease_mpe.__version__ = native/meson.build's version) stays: raise it by hand
-# with ease-mpe's version.
+# Follows ease-mpe's branch main: moved by ease-mpe's CI (repository_dispatch ease-mpe-release,
+# .github/workflows/ease-mpe-release.yml), track.yml as the fallback; both through
+# tools/recipe-move.py (_commit, pkgver <base>_git<commit time>, checksum), which takes the base
+# from the source: native/meson.build's project() version (= ease_mpe.__version__). Nothing to
+# raise by hand. nura-builds builds it from a checkout (--src) of the zynthian target.
 pkgname=ease-mpe
 _commit=e639cd4bf5a7598bca0e9ce058b9ff9aed95660e
 pkgver=0.8.0_git20261227121159

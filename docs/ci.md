@@ -14,6 +14,7 @@
 | `ui-ref-test.yml` | by hand (qt6-port) | zynthian-ui (Tk UI) from any ref of hjanetzek/zynthian-ui built and run through the snapshot test with runtime checks; never published (artifacts only) |
 | `drivenbymoss-release.yml` | drivenbymoss-rust's CI, by hand | drivenbymoss from an exact commit of drivenbymoss-rust main (track.yml: the fallback) |
 | `norns-release.yml` | norns-ease's CI, by hand | norns from an exact commit of norns-ease main (track.yml: the fallback) |
+| `ease-mpe-release.yml` | ease-mpe's CI, by hand | ease-mpe from an exact commit of ease-mpe main (track.yml: the fallback) |
 | `mdt-release.yml` | mdt's CI, by hand | microdexed-touch from an exact commit of mdt main, when mdt's packaging has a newer version |
 | `mdt-testing.yml` | mdt's CI, by hand | microdexed-touch from an exact commit (testing-* branches) into the repository mdt-testing |
 | `zynthian-image.yml` | Sundays, after a successful `zynthian-release.yml` (when zynthian-ui or uniwidgets changed), by hand | the public QEMU image (`tools/image-qemu.sh`, no VM), a KVM boot test, published to the release `zynthian-latest` ([qemu-image.md](qemu-image.md)) |
@@ -44,6 +45,7 @@ SHA (a branch name is refused: the run would build whatever the branch is when i
 | `anton-ctrl-testing` | `anton-ctrl-testing.yml` | `anton-ctrl-testing <SHA>` | anton-ctrl → releases `anton-ctrl-testing-x86_64`, `-aarch64` |
 | `drivenbymoss-release` | `drivenbymoss-release.yml` | `drivenbymoss-release <SHA>` | drivenbymoss → releases `x86_64`, `aarch64` |
 | `norns-release` | `norns-release.yml` | `norns-release <SHA>` | norns → releases `x86_64`, `aarch64` |
+| `ease-mpe-release` | `ease-mpe-release.yml` | `ease-mpe-release <SHA>` | ease-mpe → releases `x86_64`, `aarch64` |
 | `mdt-release` | `mdt-release.yml` | `mdt-release <SHA>` | microdexed-touch → releases `x86_64`, `aarch64` |
 | `mdt-testing` | `mdt-testing.yml` | `mdt-testing <SHA>` | microdexed-touch → releases `mdt-testing-x86_64`, `-aarch64` |
 
@@ -58,7 +60,7 @@ gh run watch -R hjanetzek/arch-builds <id> --exit-status
 By hand: `gh workflow run <file> -f ref=<SHA>` (event workflow_dispatch, same run-name).
 
 **The token** (secret `ZYNTHIAN_ARCH_DISPATCH_TOKEN` in zynthian-ui and anton-ctrl,
-`ARCH_DISPATCH_TOKEN` in mdt and drivenbymoss-rust): a
+`ARCH_DISPATCH_TOKEN` in mdt, drivenbymoss-rust, norns-ease and ease-mpe): a
 fine-grained personal access token with access to `hjanetzek/arch-builds` only, permissions
 **Contents: read and write** (the dispatches endpoint needs it) and **Actions: read** (finding and
 watching the run). It doesn't need more: the workflows here push and publish with their own
@@ -105,7 +107,8 @@ CI doesn't count that as a failure).
 ### Concurrency
 
 - Release workflows: one group per workflow (`zynthian-release`, `ease-release`,
-  `anton-ctrl-release`, `drivenbymoss-release`, `mdt-release`), never
+  `anton-ctrl-release`, `drivenbymoss-release`, `norns-release`, `ease-mpe-release`,
+  `mdt-release`), never
   cancelled; dispatches queue. GitHub keeps one pending run per group: a third dispatch while one
   runs and one waits replaces the waiting one (cancelled); the newer commit contains it.
 - Testing workflows: no workflow-level group (it would cancel a publish too). Their build jobs
@@ -156,13 +159,15 @@ track.yml`, or `gh workflow run build.yml -f packages=zyncoder-testing -f publis
 
 ### ease-mpe: main's head, no tags
 
-ease-mpe (the touchscreen MPE instrument and its QML module; zynthian-ui's Qt6 port is to depend
-on it) is a tracked recipe since 2026-12-20 like uniwidgets (`tools/track-branches.sh`, branch
-`main`, flag `time`: `pkgver` `0.2.0_git<commit time>`), as nura-builds builds it from a checkout
-of main with every zynthian build. Only track.yml moves it (no dispatch, not moved with
-zynthian-ui releases yet), within three hours of a push. The base `0.2.0` (`ease_mpe.__version__`)
-stays until raised by hand. `arch=any` for now: when the native library (libeasempe) arrives,
-the recipe becomes arch-specific and gains jack.
+ease-mpe (the touchscreen MPE instrument, the native library libeasempe and its QML module;
+zynthian-ui's Qt6 port is to depend on it) is a tracked recipe since 2026-12-20
+(`tools/track-branches.sh`, branch `main`), as nura-builds builds it from a checkout of main with
+every zynthian build. Since 2026-12-27 ease-mpe's CI moves it (`ease-mpe-release.yml`, flags
+`dispatch,move`: track.yml leaves a tip younger than three hours to the dispatch and is the
+fallback). Both move it with `tools/recipe-move.py` (handler `ease-mpe`, scheme `git-time`):
+`pkgver` `<base>_git<commit time>`, the base from the source, `native/meson.build`'s `project()`
+version (= `ease_mpe.__version__`; 0.8.0 then), so a new ease-mpe version needs no recipe edit.
+Not moved with zynthian-ui releases.
 
 ### clapjack: main's head
 

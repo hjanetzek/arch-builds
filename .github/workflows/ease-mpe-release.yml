@@ -1,0 +1,85 @@
+# ease-mpe (the touchscreen MPE instrument, libeasempe and the QML module EaseMpe) from an exact
+# commit of hjanetzek/ease-mpe main, built and published to the releases x86_64 and aarch64,
+# started by ease-mpe's CI (repository_dispatch ease-mpe-release; a token with this repository's
+# dispatch right lives there, secret ARCH_DISPATCH_TOKEN) or by hand. As norns-release.yml and
+# nura-builds' ease-mpe-release.yml.
+#
+#   POST /repos/hjanetzek/arch-builds/dispatches
+#   {"event_type": "ease-mpe-release", "client_payload": {"ref": "<full SHA>"}}
+#   gh workflow run ease-mpe-release.yml -f ref=<full SHA>
+#
+# 1. pkgs/zynthian/ease-mpe set to the commit (tools/track-branches.sh --ref, which leaves it to
+#    tools/recipe-move.py: _commit, pkgver <native/meson.build's version>_git<the commit's time>,
+#    the checksum), committed and pushed to main (tools/ci-push.sh); a commit not newer than the
+#    recipe's: green, nothing built (a repeated or late dispatch)
+# 2. build.yml for ease-mpe on both architectures with publish, found by its title ("build: ...
+#    (ease-mpe-release <SHA>)") and waited for
+# 3. both releases checked for the new ease-mpe (a green build isn't a published package)
+# Red when 2 or 3 fails: ease-mpe's CI can watch this run (it finds it by the title).
+# track.yml still follows ease-mpe main as the fallback (a tip younger than three hours is left to
+# this workflow).
+name: ease-mpe-release
+run-name: ease-mpe-release ${{ inputs.ref || github.event.client_payload.ref }}
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: "ease-mpe commit (full 40-hex SHA)"
+        type: string
+        required: true
+  repository_dispatch:
+    types: [ease-mpe-release]
+
+# one release at a time, never cancelled (GitHub keeps one pending run per group: a third
+# dispatch replaces the pending one, whose commit the newer one contains)
+concurrency: { group: ease-mpe-release, cancel-in-progress: false }
+permissions: { contents: read }
+
+jobs:
+  release:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 300
+    permissions: { contents: write, actions: write }
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REF: ${{ inputs.ref || github.event.client_payload.ref }}
+      DIR: pkgs/zynthian/ease-mpe
+      RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+    steps:
+      - uses: actions/checkout@v7
+        with: { ref: main }
+      - name: Recipe at the commit
+        id: recipe
+        run: |
+          [[ $REF =~ ^[0-9a-f]{40}$ ]] || { echo "ref '$REF' isn't a full commit SHA"; exit 1; }
+          git config user.name "arch-builds ease-mpe-release"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          TRACK_VIA="ease-mpe-release.yml ($RUN_URL)" \
+            tools/ci-push.sh moved.txt tools/track-branches.sh --commit --only "${DIR##*/}" --ref "$REF"
+          read -r commit ver < <(bash -c '. "$1"; echo "$_commit $pkgver-$pkgrel"' - "$DIR/PKGBUILD")
+          if [ "$commit" != "$REF" ]; then
+            echo "### ease-mpe ${REF:0:12}: the recipe is past it (${commit:0:12}, $ver): nothing to do" | tee -a "$GITHUB_STEP_SUMMARY"
+            echo "go=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          echo "### ease-mpe $ver (${REF:0:12})" >> "$GITHUB_STEP_SUMMARY"
+          { echo "go=true"; echo "version=$ver"; } >> "$GITHUB_OUTPUT"
+          # already published (track.yml's fallback was first, or a repeated dispatch): no build
+          if tools/ci-check-release.sh ease-mpe "$ver" x86_64 aarch64 2>/dev/null; then
+            echo "already published" | tee -a "$GITHUB_STEP_SUMMARY"
+            echo "build=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "build=true" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Build and publish (build.yml)
+        if: ${{ steps.recipe.outputs.build == 'true' }}
+        run: |
+          tools/ci-run-workflow.sh --retry-cancelled 3 build.yml "ease-mpe-release $REF" \
+            -f packages="$DIR" -f arch=both -f publish=true -f test=false -f reason="ease-mpe-release $REF"
+      - name: Published?
+        if: ${{ steps.recipe.outputs.go == 'true' && !cancelled() }}
+        env:
+          VERSION: ${{ steps.recipe.outputs.version }}
+        run: |
+          tools/ci-check-release.sh ease-mpe "$VERSION" x86_64 aarch64
+          echo "ease-mpe $REF released" | tee -a "$GITHUB_STEP_SUMMARY"

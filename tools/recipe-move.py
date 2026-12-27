@@ -21,6 +21,8 @@ release-manifest.py pins sees it):
     Not a newer pkgver (the same day, or an older date): pkgver stays, pkgrel + 1.
   - p-time: as git-date, with pkgver <base>_p<the committer date-time, UTC: YYYYMMDDhhmmss>
     (drivenbymoss: the zynthian runs published such versions).
+  - git-time: as p-time, with pkgver <base>_git<YYYYMMDDhhmmss> (arch-builds' ease-mpe: the
+    track-branches.sh "time" versions it had before).
   - release: _commit, pkgver the source's version (version: file and pattern); the same version:
     pkgrel + 1.
   - tag: pkgver from a tag at the commit (the request's ref if it is one, else the highest
@@ -70,6 +72,7 @@ HEX40 = re.compile(r"[0-9a-f]{40}")
 
 CMAKE_VERSION = r"^\s*project\s*\(\s*[\w.+-]+\s+VERSION\s+([0-9][0-9.]*)"
 CARGO_VERSION = r'^version\s*=\s*"([0-9][0-9.]*)"'  # the first one: [package]'s
+MESON_VERSION = r"^\s*version\s*:\s*'([0-9][0-9.]*)'"  # the first one: project()'s
 # pkgname -> scheme and extras (the module docstring)
 HANDLERS = {
     "zynthian-jalv": {"scheme": "git-date"},
@@ -93,6 +96,9 @@ HANDLERS = {
                   "third-party/ease-mpe": "_third_party_ease_mpe",
               },
               "file_pins": {"_libmonome": ("linux/README.md", r"libmonome checkout ([0-9a-f]{40})")}},
+    # ease-mpe: the base is native/meson.build's project() version (= ease_mpe.__version__); moved
+    # by arch-builds' ease-mpe-release.yml (nura-builds builds it from the zynthian target's checkout)
+    "ease-mpe": {"scheme": "git-time", "version": ("native/meson.build", MESON_VERSION)},
 }
 # scheme "tool": the command per recipe kind ({sha}, {file}), run in the repository's root; it
 # rewrites the recipe when the commit is newer than the recipe's version (else leaves it)
@@ -524,15 +530,15 @@ def move_one(name, comp, recipe, opts, tmp):
                        f"({show(kind, *old)}): {want[:12]}'s version isn't newer")
         ver = (new["pkgver"], new["pkgrel"])
     else:
-        if scheme in ("git-date", "p-time", "release"):
+        if scheme in ("git-date", "p-time", "git-time", "release"):
             if not info["commit"]:
                 raise Fail(f"{recipe['path']} has no _commit")
             if info["commit"] != have:
                 raise Fail(f"{recipe['path']}: _commit isn't the source's commit")
             text = set_var(text, "_commit", have, want)
         srcver = source_version(slug, want, h["version"]) if h.get("version") else None
-        if scheme in ("git-date", "p-time"):
-            sep, digits = ("_git", 8) if scheme == "git-date" else ("_p", 14)
+        if scheme in ("git-date", "p-time", "git-time"):
+            sep, digits = {"git-date": ("_git", 8), "p-time": ("_p", 14), "git-time": ("_git", 14)}[scheme]
             m = re.fullmatch(rf"(.*){sep}(\d{{{digits}}})", info["pkgver"])
             if not m:
                 raise Fail(f"pkgver {info['pkgver']} doesn't end in {sep}<{'YYYYMMDDhhmmss'[:digits]}>")
