@@ -18,9 +18,10 @@ pkgdesc="Controller support for zynthian (DrivenByMoss Rust port): core library,
 arch=('x86_64' 'aarch64' 'armv7h')
 url="https://github.com/hjanetzek/drivenbymoss-rust"
 license=('LGPL-3.0-only AND GPL-2.0-or-later')
-depends=('glibc' 'libgcc' 'libstdc++' 'python')
-# python: compileall in package(); cmake, ninja: libdbm_nihost (C++, no ALSA)
-makedepends=('cargo' 'cmake' 'ninja')
+depends=('glibc' 'libgcc' 'libstdc++' 'python' 'jack')
+# python: compileall in package(); cmake, ninja: libdbm_nihost (C++, no ALSA); jack (jack2 or
+# pipewire-jack, as the other recipes), pkgconf: the core's real-time JACK note input (the jack crate)
+makedepends=('cargo' 'cmake' 'ninja' 'jack' 'pkgconf')
 # With Arch's LTO flags the vendored Lua (mlua's lua-src, built with cc) becomes GCC LTO objects,
 # which Rust's link of the cdylib drops: 'undefined symbol: lua_absindex' at load time
 options=('!lto')
