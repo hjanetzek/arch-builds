@@ -1,0 +1,143 @@
+# Maintainer: arch-builds <https://github.com/hjanetzek/arch-builds>
+# Mainline kernel for the Lenovo IdeaPad Duet (google-kukui, krane; MediaTek MT8183) and the other
+# kukui Chromebooks, docs/devices/google-kukui.md: kernel.org's v$pkgver plus the series of the
+# kernel fork (https://github.com/hjanetzek/linux, branch $_fork_branch at $_fork_commit): Nura's
+# patches (MT8183 Bluetooth, the MT8186 HDMI/DPI ones, the power-domain flag) and
+# arch/arm64/configs/nura_mt81_defconfig (Nura's config). The same tree and config nura-builds
+# packages as linux-nura-mediatek-mt81 7.3.7-r100, so Nura and Arch on the Duet compare 1:1.
+# The name follows the fork branch (linux-<device>-<version>) and the other device kernels here.
+# Config: Nura's, plus kukui-arch.config (usb-storage and UAS built in: no initramfs, below).
+# Series mode (tools/kernel-fork-pkgbuild.py): source=() pins the fork CI's series tarball (the
+# release asset series/$_fork_branch, byte-reproducible, never replaced) by its sha512, prepare()
+# applies its patches/; a fork push updates it through kernel-fork.yml.
+# Boot: depthcharge (the Chromebook's firmware) loads a signed "kpart" from a ChromeOS kernel
+# partition. This package makes the unsigned part, /usr/lib/modules/<release>/kernel.itb: a FIT
+# image (mkimage -f auto style, as ALARM's linux-aarch64-chromebook and pmOS' depthcharge-tools)
+# with the lzma-compressed Image (lzma as Nura's kpart on the same Duet) and every
+# mt8183-kukui-*.dtb (depthcharge picks the one matching the board). No initramfs: root is
+# mounted by the kernel (root=PARTUUID=..., noinitrd), as ALARM does for Chromebooks.
+# device-google-kukui's kukui-kpart signs it with the vboot developer keys and the command line
+# for the running root (root=PARTUUID=) and writes it to a kernel partition of the root's disk
+# (its alpm hook, on every kernel install/upgrade; A/B with a try-once flag).
+# Built with clang (LLVM=1) and Rust (the config has RUST=y), as Nura's recipe.
+pkgbase=linux-google-kukui
+pkgname=linux-google-kukui
+pkgver=7.3.7
+pkgrel=1
+_fork_branch=linux-google-kukui-7.3.7
+_fork_commit=4b45ba0d67eee5f11e2f25febdc24be744831b32
+_fork_series="https://github.com/hjanetzek/linux/releases/download/series/linux-google-kukui-7.3.7/linux-google-kukui-7.3.7-4b45ba0d67ee.tar.gz"
+pkgdesc="Mainline kernel for the Lenovo IdeaPad Duet and other MT8183 (kukui) Chromebooks"
+arch=('aarch64')
+url="https://github.com/hjanetzek/linux/tree/$_fork_branch"
+license=('GPL-2.0-only')
+depends=('coreutils' 'kmod')
+optdepends=('device-google-kukui: writes the kernel to the ChromeOS kernel partition (kukui-kpart)'
+	'linux-firmware-mediatek: SCP, video codec and Bluetooth firmware'
+	'linux-firmware-atheros: Wi-Fi (ath10k) and Bluetooth (qca) firmware')
+provides=('WIREGUARD-MODULE')
+makedepends=('bc' 'clang' 'cpio' 'dtc' 'gettext' 'libelf' 'lld' 'llvm' 'openssl' 'pahole' 'perl'
+	'python' 'rust' 'rust-bindgen' 'rust-src' 'tar' 'uboot-tools' 'xz' 'zstd')
+options=('!strip' '!debug' '!lto')
+_defconfig=nura_mt81_defconfig
+source=("https://cdn.kernel.org/pub/linux/kernel/v${pkgver%%.*}.x/linux-$pkgver.tar.xz"
+	"$_fork_series"
+	kukui-arch.config)
+sha512sums=('059559fee90cab22a85530deb5c336633be7f710691bf242e05082d48820b8e56c9335cf2e0c87dbadf5fd562fd0c0a2aa2f539931129dc4437e53bf56ace0d6'
+	'9102a2460cb24280c7c08791c1a159addfda603df81fa43f60d5e395900346c7a3f143e6dc23da2dcad1ec2e1495ae53b4d3ff5a229c1203af18ac85453465a5'
+	'3155afd4595434cc6269d28c6ed3bf6b66f39f5742d941207b61273acd113097de42d6653a6f07a9e7701cbcab6c712a8bc08405793e70010a1ccc2190c32857')
+_make() {
+	make ARCH=arm64 LLVM=1 KBUILD_BUILD_HOST=arch-builds KBUILD_BUILD_USER="$pkgbase" \
+		KBUILD_BUILD_TIMESTAMP="$(date -Ru${SOURCE_DATE_EPOCH:+d @$SOURCE_DATE_EPOCH})" "$@"
+}
+
+prepare() {
+	# the series tarball is the commit's (its series.env)
+	grep -qx "SHA=$_fork_commit" series.env || { echo "series.env isn't $_fork_commit"; return 1; }
+	cd linux-$pkgver
+	local p
+	for p in "$srcdir"/patches/[0-9][0-9][0-9][0-9]-*.patch; do
+		echo "applying ${p##*/}"
+		patch -Np1 -i "$p"
+	done
+	# the release Arch-style: <version>-<pkgrel> plus the defconfig's LOCALVERSION: 7.3.7-1-mt81
+	echo "-$pkgrel" > localversion.10-pkgrel
+	unset LDFLAGS
+	_make "$_defconfig"
+	# kukui-arch.config on top (scripts/kconfig/merge_config.sh's way, then the dependencies)
+	local line sym
+	while read -r line; do
+		[[ $line == CONFIG_*=* ]] || continue
+		sym=${line%%=*}
+		sed -i "/^$sym=/d; /^# $sym is not set/d" .config
+		echo "$line" >> .config
+	done < "$srcdir"/kukui-arch.config
+	_make olddefconfig
+	while read -r line; do
+		[[ $line == CONFIG_*=* ]] || continue
+		grep -qx "$line" .config || { echo "config: $line didn't stick"; return 1; }
+	done < "$srcdir"/kukui-arch.config
+	grep -qx "CONFIG_RUST=y" .config || { echo "config: RUST not set (rust, rust-bindgen, rust-src?)"; return 1; }
+	_make -s kernelrelease > version
+	echo "kernel release: $(<version)"
+}
+
+build() {
+	cd linux-$pkgver
+	unset LDFLAGS
+	_make Image modules dtbs
+}
+
+# The FIT source for depthcharge (ALARM's generate_chromebook_its.sh): the kernel and each DTB,
+# one configuration per DTB with its compatible strings
+_its() {
+	local kernel=$1 comp=$2 i=0 dtb c compat
+	shift 2
+	printf '/dts-v1/;\n\n/ {\n\tdescription = "Chrome OS kernel image with one or more FDT blobs";\n'
+	printf '\timages {\n\t\tkernel {\n\t\t\tdescription = "kernel";\n\t\t\tdata = /incbin/("%s");\n' "$kernel"
+	printf '\t\t\ttype = "kernel_noload";\n\t\t\tarch = "arm64";\n\t\t\tos = "linux";\n'
+	printf '\t\t\tcompression = "%s";\n\t\t\tload = <0>;\n\t\t\tentry = <0>;\n\t\t};\n' "$comp"
+	for dtb; do
+		i=$((i + 1))
+		printf '\t\tfdt-%d {\n\t\t\tdescription = "%s";\n\t\t\tdata = /incbin/("%s");\n' "$i" "${dtb##*/}" "$dtb"
+		printf '\t\t\ttype = "flat_dt";\n\t\t\tarch = "arm64";\n\t\t\tcompression = "none";\n'
+		printf '\t\t\thash {\n\t\t\t\talgo = "sha1";\n\t\t\t};\n\t\t};\n'
+	done
+	printf '\t};\n\tconfigurations {\n\t\tdefault = "conf-1";\n'
+	i=0
+	for dtb; do
+		i=$((i + 1))
+		compat=
+		for c in $(fdtget "$dtb" / compatible); do compat+="\"$c\","; done
+		printf '\t\tconf-%d {\n\t\t\tkernel = "kernel";\n\t\t\tfdt = "fdt-%d";\n' "$i" "$i"
+		printf '\t\t\tcompatible = %s;\n\t\t};\n' "${compat%,}"
+	done
+	printf '\t};\n};\n'
+}
+
+package() {
+	cd linux-$pkgver
+	unset LDFLAGS
+	local kr modulesdir dtbs
+	kr=$(<version)
+	modulesdir="$pkgdir/usr/lib/modules/$kr"
+
+	# the FIT image for the kpart: lzma Image + the kukui DTBs
+	mapfile -t dtbs < <(find arch/arm64/boot/dts/mediatek -name 'mt8183-kukui-*.dtb' | LC_ALL=C sort)
+	((${#dtbs[@]})) || { echo "no mt8183-kukui-*.dtb"; return 1; }
+	xz --format=lzma -9 -c arch/arm64/boot/Image > "$srcdir"/Image.lzma
+	_its "$srcdir"/Image.lzma lzma "${dtbs[@]}" > "$srcdir"/kernel.its
+	mkimage -D "-I dts -O dtb -p 2048" -f "$srcdir"/kernel.its "$srcdir"/kernel.itb
+	install -Dm644 "$srcdir"/kernel.itb "$modulesdir"/kernel.itb
+	echo "kernel.itb: $(stat -c %s "$srcdir"/kernel.itb) bytes, ${#dtbs[@]} DTBs"
+
+	# (no /usr/lib/modules/<release>/vmlinuz: mkinitcpio's and mkinitfs' hooks would make an
+	# initramfs nobody boots)
+	install -Dm644 -t "$pkgdir"/boot/dtbs/mediatek "${dtbs[@]}"
+	echo "$pkgbase" | install -Dm644 /dev/stdin "$modulesdir"/pkgbase
+	# kmod's alpm hook runs depmod
+	_make INSTALL_MOD_PATH="$pkgdir/usr" INSTALL_MOD_STRIP=1 DEPMOD=/doesnt/exist modules_install
+	rm -f "$modulesdir"/build
+	install -Dm644 .config "$modulesdir"/config
+	install -Dm644 System.map "$modulesdir"/System.map
+}
