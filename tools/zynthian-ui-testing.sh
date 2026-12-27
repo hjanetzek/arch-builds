@@ -25,7 +25,7 @@ anton_min=0.1.0.r20261225123150
 clapjack_min=0.1.0_git20261225040544
 # dev dce8391e9 (anton-n3 + the surface sections): host_page.py reads the binding's HOST_CELL_LEVEL at
 # import; with an older drivenbymoss the DBM drivers don't load (qt6-port, 2026-12-26)
-dbm_min=26.1.0_p20261226014728
+dbm_min=26.1.0_p20261227203944
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 src=$ROOT/pkgs/zynthian/zynthian-ui/PKGBUILD
 dst=$ROOT/pkgs/zynthian/zynthian-ui-testing/PKGBUILD
