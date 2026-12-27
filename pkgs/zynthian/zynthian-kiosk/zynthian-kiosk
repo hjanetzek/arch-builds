@@ -1,10 +1,16 @@
 #!/bin/bash
 # In cage (zynthian-kiosk, /usr/lib/zynthian-kiosk/zynthian-cage): zynthian's Qt UI full-screen, as
 # Nura's kiosk session (postmarketos-ui-zynthian zynthian-session.sh + /etc/cage-ui/zynthian.sh).
-# Settings: /etc/default/zynthian (ZYNTHIAN_UI, ZYNTHIAN_OUTPUT_SCALE, ZYNTHIAN_OUTPUT_MODE,
+# Settings: /usr/lib/zynthian-kiosk/device.d/*.conf (a device package's defaults), then
+# /etc/default/zynthian (ZYNTHIAN_UI, ZYNTHIAN_OUTPUT_SCALE, ZYNTHIAN_OUTPUT_MODE,
 # ZYNTHIAN_UI_WS_BIND, ...), read at each session start: sudo systemctl restart greetd.
 set -u
 ZYNTHIAN_UI=qt
+# A device's defaults (its device package: e.g. the Lenovo Duet's rotation and scale), then the
+# machine's settings, which win
+for f in /usr/lib/zynthian-kiosk/device.d/*.conf; do
+	[ -f "$f" ] && . "$f"
+done
 [ -f /etc/default/zynthian ] && . /etc/default/zynthian
 [ -f /usr/share/zynthian/zynthian-ui/zynthian_qt_main.py ] || ZYNTHIAN_UI=tk
 export ZYNTHIAN_UI
