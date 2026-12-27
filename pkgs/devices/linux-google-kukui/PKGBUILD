@@ -23,7 +23,7 @@
 pkgbase=linux-google-kukui
 pkgname=linux-google-kukui
 pkgver=7.3.7
-pkgrel=1
+pkgrel=2
 _fork_branch=linux-google-kukui-7.3.7
 _fork_commit=4b45ba0d67eee5f11e2f25febdc24be744831b32
 _fork_series="https://github.com/hjanetzek/linux/releases/download/series/linux-google-kukui-7.3.7/linux-google-kukui-7.3.7-4b45ba0d67ee.tar.gz"
@@ -123,7 +123,8 @@ package() {
 	modulesdir="$pkgdir/usr/lib/modules/$kr"
 
 	# the FIT image for the kpart: lzma Image + the kukui DTBs
-	mapfile -t dtbs < <(find arch/arm64/boot/dts/mediatek -name 'mt8183-kukui-*.dtb' | LC_ALL=C sort)
+	# absolute paths: dtc resolves /incbin/ relative to the .its file ($srcdir)
+	mapfile -t dtbs < <(find "$PWD"/arch/arm64/boot/dts/mediatek -name 'mt8183-kukui-*.dtb' | LC_ALL=C sort)
 	((${#dtbs[@]})) || { echo "no mt8183-kukui-*.dtb"; return 1; }
 	xz --format=lzma -9 -c arch/arm64/boot/Image > "$srcdir"/Image.lzma
 	_its "$srcdir"/Image.lzma lzma "${dtbs[@]}" > "$srcdir"/kernel.its
