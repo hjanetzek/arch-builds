@@ -226,3 +226,10 @@ packages, in no set and not published).
 - From mdt 848ac000 (r122) the Linux build doesn't use Circle (its SD card is a directory, not a
   FAT image: no FatFs compiled in): LicenseRef-FatFs and its file are gone, the licence is
   GPL-3.0-or-later, Apache-2.0, MIT (mdt's port/packaging/arch/PKGBUILD).
+
+### mi-ugens: GPL-3.0-or-later, MIT, BSD-2-Clause
+
+- v7b1/mi-UGens: the ports (projects/, sc/) GPL-3.0 "or (at your option) any later version" (the
+  sources' headers; `gpl-3.0.md`); eurorack/ (Émilie Gillet's Mutable Instruments code, vendored)
+  MIT (`eurorack/LICENSE.txt`); the libsamplerate submodule, linked into MiBraids, BSD-2-Clause
+  (`COPYING`). Installs MIT-eurorack and BSD-2-Clause-libsamplerate.
