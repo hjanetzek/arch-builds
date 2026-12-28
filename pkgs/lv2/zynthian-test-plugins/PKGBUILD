@@ -7,7 +7,7 @@
 # Add a plugin here when a test performance needs it.
 pkgname=zynthian-test-plugins
 pkgver=1
-pkgrel=4
+pkgrel=5
 pkgdesc="Plugins for zynthian's test and demo performances (test VMs)"
 arch=('any')
 url="https://github.com/hjanetzek/arch-builds"
@@ -20,7 +20,10 @@ depends=('amyx-dsp-lv2'
          # clap-host and surge-xt-common; otherwise it takes qtractor and Arch's surge-xt-common
          'clapjack'
          'surge-xt-lv2-data'
-         'surge-xt-clap')
+         'surge-xt-clap'
+         # scenarios 120 (norns grid/record) and 121 (amenbreak/record): norns' server build
+         # (norns-run --server/--instance; not norns-desktop, the window build)
+         'norns')
 install=zynthian-test-plugins.install
 
 package() {
