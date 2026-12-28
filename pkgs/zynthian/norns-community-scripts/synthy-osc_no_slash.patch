@@ -1,0 +1,17 @@
+synthy: the engine's OSC messages to matron get a path with '/' (liblo >= 0.32, norns-ease's, drops
+paths without one: error 9908); the script's osc.event takes it whatever its path.
+norns-community-recipes.py: the manifest's fix osc_no_slash.
+
+diff --git a/lib/Engine_Synthy.sc b/lib/Engine_Synthy.sc
+index eccf0f8..69f067f 100644
+--- a/lib/Engine_Synthy.sc
++++ b/lib/Engine_Synthy.sc
+@@ -95,7 +95,7 @@ Engine_Synthy : CroneEngine {
+ 		synthyOSFn = OSCFunc({ 
+             arg msg, time; 
+             // [time, msg].postln;
+-            NetAddr("127.0.0.1", 10111).sendMsg("synthy",msg[2],msg[3]);
++            NetAddr("127.0.0.1", 10111).sendMsg("/synthy",msg[2],msg[3]);
+         },'/tr', context.server.addr);
+ 
+ 		// initialize fx synth and bus

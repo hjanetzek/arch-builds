@@ -1,0 +1,46 @@
+o-o-o: the engine sends to its script's matron, 10111 + 10 * N with several norns (norns-ease: instance N,
+context.instance.index), 10111 on a norns, as hjanetzek/norns-amenbreak 795e49a.
+norns-community-recipes.py: the manifest's fix port_10111.
+
+diff --git a/lib/Engine_Odashodasho.sc b/lib/Engine_Odashodasho.sc
+index fda32fc..ef3fe19 100644
+--- a/lib/Engine_Odashodasho.sc
++++ b/lib/Engine_Odashodasho.sc
+@@ -14,6 +14,10 @@ Engine_Odashodasho : CroneEngine {
+ 	// </Odashodasho>
+ 	
+ 	
++	// the script's matron: 10111 on a norns; norns-ease runs several norns, instance N's
++	// matron is on 10111 + 10 * N (its context knows its instance)
++	luaAddr { ^NetAddr("127.0.0.1", 10111 + (10 * if(context.respondsTo(\instance), { context.instance.index }, { 0 }))) }
++
+ 	*new { arg context, doneCallback;
+ 		^super.new(context, doneCallback);
+ 	}
+@@ -214,7 +218,7 @@ Engine_Odashodasho : CroneEngine {
+ 						\out,0,
+ 						\fx,fm1Bus,
+ 					]).onFree({
+-						NetAddr("127.0.0.1",10111)
++						this.luaAddr
+ 							.sendMsg("/odashodasho_voice",voice++" "++msg[1],0);
+ 					});
+ 				}));
+@@ -240,7 +244,7 @@ Engine_Odashodasho : CroneEngine {
+ 					\out,0,
+ 					\fx,fm1Bus,
+ 				]).onFree({
+-					NetAddr("127.0.0.1",10111)
++					this.luaAddr
+ 						.sendMsg("/odashodasho_voice",voice++" "++msg[1],0);
+ 				});
+ 			});
+@@ -301,7 +305,7 @@ Engine_Odashodasho : CroneEngine {
+ 				\out,0,
+ 				\fx,fm1Bus,
+ 			]).onFree({
+-				NetAddr("127.0.0.1",10111)
++				this.luaAddr
+ 					.sendMsg("/odashodasho_voice",voice++" "++msg[1],0);
+ 			});
+ 			// NodeWatcher.register(fm1Voices.at(fullname));

@@ -1,0 +1,43 @@
+graintopia: the engine sends to its script's matron, 10111 + 10 * N with several norns (norns-ease: instance N,
+context.instance.index), 10111 on a norns, as hjanetzek/norns-amenbreak 795e49a.
+norns-community-recipes.py: the manifest's fix port_10111.
+
+diff --git a/lib/Engine_Graintopia.sc b/lib/Engine_Graintopia.sc
+index 343ebb0..a692cb2 100644
+--- a/lib/Engine_Graintopia.sc
++++ b/lib/Engine_Graintopia.sc
+@@ -41,6 +41,10 @@ Engine_Graintopia : CroneEngine {
+ 		});
+ 	}
+ 
++	// the script's matron: 10111 on a norns; norns-ease runs several norns, instance N's
++	// matron is on 10111 + 10 * N (its context knows its instance)
++	luaAddr { ^NetAddr("127.0.0.1", 10111 + (10 * if(context.respondsTo(\instance), { context.instance.index }, { 0 }))) }
++
+ 	*new { arg context, doneCallback;
+ 		^super.new(context, doneCallback);
+ 	}
+@@ -194,11 +198,11 @@ Engine_Graintopia : CroneEngine {
+ 			var pos=msg[7];
+ 			var volume=msg[8];
+ 			var pan=msg[9];
+-			NetAddr("127.0.0.1", 10111).sendMsg("/position",land,player,pos);
++			this.luaAddr.sendMsg("/position",land,player,pos);
+ 			// NetAddr("127.0.0.1", 10111).sendMsg("posStart",land,player,posStart);
+ 			// NetAddr("127.0.0.1", 10111).sendMsg("posEnd",land,player,posEnd);
+-			NetAddr("127.0.0.1", 10111).sendMsg("/volume",land,player,volume);
+-			NetAddr("127.0.0.1", 10111).sendMsg("/pan",land,player,pan);
++			this.luaAddr.sendMsg("/volume",land,player,volume);
++			this.luaAddr.sendMsg("/pan",land,player,pan);
+ 		}, '/position'));
+ 		
+ 		// define buses
+@@ -234,7 +238,7 @@ Engine_Graintopia : CroneEngine {
+ 						["[record] finished writing",fname].postln;
+ 						Routine{
+ 							1.wait;
+-							NetAddr("127.0.0.1", 10111).sendMsg("/recorded",id,fname);
++							this.luaAddr.sendMsg("/recorded",id,fname);
+ 						}.play;
+ 					});
+ 				}));

@@ -1,0 +1,17 @@
+icarus: the engine's OSC messages to matron get a path with '/' (liblo >= 0.32, norns-ease's, drops
+paths without one: error 9908); the script's osc.event takes it whatever its path.
+norns-community-recipes.py: the manifest's fix osc_no_slash.
+
+diff --git a/lib/Engine_Icarus.sc b/lib/Engine_Icarus.sc
+index b71478c..27e3ff8 100644
+--- a/lib/Engine_Icarus.sc
++++ b/lib/Engine_Icarus.sc
+@@ -106,7 +106,7 @@ Engine_Icarus : CroneEngine {
+ 	    		arg msg, time; 
+ 	    		if (msg[3]>0, {
+ 		    		// [time, msg].postln;
+-					NetAddr("127.0.0.1", 10111).sendMsg("ampcheck",time,msg[3]);   //sendMsg works out the correct OSC message for you
++					NetAddr("127.0.0.1", 10111).sendMsg("/ampcheck",time,msg[3]);   //sendMsg works out the correct OSC message for you
+ 	    		},{})
+ 	    	},'/tr', context.server.addr);
+ 

@@ -1,0 +1,17 @@
+internorns: the engine's OSC messages to matron get a path with '/' (liblo >= 0.32, norns-ease's, drops
+paths without one: error 9908); the script has no osc.event for it (now no error).
+norns-community-recipes.py: the manifest's fix osc_no_slash.
+
+diff --git a/lib/Engine_MxInternorns.sc b/lib/Engine_MxInternorns.sc
+index 8b6a21e..6ea73b6 100644
+--- a/lib/Engine_MxInternorns.sc
++++ b/lib/Engine_MxInternorns.sc
+@@ -122,7 +122,7 @@ Engine_MxInternorns : CroneEngine {
+ 				\hpf,msg[11],
+ 				\sampleStart,msg[14] ],target:context.server).onFree({
+ 					("freed "++name).postln;
+-					NetAddr("127.0.0.1", 10111).sendMsg("voice",name,0);
++					NetAddr("127.0.0.1", 10111).sendMsg("/voice",name,0);
+ 				});
+ 			);
+ 			NodeWatcher.register(mxsamplesVoiceAlloc.at(name));

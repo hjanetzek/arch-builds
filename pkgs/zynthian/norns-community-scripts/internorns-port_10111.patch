@@ -1,0 +1,28 @@
+internorns: the engine sends to its script's matron, 10111 + 10 * N with several norns (norns-ease: instance N,
+context.instance.index), 10111 on a norns, as hjanetzek/norns-amenbreak 795e49a.
+norns-community-recipes.py: the manifest's fix port_10111.
+
+diff --git a/lib/Engine_MxInternorns.sc b/lib/Engine_MxInternorns.sc
+index 6ea73b6..10c8584 100644
+--- a/lib/Engine_MxInternorns.sc
++++ b/lib/Engine_MxInternorns.sc
+@@ -29,6 +29,10 @@ Engine_MxInternorns : CroneEngine {
+ 	var crossfadeloopSyn;
+ 	// </crossfadeloop>
+ 
++	// the script's matron: 10111 on a norns; norns-ease runs several norns, instance N's
++	// matron is on 10111 + 10 * N (its context knows its instance)
++	luaAddr { ^NetAddr("127.0.0.1", 10111 + (10 * if(context.respondsTo(\instance), { context.instance.index }, { 0 }))) }
++
+ 	*new { arg context, doneCallback;
+ 		^super.new(context, doneCallback);
+ 	}
+@@ -122,7 +126,7 @@ Engine_MxInternorns : CroneEngine {
+ 				\hpf,msg[11],
+ 				\sampleStart,msg[14] ],target:context.server).onFree({
+ 					("freed "++name).postln;
+-					NetAddr("127.0.0.1", 10111).sendMsg("/voice",name,0);
++					this.luaAddr.sendMsg("/voice",name,0);
+ 				});
+ 			);
+ 			NodeWatcher.register(mxsamplesVoiceAlloc.at(name));

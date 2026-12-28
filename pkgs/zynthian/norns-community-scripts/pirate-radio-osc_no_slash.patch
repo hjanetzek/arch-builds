@@ -1,0 +1,68 @@
+pirate-radio: the engine's OSC messages to matron get a path with '/' (liblo >= 0.32, norns-ease's, drops
+paths without one: error 9908), and the script's osc.event compares those paths with the '/'.
+norns-community-recipes.py: the manifest's fix osc_no_slash.
+
+diff --git a/lib/oscin.lua b/lib/oscin.lua
+index 8564969..727872a 100755
+--- a/lib/oscin.lua
++++ b/lib/oscin.lua
+@@ -42,19 +42,19 @@ end
+ 
+ function oscin.init()
+   osc.event=function(path,args,from)
+-    if path=="strength" then
++    if path=="/strength" then
+       oscin.strength=tonumber(args[1])
+-    elseif path=="playing" then
++    elseif path=="/playing" then
+       if marquee~=nil then
+         marquee:set_playing_info(tonumber(args[1])+1,args[2])
+       end
+-    elseif path=="spectrum" then
++    elseif path=="/spectrum" then
+       for i=1,10 do
+         if args[i]~=nil then
+           oscin.eq[i]=tonumber(args[i])
+         end
+       end
+-    elseif path=="enginestate" then
++    elseif path=="/enginestate" then
+       oscin.info={}
+       local key=""
+       local state=nil
+diff --git a/supercollider/classes/PirateRadio.sc b/supercollider/classes/PirateRadio.sc
+index 02e4347..2410546 100755
+--- a/supercollider/classes/PirateRadio.sc
++++ b/supercollider/classes/PirateRadio.sc
+@@ -173,11 +173,11 @@ PirateRadio {
+ 			inf.do{
+ 				(1/7).sleep;
+ 				totalStrengthBus.get({ arg val;
+-					NetAddr("127.0.0.1", 10111).sendMsg("strength",val);
++					NetAddr("127.0.0.1", 10111).sendMsg("/strength",val);
+ 				});
+ 				if (spectrumSendFreq>0,{
+ 					spectrumAnalysisBus.getn(10,{ arg arr;
+-						NetAddr("127.0.0.1", 10111).sendMsg("spectrum",*arr);
++						NetAddr("127.0.0.1", 10111).sendMsg("/spectrum",*arr);
+ 					});
+ 				});
+ 			}
+@@ -199,7 +199,7 @@ PirateRadio {
+ 	getEngineState {
+ 		var nStreams=streamPlayers.size-1;
+ 		var msg=List.new();
+-		msg.add("enginestate");
++		msg.add("/enginestate");
+ 		(0..nStreams).do({arg i;
+ 			("station"++i).postln;
+ 			msg.add("station");
+@@ -422,7 +422,7 @@ PradStreamPlayer {
+ 		fnames[swap]=(fname.asAbsolutePath).asString;
+ 
+ 		// send update to server that a song is playing
+-		NetAddr("127.0.0.1", 10111).sendMsg("playing",id,fnames[swap]);
++		NetAddr("127.0.0.1", 10111).sendMsg("/playing",id,fnames[swap]);
+ 
+ 
+ 		// get sound file information

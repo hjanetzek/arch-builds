@@ -1,0 +1,37 @@
+moonraker: the engine sends to its script's matron, 10111 + 10 * N with several norns (norns-ease: instance N,
+context.instance.index), 10111 on a norns, as hjanetzek/norns-amenbreak 795e49a.
+norns-community-recipes.py: the manifest's fix port_10111.
+
+diff --git a/lib/Engine_Moonraker.sc b/lib/Engine_Moonraker.sc
+index c123ea3..2031fd1 100644
+--- a/lib/Engine_Moonraker.sc
++++ b/lib/Engine_Moonraker.sc
+@@ -13,6 +13,10 @@ Engine_Moonraker : CroneEngine {
+ 	var synMain;
+ 	// </Moonraker>
+ 
++	// the script's matron: 10111 on a norns; norns-ease runs several norns, instance N's
++	// matron is on 10111 + 10 * N (its context knows its instance)
++	luaAddr { ^NetAddr("127.0.0.1", 10111 + (10 * if(context.respondsTo(\instance), { context.instance.index }, { 0 }))) }
++
+ 	*new { arg context, doneCallback;
+ 		^super.new(context, doneCallback);
+ 	}
+@@ -202,7 +206,7 @@ Engine_Moonraker : CroneEngine {
+ 						\outDelay,busDelay,
+ 						\out,busMain,
+ 					]).onFree({
+-						NetAddr("127.0.0.1", 10111).sendMsg("/freed",msg[15],msg[16]);
++						this.luaAddr.sendMsg("/freed",msg[15],msg[16]);
+ 					}));
+ 					NodeWatcher.register(synMoonraker.at(filename));
+ 				});
+@@ -251,7 +255,7 @@ Engine_Moonraker : CroneEngine {
+ 						\outDelay,busDelay,
+ 						\out,busMain,
+ 					]).onFree({
+-						NetAddr("127.0.0.1", 10111).sendMsg("/freed",msg[15],msg[16]);
++						this.luaAddr.sendMsg("/freed",msg[15],msg[16]);
+ 					}));
+ 					NodeWatcher.register(synMoonraker.at(filename));
+ 				});

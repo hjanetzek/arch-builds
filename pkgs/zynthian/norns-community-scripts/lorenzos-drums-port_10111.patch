@@ -1,0 +1,119 @@
+lorenzos-drums: the engine sends to its script's matron, 10111 + 10 * N with several norns (norns-ease: instance N,
+context.instance.index), 10111 on a norns, as hjanetzek/norns-amenbreak 795e49a.
+norns-community-recipes.py: the manifest's fix port_10111.
+
+diff --git a/lib/Engine_LorenzosDrums.sc b/lib/Engine_LorenzosDrums.sc
+index 32e7531..5511341 100644
+--- a/lib/Engine_LorenzosDrums.sc
++++ b/lib/Engine_LorenzosDrums.sc
+@@ -6,6 +6,9 @@ Engine_LorenzosDrums : CroneEngine {
+ 
+ 		this.addCommand("init","", { arg msg;
+ 			lorenzosDrums=LorenzosDrums.new(Server.default,"/home/we/dust/audio/lorenzos-drums/");
++			// the script's matron: 10111 on a norns; norns-ease runs several norns, instance N's
++			// matron is on 10111 + 10 * N (its context knows its instance)
++			lorenzosDrums.luaPort = 10111 + (10 * if(context.respondsTo(\instance), { context.instance.index }, { 0 }));
+ 		});
+ 
+ 
+diff --git a/lib/LorenzosDrums.sc b/lib/LorenzosDrums.sc
+index e2a94b7..0836ddf 100644
+--- a/lib/LorenzosDrums.sc
++++ b/lib/LorenzosDrums.sc
+@@ -1,5 +1,6 @@
+ // https://www.pianobook.co.uk/packs/lorenzos-drums-v1/
+ LorenzosDrums {
++	var <>luaPort = 10111; // the script's matron's port (the engine sets it)
+ 	
+ 	var server;
+ 	var effects;
+@@ -116,7 +117,7 @@ LorenzosDrums {
+ 			bufKick=Array.fill(namesMicKick.size,{arg h;
+ 				Array.fill(namesKick.size,{ arg i;
+ 					Array.fill(namesKick[i].size,{ arg j;
+-						server.sync; Buffer.read(server,folderToSamples++Platform.pathSeparator++namesMicKick[h]++Platform.pathSeparator++namesKick[i][j]++".wav",action:{arg fname; NetAddr("127.0.0.1",10111).sendMsg("/load",1);});
++						server.sync; Buffer.read(server,folderToSamples++Platform.pathSeparator++namesMicKick[h]++Platform.pathSeparator++namesKick[i][j]++".wav",action:{arg fname; NetAddr("127.0.0.1", luaPort).sendMsg("/load",1);});
+ 					});
+ 				});
+ 				
+@@ -137,7 +138,7 @@ LorenzosDrums {
+ 			bufSnare=Array.fill(namesMicSnare.size,{arg h;
+ 				Array.fill(namesSnare.size,{ arg i;
+ 					Array.fill(namesSnare[i].size,{ arg j;
+-						server.sync; Buffer.read(server,folderToSamples++Platform.pathSeparator++namesMicSnare[h]++Platform.pathSeparator++namesSnare[i][j]++".wav",action:{arg fname; NetAddr("127.0.0.1",10111).sendMsg("/load",1);});
++						server.sync; Buffer.read(server,folderToSamples++Platform.pathSeparator++namesMicSnare[h]++Platform.pathSeparator++namesSnare[i][j]++".wav",action:{arg fname; NetAddr("127.0.0.1", luaPort).sendMsg("/load",1);});
+ 					});
+ 				});
+ 				
+@@ -159,7 +160,7 @@ LorenzosDrums {
+ 			bufCH=Array.fill(namesMicCH.size,{arg h;
+ 				Array.fill(namesCH.size,{ arg i;
+ 					Array.fill(namesCH[i].size,{ arg j;
+-						server.sync; Buffer.read(server,folderToSamples++Platform.pathSeparator++namesMicCH[h]++Platform.pathSeparator++namesCH[i][j]++".wav",action:{arg fname; NetAddr("127.0.0.1",10111).sendMsg("/load",1);});
++						server.sync; Buffer.read(server,folderToSamples++Platform.pathSeparator++namesMicCH[h]++Platform.pathSeparator++namesCH[i][j]++".wav",action:{arg fname; NetAddr("127.0.0.1", luaPort).sendMsg("/load",1);});
+ 					});
+ 				});
+ 				
+@@ -183,7 +184,7 @@ LorenzosDrums {
+ 			bufOH=Array.fill(namesMicOH.size,{arg h;
+ 				Array.fill(namesOH.size,{ arg i;
+ 					Array.fill(namesOH[i].size,{ arg j;
+-						server.sync; Buffer.read(server,folderToSamples++Platform.pathSeparator++namesMicOH[h]++Platform.pathSeparator++namesOH[i][j]++".wav",action:{arg fname; NetAddr("127.0.0.1",10111).sendMsg("/load",1);});
++						server.sync; Buffer.read(server,folderToSamples++Platform.pathSeparator++namesMicOH[h]++Platform.pathSeparator++namesOH[i][j]++".wav",action:{arg fname; NetAddr("127.0.0.1", luaPort).sendMsg("/load",1);});
+ 					});
+ 				});
+ 				
+@@ -203,7 +204,7 @@ LorenzosDrums {
+ 			bufTom1=Array.fill(namesMicTom1.size,{arg h;
+ 				Array.fill(namesTom1.size,{ arg i;
+ 					Array.fill(namesTom1[i].size,{ arg j;
+-						server.sync; Buffer.read(server,folderToSamples++Platform.pathSeparator++namesMicTom1[h]++Platform.pathSeparator++namesTom1[i][j]++".wav",action:{arg fname; NetAddr("127.0.0.1",10111).sendMsg("/load",1);});
++						server.sync; Buffer.read(server,folderToSamples++Platform.pathSeparator++namesMicTom1[h]++Platform.pathSeparator++namesTom1[i][j]++".wav",action:{arg fname; NetAddr("127.0.0.1", luaPort).sendMsg("/load",1);});
+ 					});
+ 				});
+ 				
+@@ -224,7 +225,7 @@ LorenzosDrums {
+ 			bufTom2=Array.fill(namesMicTom2.size,{arg h;
+ 				Array.fill(namesTom2.size,{ arg i;
+ 					Array.fill(namesTom2[i].size,{ arg j;
+-						server.sync; Buffer.read(server,folderToSamples++Platform.pathSeparator++namesMicTom2[h]++Platform.pathSeparator++namesTom2[i][j]++".wav",action:{arg fname; NetAddr("127.0.0.1",10111).sendMsg("/load",1);});
++						server.sync; Buffer.read(server,folderToSamples++Platform.pathSeparator++namesMicTom2[h]++Platform.pathSeparator++namesTom2[i][j]++".wav",action:{arg fname; NetAddr("127.0.0.1", luaPort).sendMsg("/load",1);});
+ 					});
+ 				});
+ 				
+@@ -245,7 +246,7 @@ LorenzosDrums {
+ 			bufTom3=Array.fill(namesMicTom3.size,{arg h;
+ 				Array.fill(namesTom3.size,{ arg i;
+ 					Array.fill(namesTom3[i].size,{ arg j;
+-						server.sync; Buffer.read(server,folderToSamples++Platform.pathSeparator++namesMicTom3[h]++Platform.pathSeparator++namesTom3[i][j]++".wav",action:{arg fname; NetAddr("127.0.0.1",10111).sendMsg("/load",1);});
++						server.sync; Buffer.read(server,folderToSamples++Platform.pathSeparator++namesMicTom3[h]++Platform.pathSeparator++namesTom3[i][j]++".wav",action:{arg fname; NetAddr("127.0.0.1", luaPort).sendMsg("/load",1);});
+ 					});
+ 				});
+ 				
+@@ -265,7 +266,7 @@ LorenzosDrums {
+ 			bufRide=Array.fill(namesMicRide.size,{arg h;
+ 				Array.fill(namesRide.size,{ arg i;
+ 					Array.fill(namesRide[i].size,{ arg j;
+-						server.sync; Buffer.read(server,folderToSamples++Platform.pathSeparator++namesMicRide[h]++Platform.pathSeparator++namesRide[i][j]++".wav",action:{arg fname; NetAddr("127.0.0.1",10111).sendMsg("/load",1);});
++						server.sync; Buffer.read(server,folderToSamples++Platform.pathSeparator++namesMicRide[h]++Platform.pathSeparator++namesRide[i][j]++".wav",action:{arg fname; NetAddr("127.0.0.1", luaPort).sendMsg("/load",1);});
+ 					});
+ 				});
+ 				
+@@ -285,7 +286,7 @@ LorenzosDrums {
+ 			bufCS=Array.fill(namesMicCS.size,{arg h;
+ 				Array.fill(namesCS.size,{ arg i;
+ 					Array.fill(namesCS[i].size,{ arg j;
+-						server.sync; Buffer.read(server,folderToSamples++Platform.pathSeparator++namesMicCS[h]++Platform.pathSeparator++namesCS[i][j]++".wav",action:{arg fname; NetAddr("127.0.0.1",10111).sendMsg("/load",1);});
++						server.sync; Buffer.read(server,folderToSamples++Platform.pathSeparator++namesMicCS[h]++Platform.pathSeparator++namesCS[i][j]++".wav",action:{arg fname; NetAddr("127.0.0.1", luaPort).sendMsg("/load",1);});
+ 					});
+ 				});
+ 				
+@@ -297,7 +298,7 @@ LorenzosDrums {
+ 
+ 			server.sync;
+ 			"samples loaded!".postln;
+-			NetAddr("127.0.0.1", 10111).sendMsg("/done",1);   
++			NetAddr("127.0.0.1", luaPort).sendMsg("/done",1);   
+ 		}.play;
+ 
+ 		

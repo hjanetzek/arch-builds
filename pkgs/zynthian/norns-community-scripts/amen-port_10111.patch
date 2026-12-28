@@ -1,0 +1,33 @@
+amen: the engine sends to its script's matron, 10111 + 10 * N with several norns (norns-ease: instance N,
+context.instance.index), 10111 on a norns, as hjanetzek/norns-amenbreak 795e49a.
+norns-community-recipes.py: the manifest's fix port_10111.
+
+diff --git a/lib/Engine_Amen.sc b/lib/Engine_Amen.sc
+index 5548009..4cac146 100644
+--- a/lib/Engine_Amen.sc
++++ b/lib/Engine_Amen.sc
+@@ -12,6 +12,10 @@ Engine_Amen : CroneEngine {
+     var osfun;
+     // Amen ^
+ 
++    // the script's matron: 10111 on a norns; norns-ease runs several norns, instance N's
++    // matron is on 10111 + 10 * N (its context knows its instance)
++    luaAddr { ^NetAddr("127.0.0.1", 10111 + (10 * if(context.respondsTo(\instance), { context.instance.index }, { 0 }))) }
++
+     *new { arg context, doneCallback;
+         ^super.new(context, doneCallback);
+     }
+@@ -130,11 +134,11 @@ Engine_Amen : CroneEngine {
+                 // [time, msg].postln;
+             // voice "1" uses voices 0 and 2 in sc
+             if (((msg[2]==0)&&(playerSwap[0]==0))||((msg[2]==2)&&(playerSwap[0]==1)), {
+-                NetAddr("127.0.0.1", 10111).sendMsg("/poscheck",1,msg[3]);  
++                this.luaAddr.sendMsg("/poscheck",1,msg[3]);  
+             },{});
+ 
+             if (((msg[2]==1)&&(playerSwap[0]==0))||((msg[2]==3)&&(playerSwap[0]==1)), {
+-                NetAddr("127.0.0.1", 10111).sendMsg("/poscheck",2,msg[3]);
++                this.luaAddr.sendMsg("/poscheck",2,msg[3]);
+             },{});
+ 
+             // if ((msg[2]==2)*(playerSwap[0]==1), {

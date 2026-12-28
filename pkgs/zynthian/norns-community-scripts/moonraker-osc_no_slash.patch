@@ -1,0 +1,39 @@
+moonraker: the engine's OSC messages to matron get a path with '/' (liblo >= 0.32, norns-ease's, drops
+paths without one: error 9908), and the script's osc.event compares those paths with the '/'.
+norns-community-recipes.py: the manifest's fix osc_no_slash.
+
+diff --git a/lib/Engine_Moonraker.sc b/lib/Engine_Moonraker.sc
+index e88f185..c123ea3 100644
+--- a/lib/Engine_Moonraker.sc
++++ b/lib/Engine_Moonraker.sc
+@@ -202,7 +202,7 @@ Engine_Moonraker : CroneEngine {
+ 						\outDelay,busDelay,
+ 						\out,busMain,
+ 					]).onFree({
+-						NetAddr("127.0.0.1", 10111).sendMsg("freed",msg[15],msg[16]);
++						NetAddr("127.0.0.1", 10111).sendMsg("/freed",msg[15],msg[16]);
+ 					}));
+ 					NodeWatcher.register(synMoonraker.at(filename));
+ 				});
+@@ -251,7 +251,7 @@ Engine_Moonraker : CroneEngine {
+ 						\outDelay,busDelay,
+ 						\out,busMain,
+ 					]).onFree({
+-						NetAddr("127.0.0.1", 10111).sendMsg("freed",msg[15],msg[16]);
++						NetAddr("127.0.0.1", 10111).sendMsg("/freed",msg[15],msg[16]);
+ 					}));
+ 					NodeWatcher.register(synMoonraker.at(filename));
+ 				});
+diff --git a/moonraker.lua b/moonraker.lua
+index 73b5ed7..5fd98b3 100644
+--- a/moonraker.lua
++++ b/moonraker.lua
+@@ -136,7 +136,7 @@ function init()
+   g_=ggrid:new()
+   -- initialize osc
+   osc.event=function(path,args,from)
+-    if path=="freed" then
++    if path=="/freed" then
+       local i=tonumber(args[1])
+       local j=tonumber(args[2])
+       if smpl[i][j]~=nil then

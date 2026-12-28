@@ -1,0 +1,489 @@
+#!/usr/bin/env python3
+"""The recipes of norns-community-scripts and norns-community-mods from norns-ease's manifest.
+
+The same file is nura-builds' scripts/norns-community-recipes.py (APKBUILDs in
+aports/engines/norns-community-*) and arch-builds' tools/norns-community-recipes.py (PKGBUILDs in
+pkgs/zynthian/norns-community-*): keep the copies alike.
+
+    norns-community-recipes.py [--ref REF] [--if-moved] [--check] [--commit] [--via TEXT] [--cache DIR]
+
+Reads linux/community/bundles.json of hjanetzek/norns-ease at the last commit that changed it up
+to REF (default main; made by its bundles.py: the norns community catalog's MIT/GPL projects that
+need nothing built) and writes both recipes:
+
+- one source per entry: GitHub's archive at its commit (<folder>-<sha>.tar.gz), and its git
+  submodules (GitHub-hosted, recursively) at the gitlinks, as nura-builds'
+  tools/gh-submodule-sources.py finds them; no git clones at build time
+- the entry's patches for the manifest's "fixes" (the off-norns fixes): <folder>-<fix>.patch next
+  to the recipe (makepkg and abuild take local sources from the recipe's directory only), applied
+  with -p1 inside the entry's tree, checked here to apply; a fix without a patch is left out (the
+  recipe's header lists them)
+- prepare(): submodules into place, the manifest's "strip" files removed (the ARM lib/cjson.so:
+  norns has cjson built in), the patches; package(): each tree minus .git* and CI files to
+  /usr/share/norns/{scripts,mods}/<folder>, its license_files to /usr/share/licenses/<pkg>/<folder>/
+- pkgver <norns-ease update/version.txt>_p<the manifest commit's committer time, UTC> (recipe-move.py's
+  p-time scheme, as the norns recipe); the same pkgver with other content (patches, this script):
+  pkgrel + 1
+- sha512sums: of the downloaded archives (each downloaded once, kept in --cache, default
+  ${XDG_CACHE_HOME:-~/.cache}/norns-community-recipes); sums the recipe already has for a file name
+  (the name carries the commit) are reused, so a re-run downloads only new archives (and the
+  patched entries' archives, to check the patches)
+- every archive is checked: it unpacks, has no ELF file but the strip ones, no git-lfs pointers
+
+--if-moved: nothing to do when both recipes are at the manifest commit already (norns-release.yml);
+a manifest commit older than the recipes' is never moved to (unless --force).
+--check: write nothing, exit 1 when a recipe isn't what this would write (stale or edited by hand).
+--commit: one git commit for both recipes ("norns-community-scripts, norns-community-mods <ver>:
+norns-ease <sha12>'s manifest[ (VIA)]"). Prints "<pkgname> <old version> <new version>" per changed
+recipe on stdout, notes on stderr. Needs gh (GitHub's API; GH_TOKEN in CI) and network access.
+"""
+import argparse, hashlib, json, os, re, subprocess, sys, tarfile, textwrap, urllib.request
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.dirname(HERE)
+SRC = "hjanetzek/norns-ease"
+MANIFEST = "linux/community/bundles.json"
+APK = os.path.isdir(os.path.join(ROOT, "aports"))
+RECIPES = os.path.join(ROOT, "aports/engines" if APK else "pkgs/zynthian")
+KIND = "APKBUILD" if APK else "PKGBUILD"
+BUNDLES = {"scripts": "norns-community-scripts", "mods": "norns-community-mods"}
+LICENSE_ORDER = ["MIT", "GPL-3.0-or-later", "GPL-2.0-or-later"]
+HEX40 = re.compile(r"^[0-9a-f]{40}$")
+# the manifest's fixes left out on purpose: (folder, fix) -> why (in the recipe's header)
+SKIPPED = {
+    ("pirate-radio", "port_10111"): "PirateRadio's PradStreamPlayer objects send to matron too (a "
+    "port would have to go through their constructors; a classvar can't hold it: the norns share one sclang)",
+    ("repl-looper", "home_we_sh"): "its util/sync.sh rsyncs the project to a norns over the network: "
+    "/home/we there is that norns' home, not this one's",
+}
+
+
+def note(msg):
+    print(msg, file=sys.stderr)
+
+
+def gh(path, jq=None, missing_ok=False):
+    cmd = ["gh", "api", path] + (["--jq", jq] if jq else [])
+    for attempt in range(3):
+        p = subprocess.run(cmd, capture_output=True, text=True)
+        if not p.returncode:
+            return p.stdout.strip() if jq else json.loads(p.stdout)
+        if missing_ok and "404" in p.stderr:
+            return None
+    sys.exit(f"gh api {path}: {p.stderr.strip()}")
+
+
+def file_at(slug, sha, path, missing_ok=False):
+    import base64
+    data = gh(f"repos/{slug}/contents/{path}?ref={sha}", missing_ok=missing_ok)
+    if data is None:
+        return None
+    return base64.b64decode(data["content"]).decode()
+
+
+# --- git submodules (as nura-builds' tools/gh-submodule-sources.py) ---------------------------
+
+def gitmodules(slug, sha):
+    text = file_at(slug, sha, ".gitmodules", missing_ok=True)
+    mods, cur = [], None
+    for line in (text or "").splitlines():
+        line = line.strip()
+        if line.startswith("[submodule"):
+            cur = {}
+            mods.append(cur)
+        elif cur is not None and "=" in line:
+            k, v = (s.strip() for s in line.split("=", 1))
+            cur[k] = v
+    return mods
+
+
+def gh_repo(url):
+    m = re.match(r"(?:https?://|git@)github\.com[/:]([^/]+/[^/]+?)(?:\.git)?/?$", url)
+    return m.group(1) if m else None
+
+
+def submodules(slug, sha, prefix="", out=None):
+    """[(path, slug, sha)], outer ones first"""
+    out = [] if out is None else out
+    for mod in gitmodules(slug, sha):
+        path = mod["path"].strip("/")
+        entry = gh(f"repos/{slug}/contents/{path}?ref={sha}", missing_ok=True)
+        sub = gh_repo(mod.get("url", ""))
+        if mod.get("url", "").startswith("../"):  # relative to the superproject's URL
+            sub = os.path.normpath(os.path.join(slug, mod["url"])).removesuffix(".git")
+        subsha = entry.get("sha") if isinstance(entry, dict) and entry.get("type") == "submodule" else None
+        if not subsha:
+            note(f"# {slug}: {prefix}{path}: no gitlink at {sha[:12]} (left out)")
+            continue
+        if not sub:
+            sys.exit(f"{slug}: {prefix}{path}: not a GitHub submodule ({mod.get('url')})")
+        out.append((prefix + path, sub, subsha))
+        submodules(sub, subsha, prefix + path + "/", out)
+    return out
+
+
+# --- downloads ---------------------------------------------------------------------------------
+
+def download(url, dest):
+    if os.path.exists(dest):
+        return dest
+    tmp = dest + ".part"
+    for attempt in range(4):
+        try:
+            with urllib.request.urlopen(url, timeout=600) as r, open(tmp, "wb") as o:
+                while b := r.read(1 << 20):
+                    o.write(b)
+            break
+        except OSError as e:
+            if attempt == 3:
+                sys.exit(f"download {url}: {e}")
+    os.rename(tmp, dest)
+    return dest
+
+
+def sha512(path):
+    h = hashlib.sha512()
+    with open(path, "rb") as i:
+        while b := i.read(1 << 20):
+            h.update(b)
+    return h.hexdigest()
+
+
+def inspect(path):
+    """(top directory, [ELF files], [git-lfs pointers], size unpacked) of a GitHub archive"""
+    tops, elf, lfs, size = set(), [], [], 0
+    with tarfile.open(path) as t:
+        for m in t:
+            if m.name == "pax_global_header":
+                continue
+            top, _, rel = m.name.partition("/")
+            tops.add(top)
+            if not m.isfile() or not rel:
+                continue
+            size += m.size
+            head = t.extractfile(m).read(64)
+            if head.startswith(b"\x7fELF"):
+                elf.append(rel)
+            elif head.startswith(b"version https://git-lfs.github.com/spec/"):
+                lfs.append(rel)
+    if len(tops) != 1:
+        sys.exit(f"{path}: not one top directory ({sorted(tops)[:4]})")
+    return tops.pop(), elf, lfs, size
+
+
+# --- the recipes -------------------------------------------------------------------------------
+
+def read_recipe(path):
+    """{pkgver, pkgrel, sums: {file: sha512}, text} of the committed recipe, or None"""
+    if not os.path.exists(path):
+        return None
+    text = open(path).read()
+    v = dict(re.findall(r"^(pkgver|pkgrel|_manifest)=(\S+)$", text, re.M))
+    sums = {}
+    m = re.search(r"^sha512sums=[\"(](.*?)[\")]$", text, re.M | re.S)
+    if m and APK:
+        for line in m.group(1).split("\n"):
+            if line.strip():
+                s, f = line.split()
+                sums[f] = s
+    elif m:
+        vals = re.findall(r"'([0-9a-f]{128})'", m.group(1))
+        # PKGBUILD: the sums follow source=() in order; matched by order below in sources()
+        v["sum_list"] = vals
+    v["sums"] = sums
+    v["text"] = text
+    return v
+
+
+def pkgbuild_sources(text):
+    m = re.search(r"^source=\((.*?)\)$", text, re.M | re.S)
+    out = []
+    for s in re.findall(r'"([^"]+)"', m.group(1) if m else ""):
+        out.append(s.split("::")[0].rsplit("/", 1)[-1])
+    return out
+
+
+def license_of(entries):
+    have = {e["license"] for e in entries}
+    unknown = have - set(LICENSE_ORDER)
+    if unknown:
+        sys.exit(f"licences this script doesn't know: {sorted(unknown)}")
+    return " AND ".join(l for l in LICENSE_ORDER if l in have)
+
+
+def sh_quote_ok(s):
+    if not re.fullmatch(r"[A-Za-z0-9._/+@-]+", s):
+        sys.exit(f"a path this script won't put in a recipe unquoted: {s!r}")
+    return s
+
+
+def generate(kind, entries, manifest, info, pkgrel, patches, srcs, fixes_doc):
+    """the recipe's text. srcs: [(name, url, sha512)]; info[folder] = {top, subs, strip, ...}"""
+    pkg = BUNDLES[kind]
+    dest = f"/usr/share/norns/{kind}"
+    lic = license_of(entries)
+    L = []
+    L.append("# Maintainer: arch-builds <https://github.com/hjanetzek/arch-builds>" if not APK else
+             "# Contributor: Hannes Janetzek <hannes.janetzek@gmail.com>")
+    L.append(f"# GENERATED by {'scripts' if APK else 'tools'}/norns-community-recipes.py from norns-ease's")
+    L.append(f"# {MANIFEST}: don't edit, change the script or the patches and run it.")
+    L.append(f"# The norns community {kind} norns-ease's manifest bundles (its bundles.py: MIT/GPL projects of")
+    L.append("# the norns community catalog that need nothing built), each at its commit in")
+    L.append(f"# {dest}/<folder>; norns-run links them into dust/code. Data only: depends on norns.")
+    L.append("# Licence texts: /usr/share/licenses/$pkgname/<folder>/. Not in it: each project's .git* and CI")
+    L.append("# files, and the manifest's strip files (the 32-bit ARM lib/cjson.so many ship: norns has cjson")
+    L.append("# built in, and abuild refuses ELF files in a noarch package).")
+    L.append("# Off-norns fixes (the manifest's \"fixes\") as <folder>-<fix>.patch:")
+    for f, d in fixes_doc.items():
+        L += textwrap.wrap(f"{f}: {d}", 98, initial_indent="#   ", subsequent_indent="#     ")
+    missing = [(e["folder"], f) for e in entries for f in e.get("fixes", [])
+               if f"{e['folder']}-{f}.patch" not in patches]
+    if missing:
+        L.append("# Not patched:")
+    for fo, f in missing:
+        L += textwrap.wrap(f"{fo} {f}: no patch, {SKIPPED.get((fo, f), 'not done yet')}", 98,
+                           initial_indent="#   ", subsequent_indent="#     ")
+    L.append(f"# Update: {'scripts' if APK else 'tools'}/norns-community-recipes.py --commit [--ref <norns-ease commit>]")
+    L.append("# (norns-release.yml runs it with --if-moved for each norns-ease commit it gets).")
+    L.append(f"# {len(entries)} {kind}:")
+    for e in entries:
+        L.append(f"#   {e['folder']}  {gh_repo(e['url'])}  {e['license']}")
+    L.append(f"pkgname={pkg}")
+    L.append(f"pkgver={manifest['pkgver']}")
+    L.append(f"pkgrel={pkgrel}")
+    L.append(f"_manifest={manifest['sha']}")
+    desc = (f"norns community {kind}: {len(entries)} MIT/GPL {kind} from the norns community catalog")
+    if APK:
+        L.append(f'pkgdesc="{desc}"')
+        L.append('url="https://github.com/monome/norns-community"')
+        L.append('arch="noarch"')
+        L.append(f'license="{lic}"')
+        L.append('depends="norns"')
+        L.append('options="!check" # data only')
+        L.append('source="')
+        L += [f"\t{n}::{u}" if u else f"\t{n}" for n, u, _ in srcs]
+        L.append('\t"')
+        L.append('builddir="$srcdir"')
+    else:
+        L.append(f'pkgdesc="{desc}"')
+        L.append("arch=('any')")
+        L.append('url="https://github.com/monome/norns-community"')
+        L.append(f"license=('{lic}')")
+        L.append("depends=('norns')")
+        L.append("# data: nothing to strip; purge would drop *.pod files anywhere")
+        L.append("options=('!strip' '!debug' '!purge')")
+        L.append("source=(" + "\n        ".join(f'"{n}::{u}"' if u else f'"{n}"' for n, u, _ in srcs) + ")")
+        L.append("sha512sums=(" + "\n            ".join(f"'{s}'" for _, _, s in srcs) + ")")
+    L.append("")
+    L.append("# _sub TREE PATH FROM: a git submodule's archive into its place (copied: archives may be shared)")
+    L.append("_sub() {")
+    L.append('\trm -rf "${srcdir:?}/$1/$2"')
+    L.append('\tmkdir -p "$srcdir/$1/$2"')
+    L.append('\tcp -a "$srcdir/$3"/. "$srcdir/$1/$2"/')
+    L.append("}")
+    L.append("")
+    L.append("# _put FOLDER TREE LICENSE_FILE...: a tree to its folder, minus git and CI files, and its licences")
+    L.append("_put() {")
+    L.append(f'\tlocal t="$srcdir/$2" d="$pkgdir{dest}/$1" l="$pkgdir/usr/share/licenses/$pkgname/$1"')
+    L.append("\tshift 2")
+    L.append('\tmkdir -p "$d"')
+    L.append('\tcp -a "$t"/. "$d"/')
+    L.append('\tfind "$d" -depth \\( -name .git -o -name .github -o -name .gitignore -o -name .gitmodules \\')
+    L.append('\t\t-o -name .gitattributes -o -name .travis.yml -o -name .gitlab-ci.yml -o -name .circleci \\')
+    L.append('\t\t-o -name .DS_Store \\) -exec rm -rf {} +')
+    L.append('\tfor x; do install -Dm644 "$t/$x" "$l/$x"; done')
+    L.append("}")
+    L.append("")
+    L.append("prepare() {")
+    L.append('\tcd "$srcdir"')
+    for e in entries:
+        i = info[e["folder"]]
+        for path, top in i["subs"]:
+            L.append(f"\t_sub {sh_quote_ok(i['top'])} {sh_quote_ok(path)} {sh_quote_ok(top)}")
+        for s in e.get("strip", []):
+            L.append(f"\trm {sh_quote_ok(i['top'])}/{sh_quote_ok(s)}")
+        for p in i["patches"]:
+            L.append(f'\tpatch -d {i["top"]} -p1 -i "$srcdir"/{sh_quote_ok(p)}')
+    L.append("}")
+    L.append("")
+    L.append("package() {")
+    for e in entries:
+        lf = " ".join(sh_quote_ok(x) for x in e["license_files"])
+        L.append(f"\t_put {sh_quote_ok(e['folder'])} {sh_quote_ok(info[e['folder']]['top'])} {lf}")
+    L.append('\t# the archives\' modes as they are, readable for all')
+    L.append(f'\tchmod -R u=rwX,go=rX "$pkgdir{dest}"')
+    L.append("}")
+    if APK:
+        L.append("")
+        L.append('sha512sums="')
+        L += [f"{s}  {n}" for n, _, s in srcs]
+        L.append('"')
+    return "\n".join(L) + "\n"
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    ap.add_argument("--ref", default="main")
+    ap.add_argument("--check", action="store_true")
+    ap.add_argument("--commit", action="store_true")
+    ap.add_argument("--via", default="")
+    ap.add_argument("--if-moved", action="store_true")
+    ap.add_argument("--force", action="store_true")
+    ap.add_argument("--cache", default=os.path.join(os.environ.get("XDG_CACHE_HOME") or
+                                                    os.path.expanduser("~/.cache"), "norns-community-recipes"))
+    a = ap.parse_args()
+    os.makedirs(a.cache, exist_ok=True)
+
+    ref = gh(f"repos/{SRC}/commits/{a.ref}", ".sha")
+    sha = gh(f"repos/{SRC}/commits?sha={ref}&path={MANIFEST}&per_page=1", ".[0].sha")
+    if not HEX40.match(sha or ""):
+        sys.exit(f"{SRC} {ref[:12]}: no commit with {MANIFEST}")
+    date = gh(f"repos/{SRC}/commits/{sha}", ".commit.committer.date")
+    base = file_at(SRC, sha, "update/version.txt").strip()
+    if not re.fullmatch(r"\d[\d.]*", base) or not re.fullmatch(r"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ", date):
+        sys.exit(f"{SRC} {sha[:12]}: version {base!r}, date {date!r}")
+    manifest = {"sha": sha, "pkgver": f"{base}_p{re.sub(r'[^0-9]', '', date)}"}
+    data = json.loads(file_at(SRC, sha, MANIFEST))
+    note(f"{SRC} {ref[:12]}: manifest of {sha[:12]} ({date}), pkgver {manifest['pkgver']}: "
+         f"{len(data['scripts'])} scripts, {len(data['mods'])} mods")
+
+    olds = {k: read_recipe(os.path.join(RECIPES, p, KIND)) for k, p in BUNDLES.items()}
+    have = {o.get("_manifest") for o in olds.values() if o}
+    if a.if_moved and not a.check and have == {sha} and all(olds.values()):
+        note(f"the recipes are at {sha[:12]}'s manifest: nothing to do")
+        return 0
+    for h in sorted(have - {sha, None}):  # versions only go up: no moving back to an older manifest
+        status = gh(f"repos/{SRC}/compare/{h}...{sha}", ".status")
+        if status not in ("ahead", "diverged") and not a.check and not a.force:
+            note(f"the recipes' manifest {h[:12]} is newer than {sha[:12]}'s ({status}): nothing to do (--force)")
+            return 0
+
+    changed, failed = [], False
+    for kind, pkg in BUNDLES.items():
+        entries = data[kind]
+        rdir = os.path.join(RECIPES, pkg)
+        path = os.path.join(rdir, KIND)
+        old = olds[kind]
+        known = dict(old["sums"]) if old else {}
+        if old and not APK:
+            known = dict(zip(pkgbuild_sources(old["text"]), old.get("sum_list", [])))
+        pdir = rdir  # makepkg and abuild take local sources from the recipe's directory only
+        patches = sorted(p for p in os.listdir(pdir) if p.endswith(".patch")) if os.path.isdir(pdir) else []
+        folders = {e["folder"] for e in entries}
+        for p in patches:
+            if not any(p.startswith(f + "-") for f in folders):
+                note(f"::warning::{pkg}: {p} matches no entry")
+        srcs, seen, info, unpacked = [], {}, {}, 0
+        for e in entries:
+            f, c = e["folder"], e["commit"]
+            if not HEX40.match(c):
+                sys.exit(f"{f}: commit {c!r}")
+            slug = gh_repo(e["url"])
+            if not slug:
+                sys.exit(f"{f}: not a GitHub URL: {e['url']}")
+            mine = [p for p in patches if p.startswith(f + "-") and p.endswith(".patch")
+                    and p[len(f) + 1:-6] in e.get("fixes", [])]
+            arch = [(f"{f}-{c}.tar.gz", f"https://github.com/{slug}/archive/{c}.tar.gz", "", [])]
+            for spath, sslug, ssha in submodules(slug, c):
+                name = f"{sslug.split('/')[1]}-{ssha}.tar.gz"
+                arch.append((name, f"https://github.com/{sslug}/archive/{ssha}.tar.gz", spath, []))
+            i = {"subs": [], "patches": mine}
+            for n, (name, url, spath, _) in enumerate(arch):
+                fp = download(url, os.path.join(a.cache, name))
+                top, elf, lfs, size = inspect(fp)
+                s = sha512(fp)
+                if name in known and known[name] != s:
+                    sys.exit(f"{name}: sha512 differs from the recipe's (GitHub's archive changed?)")
+                unpacked += size
+                bad = [x for x in elf if (spath + "/" + x if spath else x) not in e.get("strip", [])]
+                if bad:
+                    sys.exit(f"{f}: ELF files not in the manifest's strip: {bad}")
+                if lfs:
+                    sys.exit(f"{f}: git-lfs pointers instead of files: {lfs[:3]}")
+                if n == 0:
+                    i["top"] = top
+                else:
+                    i["subs"].append((spath, top))
+                if name in seen and seen[name] != url:
+                    sys.exit(f"{name}: two sources of that name")
+                if name in seen and n == 0:
+                    sys.exit(f"{f}: its archive {name} is another source's too")
+                if name not in seen:
+                    seen[name] = url
+                    srcs.append((name, url, s))
+            info[f] = i
+            for p in mine:
+                srcs.append((p, "", sha512(os.path.join(pdir, p))))
+            if mine:  # the patches apply (on the tree with its submodules and strips)
+                check_patches(a.cache, f, arch, e, mine, pdir)
+        tops = [info[e["folder"]]["top"] for e in entries]
+        if len(set(tops)) != len(tops):
+            sys.exit(f"{pkg}: two entries unpack to the same directory")
+        note(f"{pkg}: {len(entries)} {kind}, {len(srcs)} sources, {unpacked / 2**20:.0f} MiB unpacked")
+
+        pkgrel = "0" if APK else "1"
+        if old and old.get("pkgver") == manifest["pkgver"]:
+            pkgrel = old["pkgrel"]
+        text = generate(kind, entries, manifest, info, pkgrel, patches, srcs, data.get("fixes", {}))
+        if old and text == old["text"]:
+            note(f"{pkg}: {KIND} up to date ({manifest['pkgver']}-{pkgrel})")
+            continue
+        if old and old.get("pkgver") == manifest["pkgver"]:
+            pkgrel = str(int(pkgrel) + 1)
+            text = generate(kind, entries, manifest, info, pkgrel, patches, srcs, data.get("fixes", {}))
+        if a.check:
+            note(f"{pkg}: {KIND} isn't what the script writes for {sha[:12]}")
+            failed = True
+            continue
+        os.makedirs(rdir, exist_ok=True)
+        open(path, "w").write(text)
+        oldv = f"{old['pkgver']}-{old['pkgrel']}" if old else "-"
+        newv = f"{manifest['pkgver']}-{pkgrel}"
+        print(f"{pkg} {oldv} {newv}")
+        changed.append((pkg, rdir, newv))
+    if failed:
+        return 1
+    if a.commit and changed:
+        for _, rdir, _ in changed:
+            subprocess.run(["git", "-C", ROOT, "add", rdir], check=True)
+        vers = {v for _, _, v in changed}
+        ver = vers.pop() if len(vers) == 1 else ", ".join(v for _, _, v in changed)
+        if APK:
+            ver = re.sub(r"-(\d+)$", r"-r\1", ver)
+        msg = (f"{', '.join(p for p, _, _ in changed)} {ver}: norns-ease {sha[:12]}'s manifest"
+               + (f" ({a.via})" if a.via else "") + "\n\nWritten by norns-community-recipes.py from "
+               f"{SRC} {sha} ({MANIFEST}).\n")
+        subprocess.run(["git", "-C", ROOT, "commit", "-q", "-m", msg], check=True)
+    return 0
+
+
+def check_patches(cache, folder, arch, entry, mine, pdir):
+    import shutil, tempfile
+    with tempfile.TemporaryDirectory(dir=cache) as t:
+        tree = None
+        for n, (name, _, spath, _) in enumerate(arch):
+            fp = os.path.join(cache, name)
+            if not os.path.exists(fp):
+                sys.exit(f"{folder}: {name} not in the cache")
+            d = os.path.join(t, f"s{n}")
+            os.mkdir(d)
+            with tarfile.open(fp) as tf:
+                tf.extractall(d, filter="data")
+            (top,) = os.listdir(d)
+            if n == 0:
+                tree = os.path.join(d, top)
+            else:
+                dst = os.path.join(tree, spath)
+                shutil.rmtree(dst, ignore_errors=True)
+                shutil.copytree(os.path.join(d, top), dst, symlinks=True)
+        for s in entry.get("strip", []):
+            os.unlink(os.path.join(tree, s))
+        for p in mine:
+            r = subprocess.run(["patch", "-d", tree, "-p1", "-i", os.path.join(pdir, p)],
+                               capture_output=True, text=True)
+            if r.returncode or "offset" in r.stdout or "fuzz" in r.stdout:
+                sys.exit(f"{folder}: {p} doesn't apply cleanly:\n{r.stdout}{r.stderr}")
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -1,0 +1,17 @@
+glitchlets: the engine's OSC messages to matron get a path with '/' (liblo >= 0.32, norns-ease's, drops
+paths without one: error 9908); the script's osc.event takes it whatever its path.
+norns-community-recipes.py: the manifest's fix osc_no_slash.
+
+diff --git a/lib/Engine_Warb.sc b/lib/Engine_Warb.sc
+index 704defe..101873d 100644
+--- a/lib/Engine_Warb.sc
++++ b/lib/Engine_Warb.sc
+@@ -57,7 +57,7 @@ Engine_Warb : CroneEngine {
+ 	    	{ 
+ 	    		arg msg, time; 
+ 	    		// [time, msg].postln;
+-				NetAddr("127.0.0.1", 10111).sendMsg("heartbeat",time,msg[3]);   //sendMsg works out the correct OSC message for you
++				NetAddr("127.0.0.1", 10111).sendMsg("/heartbeat",time,msg[3]);   //sendMsg works out the correct OSC message for you
+ 	    	},'/tr', context.server.addr);
+ 
+ 

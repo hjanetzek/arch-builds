@@ -1,0 +1,30 @@
+wobblewobble: the engine's OSC messages to matron get a path with '/' (liblo >= 0.32, norns-ease's, drops
+paths without one: error 9908), and the script's osc.event compares those paths with the '/'.
+norns-community-recipes.py: the manifest's fix osc_no_slash.
+
+diff --git a/lib/Engine_Wobble.sc b/lib/Engine_Wobble.sc
+index f40552e..4484b13 100644
+--- a/lib/Engine_Wobble.sc
++++ b/lib/Engine_Wobble.sc
+@@ -326,7 +326,7 @@ Engine_Wobble : CroneEngine {
+         osfunWobble = OSCFunc({ 
+             arg msg, time; 
+             //[time, msg].postln;
+-             NetAddr("127.0.0.1", 10111).sendMsg("wobble",msg[2],msg[3]);
++             NetAddr("127.0.0.1", 10111).sendMsg("/wobble",msg[2],msg[3]);
+         },'/tr', context.server.addr);
+         
+         modulatorsWobble = Array.fill(4,{arg i;
+diff --git a/lib/wobblewobble.lua b/lib/wobblewobble.lua
+index e6ccf76..e1e7b18 100644
+--- a/lib/wobblewobble.lua
++++ b/lib/wobblewobble.lua
+@@ -317,7 +317,7 @@ function Wobble:init()
+ 
+ 
+   osc.event=function(path,args,from)
+-    if path=="wobble" then
++    if path=="/wobble" then
+       local i=tonumber(args[1])
+       if i~=nil and i>=1 and i<=4 then
+         for j=1,127 do

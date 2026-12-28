@@ -1,0 +1,22 @@
+amen: the engine's OSC messages to matron get a path with '/' (liblo >= 0.32, norns-ease's, drops
+paths without one: error 9908); the script's osc.event takes it whatever its path.
+norns-community-recipes.py: the manifest's fix osc_no_slash.
+
+diff --git a/lib/Engine_Amen.sc b/lib/Engine_Amen.sc
+index 5739f2f..5548009 100644
+--- a/lib/Engine_Amen.sc
++++ b/lib/Engine_Amen.sc
+@@ -130,11 +130,11 @@ Engine_Amen : CroneEngine {
+                 // [time, msg].postln;
+             // voice "1" uses voices 0 and 2 in sc
+             if (((msg[2]==0)&&(playerSwap[0]==0))||((msg[2]==2)&&(playerSwap[0]==1)), {
+-                NetAddr("127.0.0.1", 10111).sendMsg("poscheck",1,msg[3]);  
++                NetAddr("127.0.0.1", 10111).sendMsg("/poscheck",1,msg[3]);  
+             },{});
+ 
+             if (((msg[2]==1)&&(playerSwap[0]==0))||((msg[2]==3)&&(playerSwap[0]==1)), {
+-                NetAddr("127.0.0.1", 10111).sendMsg("poscheck",2,msg[3]);
++                NetAddr("127.0.0.1", 10111).sendMsg("/poscheck",2,msg[3]);
+             },{});
+ 
+             // if ((msg[2]==2)*(playerSwap[0]==1), {
