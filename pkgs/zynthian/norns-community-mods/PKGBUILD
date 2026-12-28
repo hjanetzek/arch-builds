@@ -11,16 +11,18 @@
 #   port_10111: the engine answers matron at port 10111: only norns 0 with several norns
 #     (zynthian). patch: 10111 + (10 * context.instance.index) when context.respondsTo(\instance)
 #   osc_no_slash: the engine sends OSC to matron with a path without '/': liblo >= 0.32 drops it
-#     (error 9908). patch: add the '/' (scripts' osc.event mostly strip it)
+#     (error 9908). patch: add the '/', and in the script's osc.event where it compares the path
+#     exactly
 #   home_we_sh: a shell script uses /home/we, norns' home on a norns: patch to $HOME (norns-run's
 #     HOME is the norns home)
+#   sc_open_comment: a .sc file ends inside a /* comment, which SuperCollider 3.14 rejects (and
+#     with it the class library of every norns): append */
 # Update: tools/norns-community-recipes.py --commit [--ref <norns-ease commit>]
 # (norns-release.yml runs it with --if-moved for each norns-ease commit it gets).
-# 16 mods:
+# 15 mods:
 #   combiner  dstroud/combiner  GPL-3.0-or-later
 #   cybermidi  dstroud/cybermidi  GPL-3.0-or-later
 #   cyrene  21echoes/cyrene  GPL-3.0-or-later
-#   fixed-filter-banking-crisis  xmacex/fixed-filter-banking-crisis  GPL-3.0-or-later
 #   midigrid  jaggednz/midigrid  GPL-3.0-or-later
 #   monomaniac  xmacex/monomaniac  GPL-3.0-or-later
 #   nb_fluid  vehka/nb_fluid  MIT
@@ -34,10 +36,10 @@
 #   passthrough  nattog/passthrough  GPL-2.0-or-later
 #   warmreload  schollz/warmreload  MIT
 pkgname=norns-community-mods
-pkgver=260819_p20261228155902
+pkgver=260819_p20261228233209
 pkgrel=1
-_manifest=8a9008c91db45dd8f5e83ee79ad8c69e9bffccd3
-pkgdesc="norns community mods: 16 MIT/GPL mods from the norns community catalog"
+_manifest=c2db9e5dfa24bd5dd1324a979249fd156851a1b9
+pkgdesc="norns community mods: 15 MIT/GPL mods from the norns community catalog"
 arch=('any')
 url="https://github.com/monome/norns-community"
 license=('MIT AND GPL-3.0-or-later AND GPL-2.0-or-later')
@@ -47,7 +49,6 @@ options=('!strip' '!debug' '!purge')
 source=("combiner-3cbfb8aee132d80de42ff895683a91f3d1384af6.tar.gz::https://github.com/dstroud/combiner/archive/3cbfb8aee132d80de42ff895683a91f3d1384af6.tar.gz"
         "cybermidi-5d8bc681e65d0849bc5e69e2894c5435eece7892.tar.gz::https://github.com/dstroud/cybermidi/archive/5d8bc681e65d0849bc5e69e2894c5435eece7892.tar.gz"
         "cyrene-cc99a6d5f0a7f678375e1b0ec30d2cf1c1121f81.tar.gz::https://github.com/21echoes/cyrene/archive/cc99a6d5f0a7f678375e1b0ec30d2cf1c1121f81.tar.gz"
-        "fixed-filter-banking-crisis-986171262c141533aaa624f385fb5181e4ef3064.tar.gz::https://github.com/xmacex/fixed-filter-banking-crisis/archive/986171262c141533aaa624f385fb5181e4ef3064.tar.gz"
         "midigrid-beb75e82ce6421c2fd60398e14a26c5bcf5a33b7.tar.gz::https://github.com/jaggednz/midigrid/archive/beb75e82ce6421c2fd60398e14a26c5bcf5a33b7.tar.gz"
         "monomaniac-9157479aa35406ea130f2ec144f776dd06f9c644.tar.gz::https://github.com/xmacex/monomaniac/archive/9157479aa35406ea130f2ec144f776dd06f9c644.tar.gz"
         "nb_fluid-97f6cbb8d73eb670b873443ec47772c839b67682.tar.gz::https://github.com/vehka/nb_fluid/archive/97f6cbb8d73eb670b873443ec47772c839b67682.tar.gz"
@@ -64,7 +65,6 @@ source=("combiner-3cbfb8aee132d80de42ff895683a91f3d1384af6.tar.gz::https://githu
 sha512sums=('27f1f9031faefd7e52970fa78bfac26b9a5557a9a62b135e156a582f63b34d27979b298cc9be73303861c5e5c38a77455c6af320b3eab049081fd07f8658ba4c'
             'a747a94ece1a4f4a636976e0fe20ad2ae589a06995a1889a9291f84112e198cf1a07d1afc93fb8630b9d5c08394e4c27a316b8e8d067b4e66d3f54e524accc29'
             '624809416bcada6d93f7c6308faa511b3d4861b3459c48e276d7d5a661530116514f03324055138e50ac80ee9480f6cd3beebf6a3896d13dd62623176bc93f12'
-            '8b9a41187257288b0264e9877b658a116397badb38133527a598a4596c9e14e9d8cfe2e131d61c7d1f33bafe33bcf543b6e427b4d06aa80901532cdd4cf0fd1f'
             '3bd619d1ef96c2756f212ce928fe52b2238357ebcfdce98cc86c20fc85afb40bc67d1296b3520a9d25b2987194a65cb64abe6fe36a74ac87b6116b0b4096803b'
             '3ef362e791104f56685fae9dcaffe56970f5cf2a8554de2b898d27e7ddc944efdb049ee38a5353e2602ad7823b97bb5f85dad58083675ae1e4d86ee07c25daed'
             '15b621dda7731b275b6daedd84ccf3efcb5411041137c255c353de4e83207948e8689da0d92513213b9e309a07c18ce5ed3e31393cd28d4faeb16880d404f123'
@@ -107,7 +107,6 @@ package() {
 	_put combiner combiner-3cbfb8aee132d80de42ff895683a91f3d1384af6 LICENSE
 	_put cybermidi cybermidi-5d8bc681e65d0849bc5e69e2894c5435eece7892 LICENSE
 	_put cyrene cyrene-cc99a6d5f0a7f678375e1b0ec30d2cf1c1121f81 LICENSE
-	_put fixed-filter-banking-crisis fixed-filter-banking-crisis-986171262c141533aaa624f385fb5181e4ef3064 LICENSE
 	_put midigrid midigrid-beb75e82ce6421c2fd60398e14a26c5bcf5a33b7 LICENSE
 	_put monomaniac monomaniac-9157479aa35406ea130f2ec144f776dd06f9c644 LICENSE
 	_put nb_fluid nb_fluid-97f6cbb8d73eb670b873443ec47772c839b67682 LICENSE

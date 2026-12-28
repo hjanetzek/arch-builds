@@ -11,10 +11,14 @@
 #   port_10111: the engine answers matron at port 10111: only norns 0 with several norns
 #     (zynthian). patch: 10111 + (10 * context.instance.index) when context.respondsTo(\instance)
 #   osc_no_slash: the engine sends OSC to matron with a path without '/': liblo >= 0.32 drops it
-#     (error 9908). patch: add the '/' (scripts' osc.event mostly strip it)
+#     (error 9908). patch: add the '/', and in the script's osc.event where it compares the path
+#     exactly
 #   home_we_sh: a shell script uses /home/we, norns' home on a norns: patch to $HOME (norns-run's
 #     HOME is the norns home)
+#   sc_open_comment: a .sc file ends inside a /* comment, which SuperCollider 3.14 rejects (and
+#     with it the class library of every norns): append */
 # Not patched:
+#   lissadron sc_open_comment: no patch, not done yet
 #   pirate-radio port_10111: no patch, PirateRadio's PradStreamPlayer objects send to matron too
 #     (a port would have to go through their constructors; a classvar can't hold it: the norns
 #     share one sclang)
@@ -142,9 +146,9 @@
 #   Ygg  spgarbet/Ygg  GPL-3.0-or-later
 #   yggdrasil  northern-information/yggdrasil  GPL-3.0-or-later
 pkgname=norns-community-scripts
-pkgver=260819_p20261228155902
+pkgver=260819_p20261228233209
 pkgrel=1
-_manifest=8a9008c91db45dd8f5e83ee79ad8c69e9bffccd3
+_manifest=c2db9e5dfa24bd5dd1324a979249fd156851a1b9
 pkgdesc="norns community scripts: 118 MIT/GPL scripts from the norns community catalog"
 arch=('any')
 url="https://github.com/monome/norns-community"
