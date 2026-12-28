@@ -15,6 +15,11 @@
 # 2. build.yml for norns on both architectures with publish, found by its title ("build: ...
 #    (norns-release <SHA>)") and waited for
 # 3. both releases checked for the new norns (a green build isn't a published package)
+# 4. the community bundles norns-community-scripts/-mods (pkgs/zynthian): when the commit's
+#    linux/community/bundles.json (the last commit that changed it) isn't the one the recipes are
+#    at (and is newer), tools/norns-community-recipes.py --if-moved writes both from it (pkgver
+#    <update/version.txt>_p<that commit's time>), committed and pushed (tools/ci-push.sh), built
+#    and published by build.yml ("... (norns-release <SHA> bundles)") and checked in both releases
 # Red when 2 or 3 fails: norns-ease's CI can watch this run (it finds it by the title).
 # track.yml still follows norns-ease main as the fallback (a tip younger than three hours is left
 # to this workflow).
@@ -83,3 +88,34 @@ jobs:
         run: |
           tools/ci-check-release.sh norns "$VERSION" x86_64 aarch64
           echo "norns $REF released" | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Community bundles at the commit
+        id: bundles
+        if: ${{ !cancelled() }}
+        run: |
+          [[ $REF =~ ^[0-9a-f]{40}$ ]] || { echo "ref '$REF' isn't a full commit SHA"; exit 1; }
+          git config user.name "arch-builds norns-release"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          tools/ci-push.sh bundles.txt tools/norns-community-recipes.py --ref "$REF" --if-moved --commit \
+            --via "norns-release.yml ($RUN_URL)" --cache "$RUNNER_TEMP/norns-community"
+          packages= versions=
+          while read -r p _ v; do  # "<pkgname> <old version> <pkgver>-<pkgrel>"
+            packages="$packages pkgs/zynthian/$p"
+            versions="$versions $p=$v"
+            echo "### $p $v" >> "$GITHUB_STEP_SUMMARY"
+          done < bundles.txt
+          { echo "packages=${packages# }"; echo "versions=${versions# }"; } >> "$GITHUB_OUTPUT"
+      - name: Build and publish the bundles (build.yml)
+        if: ${{ steps.bundles.outputs.packages != '' && !cancelled() }}
+        env:
+          PACKAGES: ${{ steps.bundles.outputs.packages }}
+        run: |
+          tools/ci-run-workflow.sh --retry-cancelled 3 build.yml "norns-release $REF bundles" \
+            -f packages="$PACKAGES" -f arch=both -f publish=true -f test=false -f reason="norns-release $REF bundles"
+      - name: Bundles published?
+        if: ${{ steps.bundles.outputs.packages != '' && !cancelled() }}
+        env:
+          VERSIONS: ${{ steps.bundles.outputs.versions }}
+        run: |
+          for pv in $VERSIONS; do
+            tools/ci-check-release.sh "${pv%%=*}" "${pv#*=}" x86_64 aarch64
+          done
