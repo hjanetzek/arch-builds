@@ -18,7 +18,6 @@
 #   sc_open_comment: a .sc file ends inside a /* comment, which SuperCollider 3.14 rejects (and
 #     with it the class library of every norns): append */
 # Not patched:
-#   lissadron sc_open_comment: no patch, not done yet
 #   pirate-radio port_10111: no patch, PirateRadio's PradStreamPlayer objects send to matron too
 #     (a port would have to go through their constructors; a classvar can't hold it: the norns
 #     share one sclang)
@@ -147,13 +146,14 @@
 #   yggdrasil  northern-information/yggdrasil  GPL-3.0-or-later
 pkgname=norns-community-scripts
 pkgver=260819_p20261228233209
-pkgrel=1
+pkgrel=2
 _manifest=c2db9e5dfa24bd5dd1324a979249fd156851a1b9
 pkgdesc="norns community scripts: 118 MIT/GPL scripts from the norns community catalog"
 arch=('any')
 url="https://github.com/monome/norns-community"
 license=('MIT AND GPL-3.0-or-later AND GPL-2.0-or-later')
 depends=('norns')
+checkdepends=('supercollider' 'sc3-plugins' 'supercollider-portedplugins' 'mi-ugens')
 # data: nothing to strip; purge would drop *.pod files anywhere
 options=('!strip' '!debug' '!purge')
 source=("3d-b8b9dc8a10b48d15ada9a9926b04e1bdf4ef516f.tar.gz::https://github.com/p3r7/3d/archive/b8b9dc8a10b48d15ada9a9926b04e1bdf4ef516f.tar.gz"
@@ -231,6 +231,7 @@ source=("3d-b8b9dc8a10b48d15ada9a9926b04e1bdf4ef516f.tar.gz::https://github.com/
         "lemniscate-0fae84352aac04109e1c2ba24287b48eefeb7d6b.tar.gz::https://github.com/cachilders/lemniscate/archive/0fae84352aac04109e1c2ba24287b48eefeb7d6b.tar.gz"
         "leslie-23c33c7e1da95a165f7d0819903020725b166cb8.tar.gz::https://github.com/moapacha/leslie/archive/23c33c7e1da95a165f7d0819903020725b166cb8.tar.gz"
         "lissadron-0d65009f76c275b8969fa8780c8bf0db48b0de98.tar.gz::https://github.com/tai-studio/lissadron/archive/0d65009f76c275b8969fa8780c8bf0db48b0de98.tar.gz"
+        "lissadron-sc_open_comment.patch"
         "loom-25a6459995c3f180cfd12fa75353033a97952115.tar.gz::https://github.com/markwheeler/loom/archive/25a6459995c3f180cfd12fa75353033a97952115.tar.gz"
         "lorenzos-drums-f45001518f627e7ffbe33b1996266026b2f4167b.tar.gz::https://github.com/schollz/lorenzos-drums/archive/f45001518f627e7ffbe33b1996266026b2f4167b.tar.gz"
         "lorenzos-drums-osc_no_slash.patch"
@@ -390,6 +391,7 @@ sha512sums=('3d01ae1e1630fed24f26c0a7bfa87563d8287c6acd75f7f41c357203c837b276181
             '3ee03bf236255e695074317c2c2ecaf2787b71ce5d4abb70815e2b6a68a231f7832b11b14e79e03b826178d5a5728269e5edfaf41f4ca552d491d4376d53ab35'
             '1e349e2a9d3b60b9107fd2b5df67960a34e2447b8332d94d81432f0a7b54ebe901cbfc4e9dd8be20f9845b37ba4d2feabd4935f9cec5c493af79feb8569d3c7c'
             '6280885600a09c9cea35147395c1b1bc2d281b319fabed4b2994b6e47fc3b920c1a4b86a287af68f0342b1601758bfd324de645a90bec9c97f30060b5420bdd6'
+            'c87f8aa0fa888fd656599c63ab715cc28ae0a0cc79802a843da489966242c24f9c3a501bff8bb42cbcff70d9051266d22ac83359cc66e17ebe82ea0ebb5656e5'
             'fb169767815ac7740833095d20ac119899bfe3e122f7c0b7785d1b2e0f40ffba0a14f87f7da963fc1140aae76bc45f266348b1e8f4ed9827ab39d1bbd21afd0e'
             '303b24b1b8159b17ff3c41b5148b7cc3cde38d57a2a3883502cb60daf196df2a9238eacd64bcbc0eebc5d6d5463c7706dbb8735566350fdaab2f7f462f8c74ca'
             'e2730ad12e8e34bdad53f09eb9b466279c66d05a8baa943b1917512cd2437e677d9188d97ae9be16f8f14db24d3306788f98b8be18303f3729de09c2d351c733'
@@ -520,6 +522,7 @@ prepare() {
 	rm kolor-b46f170c9dbd20a1487c257bea5a50ab57a6ef7b/lib/cjson.so
 	patch -d l_ll__l_-18ac17b8f28ebfc73947bc9904e4845ccda09d33 -p1 -i "$srcdir"/l_ll__l-osc_no_slash.patch
 	patch -d l_ll__l_-18ac17b8f28ebfc73947bc9904e4845ccda09d33 -p1 -i "$srcdir"/l_ll__l-port_10111.patch
+	patch -d lissadron-0d65009f76c275b8969fa8780c8bf0db48b0de98 -p1 -i "$srcdir"/lissadron-sc_open_comment.patch
 	rm lorenzos-drums-f45001518f627e7ffbe33b1996266026b2f4167b/lib/cjson.so
 	patch -d lorenzos-drums-f45001518f627e7ffbe33b1996266026b2f4167b -p1 -i "$srcdir"/lorenzos-drums-osc_no_slash.patch
 	patch -d lorenzos-drums-f45001518f627e7ffbe33b1996266026b2f4167b -p1 -i "$srcdir"/lorenzos-drums-port_10111.patch
@@ -549,6 +552,170 @@ prepare() {
 	patch -d timber-84c98b9e38024f0466f0e56a74704b4fbcad8969 -p1 -i "$srcdir"/timber-port_10111.patch
 	patch -d wobblewobble-46291711266311c083b075a1d05080bdd9ae7bcb -p1 -i "$srcdir"/wobblewobble-osc_no_slash.patch
 	patch -d wobblewobble-46291711266311c083b075a1d05080bdd9ae7bcb -p1 -i "$srcdir"/wobblewobble-port_10111.patch
+}
+
+# every bundled .sc file compiled together with norns' classes (sc/core, sc/engines) and the
+# plugins' (the system's Extensions), as sclang compiles all of dust on a norns: one file it
+# rejects breaks every norns' SuperCollider (with the installed /usr/share/norns/mods when there is one)
+check() {
+	local c="$srcdir"/sccheck d n
+	rm -rf "$c"
+	mkdir -p "$c"/home
+	{
+		echo "includePaths:"
+		for d in /usr/share/norns/sc/core /usr/share/norns/sc/engines /usr/share/norns/mods; do
+			[ ! -d "$d" ] || echo "  - $d"
+		done
+		for d in \
+			3d-b8b9dc8a10b48d15ada9a9926b04e1bdf4ef516f \
+			4-big-knobs-e6b41f7248bff4d16bde8a9ef64e1f2bac8a8164 \
+			abacus-f4e5eb93886b45c7de30bee61ad086c1c121ec6e \
+			acid-test-ad3e2f9ef5202c52cb262d11620c240bb7a89a92 \
+			acrostic-d3aee8c0937e566df41146835ccb58d0f0cea721 \
+			amen-630bf8c0a275236353e64a3b106d6d56ffdb77b3 \
+			arp_index-5bd7bddc4067769bae16504954c06ecc86b42855 \
+			asterion-e9fb465469aa17e4254009a43585d0e9f0cd66b0 \
+			awake-ashsynth-3149ede10d4096b7be90d9f2134219fff3a39bba \
+			_awed-5ad85d90cca4422c25c1449b0a1692d9a8a09ecd \
+			bakeneko-c06b368a0aaf6abffbbe52a290f45c86d195774f \
+			barcode-8287bfec137f1bdb7b06090d0ef0b1b6c2245fa7 \
+			barycenter-6b0a126a58a4d077689f3b24c308f1a7b148f6d6 \
+			beets-226c2b892658bf7418555677a6a5aeab6fb3cfc6 \
+			bitebeet-6ff322e760b45ab3651b35606fc9eeafdf7befec \
+			bline-3482894d88a84962c8a8f39a881ec82db43360de \
+			blndr-4fc7c01fe78e0face3a314225a14e76831e26c9f \
+			bloom-7dae4dccfbc8c4efe58d11976b53ad9a041d6deb \
+			buoys-c2450a0a28ea5d7d7c0c81ecce8ac2543234212a \
+			cc-canvas-b49cd7500cd3139833111989749367d7229aff53 \
+			changes-3b6fe7611904dc9e7629187d2fefaee409676279 \
+			circles-a711dcd1c19df844fed145f7a0d03b6867d12082 \
+			clipper-b5c5a8a17b06d64b967f421ef776c1d360ecb9a8 \
+			coverts-d79583a73671a6070210c084b7321fe71057a527 \
+			delinquencer-3b6f66732e00d3488f6e99da8e23947fe1161b4b \
+			descartes-1b56336e5626add1cd12f4f736a7d274d05f3389 \
+			downtown-f995734abf106f6967b848408f09615ac33034c7 \
+			drift-ad7150de808362d91e9f0b6ee5b18704512ed743 \
+			dronecaster-b33edd1793e060e0bc156502cae3aab623cb06e7 \
+			drum_room-59a8300caa1b1b75548274a4452cfed3436bda4e \
+			Duatone-271ffde0f4dbccf8fcf359be849d64fd43fd04ba \
+			eastwind-87812e1820da55e9fb346db025958c5c2b8070a6 \
+			esper-44cf0530a4d2f86ad514ca6ad8e86d060b3f7b69 \
+			eterna-7ce0d835c27fc08e2d47dbb9ad3d295a9f7600a3 \
+			fall-3cdbbf7133bcac91c61a39558b89b6743e86151a \
+			fiahod-0e790e5805e448ee5a7243e8dcf3e69e0aa5c376 \
+			fm7-21b690f07bc9d6ce3a1ca828fa5fbfffc44082bd \
+			giro-22c20a6d79a286b4a4f6bd474a46a2951a08d7c9 \
+			glitchlets-ffd13cd8cadb1965b89b11b31da6689f6031bc93 \
+			glitchlooper-140ad7a1bd13482c074122d0e51de37818d78398 \
+			graintopia-2c7efd88adf1b847cdff00cfdb166fdeb8b6953c \
+			granchild-124adb1c96d3c59a15d03f5c070610456405d7fb \
+			gridstep-f6a960b442d93db9d7e02bc368db99f1e5c139a3 \
+			grurder-daf044e3db0c3f456d36facbe9714eebd1e38014 \
+			haven-f8d859f3bb19f60f78dfe2adbbdae1cc5bd5f177 \
+			haze-1d91f35d6dc3dcee814919cee1fbf076a62c9036 \
+			icarus-c60ed10bb8f5ae68eeac038e6608cf44c942da51 \
+			internorns-e1eaa29589d7b104286fe6b79e0e24a0e9432462 \
+			islands-5c84d6736656175afbe77efe839e4ee580f1229a \
+			kolor-b46f170c9dbd20a1487c257bea5a50ab57a6ef7b \
+			l_ll__l_-18ac17b8f28ebfc73947bc9904e4845ccda09d33 \
+			lamellae-8aeb6aac101663f60cd3decc1871ff5456b99cb6 \
+			lemniscate-0fae84352aac04109e1c2ba24287b48eefeb7d6b \
+			leslie-23c33c7e1da95a165f7d0819903020725b166cb8 \
+			lissadron-0d65009f76c275b8969fa8780c8bf0db48b0de98 \
+			loom-25a6459995c3f180cfd12fa75353033a97952115 \
+			lorenzos-drums-f45001518f627e7ffbe33b1996266026b2f4167b \
+			magnetar-83a0895fb2363155ae02132bdc2dbd6292f54099 \
+			magpie-7569e0933c089ce38a55206d8b8131499839bfb8 \
+			makebreakbeat-f709bafd02dd6b44dc72d31794feeb9d3bae0348 \
+			marcovaldo-56ab94c462907035bae089e0ad431d5522813db6 \
+			Midarto-09f1de502f53811747613bcff820b45e1b7375ce \
+			midiplayer-608f4e0f29d99a22910045ceba1f1768dcf3d059 \
+			molly_the_poly-76cd4dc86f043546e3525c58e09eba688696172c \
+			moonraker-02e9278de742a1cc5b59554a718416d4dc118792 \
+			mx.samples-7ec2007aeeea20e8922e94b0b39402302faaaf7b \
+			mx.synths-ada23b839db5cda0cc36110b588a999c79a2cef3 \
+			NARF-eb7c1a28e98f8797b314eed9edb0f12c8a0fbd4b \
+			nompler-33973b308364298f9f4be4805a9b3e1cfbfaef6a \
+			nornsfetch-196becfa63bdf32b4b8f023cad58ed963606c725 \
+			o-o-o-c96d644c5b4c75d1b62528609fcdce5e8b9f914f \
+			ong-12b23b3c9d7bc68ea45aa51f2eb51170131e13c2 \
+			oooooo-67c29d3a3d8eb53e95fe47a20c00b954df2e0023 \
+			orbital-f2747a04306be66efa9181f3040f3693e5163129 \
+			ORTF-2de4e5d7089098c58e0509cbebab4b80833bff3f \
+			p8-57f604030cb03f599fd9c77570f64425e5c964c6 \
+			paracosms-bff2e13d1d365fd1339861c73cae687938359099 \
+			paranibbles-783a1b0659e2914ae616a3cbc9b7d2bfd68afcaa \
+			passersby-0869e1473774c0acbcdcac5920bd362145e07a8d \
+			pedalboard-81f572cd32f72ed01d352b6970de004dc1197a79 \
+			phonotype-b7cb9f48c691fcaa2944d74f605efb432679e899 \
+			pirate-radio-febf00e7524fdf25d11806aadb4e62bb00563ea1 \
+			pitfalls-c5e4074ea91e800806320b8e5db4e9ba040a8ee7 \
+			piwip-5d30b4c14b46d4ebb55cc01d74d805e31fffdb64 \
+			pixels-eb211ede0ee531c216ca5ded9ab62b7aa03d26ec \
+			plonky-2a7234f4c98c3959bb933e5a86da941fd4816f99 \
+			ppm_norns-36bf522e366a23487829e321c1ad67131ae240ee \
+			qfwfq-15b58334d4d8403ca74b062d998ea8f39e1f4782 \
+			QUENCE-0dd3224c3af8798807a29f9ce325c52406decc41 \
+			rachim-2f70ad47551109846f6b9b66f6eb496c43c78b96 \
+			randomizer_typhon-332222020b011885a224ff34f6a2964e235da416 \
+			repeater-1b4375743fb3fcc5d432f49ea5919479624c2973 \
+			repl-looper-cb9b42ac71085009f4efbd840c9b449acc671bd6 \
+			rpmate-a07521b0a9fa417ef370eaf9f47e078f0453a1b1 \
+			sampswap-37e3fb3d14bc49bf459c60a677c4265531a8e80e \
+			scholastic-69f2a5ff2ef7a33f917cc640132e019104ecce5e \
+			seaflex-5882bc6bf190c612f064d2ff2f5d84798eab21b2 \
+			serialism-b6cbcc2888332d9135539e164ff3e4018a3b64c3 \
+			shnthsalslied-d8247a4741ca300f67ecfb07925e443b5708413b \
+			sonde-4a220ab8d9f9eb5ec3980b4a6be7c371a1023af2 \
+			splnkr-b75e4cb4817cb5134982a99be0fb8a4c10e4768e \
+			SuperBrain-6e6a66b2cb79dfc104a8bc401bbe3056157ffdf9 \
+			supertonic-c6fff47d08c2dfeb7d49d7c5abdff5bf56e8e57d \
+			synthy-43b92d4d64ddf141b618bbbff0f476c37d74234f \
+			tambla-381a0fe603934217631f670995004ccaccc3e1d1 \
+			tapedeck-7430f65451c831a8d563b6b9ed52986707d03072 \
+			taweeet-2d6a81eb997dc00a2ae0db51b996cef6fa921d0e \
+			tidbit-3647720a8f46a7e5c353fabaa4020766ab737c9f \
+			timber-84c98b9e38024f0466f0e56a74704b4fbcad8969 \
+			tmi-c8e5587b1d4725fe8d6a1ced063e073e74d73fd7 \
+			triangles-99a1b541a42373c36aa87df92e135f509dcf060a \
+			tulpamancer-709cd372ff9eb00f56e6c41f208a1076d06d9da3 \
+			tuner-b016059c14bf24677416550151942e4c64d6b813 \
+			u-41c99fa68ad4ead8f067a9ab6dbb5fec1505e57f \
+			window-crowparator-1a02f84cdb8e6141f01ba6e0d71680799b9481b3 \
+			wobblewobble-46291711266311c083b075a1d05080bdd9ae7bcb \
+			Ygg-7c0ef3c123145d6fb6829d64fc3752e04d4b7dc0 \
+			yggdrasil-0991adfd46c77886e82a85056f41b03815a01f97 \
+			; do
+			echo "  - $srcdir/$d"
+		done
+		echo "excludeDefaultPaths: false"
+	} > "$c"/sclang_conf.yaml
+	echo '"norns-community check: class library compiled".postln; 0.exit;' > "$c"/check.scd
+	# shellcheck disable=SC2046 # the directories, one per line
+	n=$(find $(sed -n 's/^  - //p' "$c"/sclang_conf.yaml) -name '*.sc' | wc -l)
+	echo "norns-community check: sclang on $n .sc files"
+	# norns' Crone boots a server once the classes are up: sclang doesn't exit by itself; it is
+	# stopped once the marker (or the failed compile) is in its log
+	HOME="$c"/home XDG_CONFIG_HOME="$c"/home XDG_DATA_HOME="$c"/home QT_QPA_PLATFORM=offscreen \
+		sclang -l "$c"/sclang_conf.yaml "$c"/check.scd < /dev/null > "$c"/log 2>&1 &
+	p=$!
+	n=0
+	while kill -0 $p 2>/dev/null && [ $n -lt 600 ]; do
+		if grep -qF 'norns-community check: class library compiled' "$c"/log || grep -q 'ERROR: Library has not been compiled' "$c"/log; then
+			sleep 2
+			break
+		fi
+		sleep 1
+		n=$((n + 1))
+	done
+	kill $p 2>/dev/null || true
+	wait $p 2>/dev/null || true
+	# sclang only warns about a comment open at the end of a file (lissadron), but it breaks norns
+	grep -E "ERROR|Open ended|norns-community check" "$c"/log || true
+	if grep -qE 'ERROR|Open ended' "$c"/log || ! grep -qF 'norns-community check: class library compiled' "$c"/log; then
+		tail -n 60 "$c"/log
+		return 1
+	fi
 }
 
 package() {

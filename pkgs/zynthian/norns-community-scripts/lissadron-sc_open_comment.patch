@@ -1,0 +1,13 @@
+lissadron: lib/Engine_Lissadron.sc ends inside a /* comment, which SuperCollider 3.14 rejects (and with it the
+class library of every norns): */ appended.
+norns-community-recipes.py: the manifest's fix sc_open_comment.
+
+diff --git a/lib/Engine_Lissadron.sc b/lib/Engine_Lissadron.sc
+index f8dce69..2de73cc 100755
+--- a/lib/Engine_Lissadron.sc
++++ b/lib/Engine_Lissadron.sc
+@@ -142,3 +142,4 @@ Engine_Lissadron : CroneGenEngine {
+ /*
+ 
+ Engine_Lissadron.generateLuaEngineModuleSpecsSection
++*/

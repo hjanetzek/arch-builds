@@ -37,13 +37,14 @@
 #   warmreload  schollz/warmreload  MIT
 pkgname=norns-community-mods
 pkgver=260819_p20261228233209
-pkgrel=1
+pkgrel=2
 _manifest=c2db9e5dfa24bd5dd1324a979249fd156851a1b9
 pkgdesc="norns community mods: 15 MIT/GPL mods from the norns community catalog"
 arch=('any')
 url="https://github.com/monome/norns-community"
 license=('MIT AND GPL-3.0-or-later AND GPL-2.0-or-later')
 depends=('norns')
+checkdepends=('supercollider' 'sc3-plugins' 'supercollider-portedplugins' 'mi-ugens')
 # data: nothing to strip; purge would drop *.pod files anywhere
 options=('!strip' '!debug' '!purge')
 source=("combiner-3cbfb8aee132d80de42ff895683a91f3d1384af6.tar.gz::https://github.com/dstroud/combiner/archive/3cbfb8aee132d80de42ff895683a91f3d1384af6.tar.gz"
@@ -101,6 +102,67 @@ _put() {
 prepare() {
 	cd "$srcdir"
 	patch -d warmreload-2623fb313dfd3e276d878d25ab0589c2594db65b -p1 -i "$srcdir"/warmreload-home_we_sh.patch
+}
+
+# every bundled .sc file compiled together with norns' classes (sc/core, sc/engines) and the
+# plugins' (the system's Extensions), as sclang compiles all of dust on a norns: one file it
+# rejects breaks every norns' SuperCollider (with the installed /usr/share/norns/scripts when there is one)
+check() {
+	local c="$srcdir"/sccheck d n
+	rm -rf "$c"
+	mkdir -p "$c"/home
+	{
+		echo "includePaths:"
+		for d in /usr/share/norns/sc/core /usr/share/norns/sc/engines /usr/share/norns/scripts; do
+			[ ! -d "$d" ] || echo "  - $d"
+		done
+		for d in \
+			combiner-3cbfb8aee132d80de42ff895683a91f3d1384af6 \
+			cybermidi-5d8bc681e65d0849bc5e69e2894c5435eece7892 \
+			cyrene-cc99a6d5f0a7f678375e1b0ec30d2cf1c1121f81 \
+			midigrid-beb75e82ce6421c2fd60398e14a26c5bcf5a33b7 \
+			monomaniac-9157479aa35406ea130f2ec144f776dd06f9c644 \
+			nb_fluid-97f6cbb8d73eb670b873443ec47772c839b67682 \
+			nb_monamie-c0824a613f6194b75925d732320941d6af1d3e8c \
+			nb_mxsynths-89d45cb87e3f6361b0e827cd276b129fddd7d233 \
+			nb_plak-d14f4184fd94beeceb2fe71ef2a97bd206ab88ee \
+			nb_rudiments-d14ed8a20b21672375067f964ae59548e50dd718 \
+			nb_sidFM-c374fca255478b3e6d59b8506376470653ce9bb1 \
+			nb_smpKit-22cd2375b01366834b8160551f935cc3481463c1 \
+			nb_tonic-7d400d651e782f98ca46f1fa845bf0ed0e20a1d4 \
+			passthrough-3ddfdcd852cca9c562e88f7028f4c95392d27248 \
+			warmreload-2623fb313dfd3e276d878d25ab0589c2594db65b \
+			; do
+			echo "  - $srcdir/$d"
+		done
+		echo "excludeDefaultPaths: false"
+	} > "$c"/sclang_conf.yaml
+	echo '"norns-community check: class library compiled".postln; 0.exit;' > "$c"/check.scd
+	# shellcheck disable=SC2046 # the directories, one per line
+	n=$(find $(sed -n 's/^  - //p' "$c"/sclang_conf.yaml) -name '*.sc' | wc -l)
+	echo "norns-community check: sclang on $n .sc files"
+	# norns' Crone boots a server once the classes are up: sclang doesn't exit by itself; it is
+	# stopped once the marker (or the failed compile) is in its log
+	HOME="$c"/home XDG_CONFIG_HOME="$c"/home XDG_DATA_HOME="$c"/home QT_QPA_PLATFORM=offscreen \
+		sclang -l "$c"/sclang_conf.yaml "$c"/check.scd < /dev/null > "$c"/log 2>&1 &
+	p=$!
+	n=0
+	while kill -0 $p 2>/dev/null && [ $n -lt 600 ]; do
+		if grep -qF 'norns-community check: class library compiled' "$c"/log || grep -q 'ERROR: Library has not been compiled' "$c"/log; then
+			sleep 2
+			break
+		fi
+		sleep 1
+		n=$((n + 1))
+	done
+	kill $p 2>/dev/null || true
+	wait $p 2>/dev/null || true
+	# sclang only warns about a comment open at the end of a file (lissadron), but it breaks norns
+	grep -E "ERROR|Open ended|norns-community check" "$c"/log || true
+	if grep -qE 'ERROR|Open ended' "$c"/log || ! grep -qF 'norns-community check: class library compiled' "$c"/log; then
+		tail -n 60 "$c"/log
+		return 1
+	fi
 }
 
 package() {

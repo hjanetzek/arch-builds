@@ -49,6 +49,9 @@ KIND = "APKBUILD" if APK else "PKGBUILD"
 BUNDLES = {"scripts": "norns-community-scripts", "mods": "norns-community-mods"}
 LICENSE_ORDER = ["MIT", "GPL-3.0-or-later", "GPL-2.0-or-later"]
 HEX40 = re.compile(r"^[0-9a-f]{40}$")
+# the fixes this script knows (a patch per entry and fix); another name in the manifest: an error
+KNOWN_FIXES = {"port_10111", "osc_no_slash", "home_we_sh", "sc_open_comment"}
+CHECK_MARK = "norns-community check: class library compiled"
 # the manifest's fixes left out on purpose: (folder, fix) -> why (in the recipe's header)
 SKIPPED = {
     ("pirate-radio", "port_10111"): "PirateRadio's PradStreamPlayer objects send to matron too (a "
@@ -259,7 +262,7 @@ def generate(kind, entries, manifest, info, pkgrel, patches, srcs, fixes_doc):
         L.append('arch="noarch"')
         L.append(f'license="{lic}"')
         L.append('depends="norns"')
-        L.append('options="!check" # data only')
+        L.append('checkdepends="supercollider sc3-plugins supercollider-portedplugins mi-ugens"')
         L.append('source="')
         L += [f"\t{n}::{u}" if u else f"\t{n}" for n, u, _ in srcs]
         L.append('\t"')
@@ -270,6 +273,7 @@ def generate(kind, entries, manifest, info, pkgrel, patches, srcs, fixes_doc):
         L.append('url="https://github.com/monome/norns-community"')
         L.append(f"license=('{lic}')")
         L.append("depends=('norns')")
+        L.append("checkdepends=('supercollider' 'sc3-plugins' 'supercollider-portedplugins' 'mi-ugens')")
         L.append("# data: nothing to strip; purge would drop *.pod files anywhere")
         L.append("options=('!strip' '!debug' '!purge')")
         L.append("source=(" + "\n        ".join(f'"{n}::{u}"' if u else f'"{n}"' for n, u, _ in srcs) + ")")
@@ -304,6 +308,55 @@ def generate(kind, entries, manifest, info, pkgrel, patches, srcs, fixes_doc):
             L.append(f"\trm {sh_quote_ok(i['top'])}/{sh_quote_ok(s)}")
         for p in i["patches"]:
             L.append(f'\tpatch -d {i["top"]} -p1 -i "$srcdir"/{sh_quote_ok(p)}')
+    L.append("}")
+    L.append("")
+    other = "/usr/share/norns/" + ("mods" if kind == "scripts" else "scripts")
+    L.append("# every bundled .sc file compiled together with norns' classes (sc/core, sc/engines) and the")
+    L.append("# plugins' (the system's Extensions), as sclang compiles all of dust on a norns: one file it")
+    L.append(f"# rejects breaks every norns' SuperCollider (with the installed {other} when there is one)")
+    L.append("check() {")
+    L.append('\tlocal c="$srcdir"/sccheck d n')
+    L.append('\trm -rf "$c"')
+    L.append('\tmkdir -p "$c"/home')
+    L.append("\t{")
+    L.append('\t\techo "includePaths:"')
+    L.append(f"\t\tfor d in /usr/share/norns/sc/core /usr/share/norns/sc/engines {other}; do")
+    L.append('\t\t\t[ ! -d "$d" ] || echo "  - $d"')
+    L.append("\t\tdone")
+    L.append("\t\tfor d in \\")
+    for e in entries:
+        L.append(f"\t\t\t{info[e['folder']]['top']} \\")
+    L.append("\t\t\t; do")
+    L.append('\t\t\techo "  - $srcdir/$d"')
+    L.append("\t\tdone")
+    L.append('\t\techo "excludeDefaultPaths: false"')
+    L.append('\t} > "$c"/sclang_conf.yaml')
+    L.append(f"\techo '\"{CHECK_MARK}\".postln; 0.exit;' > \"$c\"/check.scd")
+    L.append("\t# shellcheck disable=SC2046 # the directories, one per line")
+    L.append("\tn=$(find $(sed -n 's/^  - //p' \"$c\"/sclang_conf.yaml) -name '*.sc' | wc -l)")
+    L.append('\techo "norns-community check: sclang on $n .sc files"')
+    L.append("\t# norns' Crone boots a server once the classes are up: sclang doesn't exit by itself; it is")
+    L.append("\t# stopped once the marker (or the failed compile) is in its log")
+    L.append('\tHOME="$c"/home XDG_CONFIG_HOME="$c"/home XDG_DATA_HOME="$c"/home QT_QPA_PLATFORM=offscreen \\')
+    L.append('\t\tsclang -l "$c"/sclang_conf.yaml "$c"/check.scd < /dev/null > "$c"/log 2>&1 &')
+    L.append("\tp=$!")
+    L.append("\tn=0")
+    L.append('\twhile kill -0 $p 2>/dev/null && [ $n -lt 600 ]; do')
+    L.append(f"\t\tif grep -qF '{CHECK_MARK}' \"$c\"/log || grep -q 'ERROR: Library has not been compiled' \"$c\"/log; then")
+    L.append("\t\t\tsleep 2")
+    L.append("\t\t\tbreak")
+    L.append("\t\tfi")
+    L.append("\t\tsleep 1")
+    L.append("\t\tn=$((n + 1))")
+    L.append("\tdone")
+    L.append("\tkill $p 2>/dev/null || true")
+    L.append("\twait $p 2>/dev/null || true")
+    L.append('\t# sclang only warns about a comment open at the end of a file (lissadron), but it breaks norns')
+    L.append('\tgrep -E "ERROR|Open ended|norns-community check" "$c"/log || true')
+    L.append(f"\tif grep -qE 'ERROR|Open ended' \"$c\"/log || ! grep -qF '{CHECK_MARK}' \"$c\"/log; then")
+    L.append('\t\ttail -n 60 "$c"/log')
+    L.append('\t\treturn 1')
+    L.append("\tfi")
     L.append("}")
     L.append("")
     L.append("package() {")
@@ -376,6 +429,10 @@ def main():
         srcs, seen, info, unpacked = [], {}, {}, 0
         for e in entries:
             f, c = e["folder"], e["commit"]
+            bad = [x for x in e.get("fixes", []) if x not in KNOWN_FIXES or x not in data.get("fixes", {})]
+            if bad:
+                sys.exit(f"{f}: fixes this script doesn't know (or the manifest doesn't describe): {bad}; "
+                         "add a patch and the name to KNOWN_FIXES")
             if not HEX40.match(c):
                 sys.exit(f"{f}: commit {c!r}")
             slug = gh_repo(e["url"])
