@@ -1,0 +1,60 @@
+pixels: Thebgs' voices write to an out control (was bus 0), set to the engine's context.out_b.index,
+which Thebgs.new takes as a second argument now (1 Synth site).
+
+norns-community-recipes.py: the manifest's fix sc_bus0.
+
+diff --git a/lib/Engine_Pixelbangs.sc b/lib/Engine_Pixelbangs.sc
+index 0912c81..941617d 100644
+--- a/lib/Engine_Pixelbangs.sc
++++ b/lib/Engine_Pixelbangs.sc
+@@ -9,7 +9,7 @@ Engine_Pixelbangs : CroneEngine {
+ 	}
+ 
+ 	alloc {
+-		thebangs = Thebgs.new(Crone.server);
++		thebangs = Thebgs.new(Crone.server, context.out_b.index);
+ 
+ 		// TODO: should probably clamp incoming values.
+ 		// or, at minimum, provide a lua layer which does so
+diff --git a/lib/thebgs.sc b/lib/thebgs.sc
+index 49b069b..1812227 100644
+--- a/lib/thebgs.sc
++++ b/lib/thebgs.sc
+@@ -5,6 +5,7 @@ Thebgs  {
+ 
+ 	var server;
+ 	var group;
++	var outBus; // the engine's norns' output bus index (context.out_b)
+ 
+ 	// synth params
+ 	var <>hz1;
+@@ -25,13 +26,14 @@ Thebgs  {
+ 
+ 	var <voicer;
+ 
+-	*new { arg srv;
+-		^super.new.init(srv);
++	*new { arg srv, out=0;
++		^super.new.init(srv, out);
+ 	}
+ 
+ 	init {
+-		arg srv;
++		arg srv, out=0;
+ 		server = srv;
++		outBus = out;
+ 		group = Group.new(server);
+ 
+ 		// default parameter values
+@@ -86,9 +88,9 @@ Thebgs  {
+ 				
+ 				snd = Bgs.perform(thebang, hz1, mod1, hz2, mod2, perc);
+ 
+-				Out.ar(0, Pan2.ar(snd * perc * amp * ender, pan));
++				Out.ar(\out.kr(0), Pan2.ar(snd * perc * amp * ender, pan));
+ 
+-			}.play(group);
++			}.play(group, args: [\out, outBus]);
+ 			syn
+ 		};
+ 

@@ -1,0 +1,36 @@
+graintopia: its synths (the loopers, fx, the recorder) in its norns' group context.xg instead of
+at the head/tail of the whole server.
+
+norns-community-recipes.py: the manifest's fix sc_server_group.
+
+diff --git a/lib/Engine_Graintopia.sc b/lib/Engine_Graintopia.sc
+index a0281fd..7fb04a3 100644
+--- a/lib/Engine_Graintopia.sc
++++ b/lib/Engine_Graintopia.sc
+@@ -27,7 +27,7 @@ Engine_Graintopia : CroneEngine {
+ 		});
+ 		6.do({ arg i;
+ 			var player=i+1;
+-			var syn=Synth.head(server,"looper"++buf.numChannels,args++[\player,player]).onFree({
++			var syn=Synth.head(context.xg,"looper"++buf.numChannels,args++[\player,player]).onFree({
+ 				("[landPlay] land"+land+", player"+player+"finished.").postln;				
+ 			});
+ 			("[landPlay] land"+land+", player"+player+"started.").postln;				
+@@ -211,7 +211,7 @@ Engine_Graintopia : CroneEngine {
+ 		server.sync;
+ 
+ 		// main out
+-		syns.put("fx",Synth.tail(server,"fx",[
++		syns.put("fx",Synth.tail(context.xg,"fx",[
+ 			busDry: buses.at("busDry"),
+ 			busWet: buses.at("busWet"),
+ 			out: context.out_b.index,
+@@ -231,7 +231,7 @@ Engine_Graintopia : CroneEngine {
+ 			Buffer.alloc(server,seconds*server.sampleRate,2,completionMessage:{ arg buf;
+ 				var timeStart = Date.getDate;
+ 				["[record] started recording loop",fname].postln;
+-				syns.put("recording",Synth.head(server,"recorder",[
++				syns.put("recording",Synth.head(context.xg,"recorder",[
+ 					buf: buf,
+ 					out: context.out_b.index,
+ 					in_l: context.in_b[0].index,

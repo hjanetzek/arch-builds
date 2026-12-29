@@ -1,0 +1,58 @@
+oooooo: SimpleDelay and SimpleDelayKolor read their norns' inputs (context.in_b, was SoundIn.ar([0,1]),
+played in context.xg after norns' input stage), and write to context.out_b (the delay synths' outbus,
+Kolor's players' out control) instead of bus 0 (4 Synth sites).
+
+norns-community-recipes.py: the manifest's fix sc_bus0.
+
+diff --git a/lib/Engine_SimpleDelay.sc b/lib/Engine_SimpleDelay.sc
+index fab2648..08efb8e 100644
+--- a/lib/Engine_SimpleDelay.sc
++++ b/lib/Engine_SimpleDelay.sc
+@@ -25,11 +25,11 @@ Engine_SimpleDelay : CroneEngine {
+     // }.play(context.server);
+ 
+     synth = { arg threshold=(-60), volume=0.0;
+-      var input = Mix.new(SoundIn.ar([0, 1]));
++      var input = Mix.new(In.ar([\in_l.kr(0), \in_r.kr(0)])); // its norns' inputs (context.in_b)
+       var onset = Trig.kr(Coyote.kr(input,fastLag:0.05,fastMul:0.9,thresh:threshold.dbamp,minDur:0.2));
+       SendTrig.kr(onset,0,1);
+       Silent.ar();
+-    }.play(context.server);
++    }.play(context.xg, context.out_b.index, args: [\in_l, context.in_b[0].index, \in_r, context.in_b[1].index]);
+ 
+     // onset detection!
+     // onsetdetector = { arg onset_threshold=0.1, onsets_delay = 0, volume=0;
+diff --git a/lib/Engine_SimpleDelayKolor.sc b/lib/Engine_SimpleDelayKolor.sc
+index 534792f..7850f26 100644
+--- a/lib/Engine_SimpleDelayKolor.sc
++++ b/lib/Engine_SimpleDelayKolor.sc
+@@ -21,9 +21,9 @@ Engine_SimpleDelayKolor : CroneEngine {
+     buffer1 = Buffer.alloc(context.server,48000 * 0.03, 1,bufnum:bufnum1); 
+     buffer2 = Buffer.alloc(context.server,48000 * 0.03, 1,bufnum:bufnum2); 
+     synth = { arg delay=0.03, volume=0.0;
+-      var input = SoundIn.ar([0, 1]);
++      var input = In.ar([\in_l.kr(0), \in_r.kr(0)]); // its norns' inputs (context.in_b)
+       BufDelayC.ar([bufnum1,bufnum2], input, delayTime:0.03, mul:volume)
+-    }.play(context.server);
++    }.play(context.xg, context.out_b.index, args: [\in_l, context.in_b[0].index, \in_r, context.in_b[1].index]);
+ 
+     // onset detection!
+     // onsetdetector = { arg onset_threshold=0.1, onsets_delay = 0, volume=0;
+@@ -132,7 +132,7 @@ Engine_SimpleDelayKolor : CroneEngine {
+ 					Pan2.ar(bufsnd[0],-1+(2*pan),amp),
+ 					Pan2.ar(bufsnd[1],1+(2*pan),amp),
+ 				]);
+-				Out.ar(0,
++				Out.ar(\out.kr(0),
+ 					snd*EnvGen.ar(Env([0,1, 1, 0], [0.005,(sampleEnd-sampleStart)/(rate.abs)*(retrig+1)*BufDur.kr(sampleBufnum)-0.015,0.005]),gate:t_gate) +
+ 					CombN.ar(
+ 						snd*EnvGen.ar(Env([0,1, 1, 0], [0.005,(sampleEnd-sampleStart)/(rate.abs)*(retrig+1)*BufDur.kr(sampleBufnum)-0.015,0.005]),gate:t_gate),
+@@ -143,7 +143,7 @@ Engine_SimpleDelayKolor : CroneEngine {
+ 		});
+ 
+ 		samplePlayerKolor = Array.fill(12,{arg i;
+-			Synth("player"++i,[\bufnum:sampleBuffKolor[i]], target:context.xg);
++			Synth("player"++i,[\bufnum:sampleBuffKolor[i], \out:context.out_b.index], target:context.xg);
+ 		});
+ 
+     this.addCommand("delay", "f", { arg msg; synth.set(\delay, msg[1]); });

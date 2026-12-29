@@ -1,0 +1,32 @@
+fiahod: the delay (a Function.play) writes to an \out control, gets this norns' context.out_b
+and plays in context.xg; the 6 voices go into context.xg (head: before the delay), with their
+delayOut set from the start (it was bus 0 until the first pluck).
+
+norns-community-recipes.py: the manifest's fix sc_bus0.
+
+diff --git a/lib/Engine_Fiahod.sc b/lib/Engine_Fiahod.sc
+index 7b1ed2e..00b2deb 100644
+--- a/lib/Engine_Fiahod.sc
++++ b/lib/Engine_Fiahod.sc
+@@ -30,10 +30,10 @@ Engine_Fiahod : CroneEngine {
+                 Pan2.ar(delay, panPos);
+             });
+             // inSig + Mix.ar(delays / delays.size);
+-            Out.ar(0, inSig * 1.2 + Mix.ar(delays / delays.size * 1.6) * volume.lag(0.2));
++            Out.ar(\out.kr(0), inSig * 1.2 + Mix.ar(delays / delays.size * 1.6) * volume.lag(0.2));
+             // Out.ar(0, CombN.kr(in: 0.0, maxdelaytime: 0.2, delaytime: 0.2, decaytime: 1.0))
+             // Out.ar(0, inSig + CombN.ar(inSig, 1, 0.2, 5));
+-        }.play;
++        }.play(context.xg, args: [\out, context.out_b.index]);
+ 
+         "defining synth".postln;
+         // def = SynthDef.new(\fiahod, {|
+@@ -102,7 +102,7 @@ Engine_Fiahod : CroneEngine {
+         // Waste CPU to support both 0- and 1- based indexing!
+         stalks = (0..6);
+         stalks.do({|i| this.setStalk(i) });
+-        synths = { Synth(\fiahod) } ! 6;
++        synths = { Synth(\fiahod, [\delayOut, delayBus.index], context.xg) } ! 6;
+         synths.do({|i| i.postln; });
+ 
+         this.addCommand("pluck_stalk", "if", {|msg|

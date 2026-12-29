@@ -31,9 +31,6 @@
 #     an argument the Lua side passes
 #   sc_open_comment: a .sc file ends inside a /* comment, which SuperCollider 3.14 rejects (and
 #     with it the class library of every norns): append */
-# Not patched:
-#   sc_bus0 (not patched yet: per-engine patches or a SuperCollider server per norns (being
-#     decided)): nb_rudiments
 # Update: tools/norns-community-recipes.py --commit [--ref <norns-ease commit>]
 # (norns-release.yml runs it with --if-moved for each norns-ease commit it gets).
 # 15 mods:
@@ -54,7 +51,7 @@
 #   warmreload  schollz/warmreload  MIT
 pkgname=norns-community-mods
 pkgver=260819_p20261229003939
-pkgrel=1
+pkgrel=2
 _manifest=0fb07f21b9d9dd2605ce5a5d5c4d4f7aa18f4849
 pkgdesc="norns community mods: 15 MIT/GPL mods from the norns community catalog"
 arch=('any')
@@ -76,6 +73,7 @@ source=("combiner-3cbfb8aee132d80de42ff895683a91f3d1384af6.tar.gz::https://githu
         "nb_mxsynths-89d45cb87e3f6361b0e827cd276b129fddd7d233.tar.gz::https://github.com/sonocircuit/nb_mxsynths/archive/89d45cb87e3f6361b0e827cd276b129fddd7d233.tar.gz"
         "nb_plak-d14f4184fd94beeceb2fe71ef2a97bd206ab88ee.tar.gz::https://github.com/sonocircuit/nb_plak/archive/d14f4184fd94beeceb2fe71ef2a97bd206ab88ee.tar.gz"
         "nb_rudiments-d14ed8a20b21672375067f964ae59548e50dd718.tar.gz::https://github.com/entzmingerc/nb_rudiments/archive/d14ed8a20b21672375067f964ae59548e50dd718.tar.gz"
+        "nb_rudiments-sc_bus0.patch"
         "nb_sidFM-c374fca255478b3e6d59b8506376470653ce9bb1.tar.gz::https://github.com/sonocircuit/nb_sidFM/archive/c374fca255478b3e6d59b8506376470653ce9bb1.tar.gz"
         "nb_smpKit-22cd2375b01366834b8160551f935cc3481463c1.tar.gz::https://github.com/sonocircuit/nb_smpKit/archive/22cd2375b01366834b8160551f935cc3481463c1.tar.gz"
         "nb_tonic-7d400d651e782f98ca46f1fa845bf0ed0e20a1d4.tar.gz::https://github.com/sonocircuit/nb_tonic/archive/7d400d651e782f98ca46f1fa845bf0ed0e20a1d4.tar.gz"
@@ -94,6 +92,7 @@ sha512sums=('27f1f9031faefd7e52970fa78bfac26b9a5557a9a62b135e156a582f63b34d27979
             '8bd9cc215e0b257f5cb8bdfe665d8e73d0b7623e8d2b4a7903158f70bd7711267230c73be778a317e0526d26d363fcf39efcfa4de24c77d7c861368131ce99f4'
             '542a8e37d1f85e590f4e875eba32896d80709731038a8ecc09ce03eaa6d3459272b05fdb88221e94a436addec518f7fc06a6bb8654b8a422c07e269d3a02e5c7'
             'f90c40d53fd3bdd873667bd0dbca7b053c3501a7d1d26fc1e81fea9aa2726809668edbe68c6d9a93d955934a5324f5ac3f8e1488ce67edec2e9ff3045c3dcb3e'
+            'bfe4e6ec06ff2494e87860b829e76278a798af7bc71cbfa808cba119fcb957808d20a5a918bb161afa301050a98cfb1a00fe410e2e52b68ff17d01ac3803ea1c'
             'f2b9d8fd7b1cce2b3a69ef97b31c2053964e0907000c1a528dcf5a9abd22f864d3afab262daa4d3c84fbdbe861db9da0efe831bed7f7f10b59baa1e8243e5d52'
             'dbda98ce5a7725ca4990f721b3ec6b65a72db19928bb6aaec5d118166f06c7a90d635f157f864b9bbd439a957fbc516e72ccc986aa1dae04509ec8fed09ff7d6'
             '2bdbe0ecf97644e8be16ca8a7c97b5e1790cc1a8619799ac7776326fcdc2e1cd0e58ca5e638e9cc78f460e3747d460d6e7b66698066734baa0d14027ec24784b'
@@ -124,6 +123,7 @@ prepare() {
 	cd "$srcdir"
 	patch -d monomaniac-9157479aa35406ea130f2ec144f776dd06f9c644 -p1 -i "$srcdir"/monomaniac-jack_names.patch
 	patch -d nb_fluid-97f6cbb8d73eb670b873443ec47772c839b67682 -p1 -i "$srcdir"/nb_fluid-jack_names.patch
+	patch -d nb_rudiments-d14ed8a20b21672375067f964ae59548e50dd718 -p1 -i "$srcdir"/nb_rudiments-sc_bus0.patch
 	patch -d warmreload-2623fb313dfd3e276d878d25ab0589c2594db65b -p1 -i "$srcdir"/warmreload-home_we_sh.patch
 }
 

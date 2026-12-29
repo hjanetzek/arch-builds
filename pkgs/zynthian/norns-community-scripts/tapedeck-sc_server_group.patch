@@ -1,0 +1,18 @@
+tapedeck: the preamp at the head of its norns' group context.xg, not of the whole server (the
+other stages follow it with Synth.after) (1 Synth site).
+
+norns-community-recipes.py: the manifest's fix sc_server_group.
+
+diff --git a/lib/Engine_Tapedeck.sc b/lib/Engine_Tapedeck.sc
+index b1a4b73..b737c15 100644
+--- a/lib/Engine_Tapedeck.sc
++++ b/lib/Engine_Tapedeck.sc
+@@ -266,7 +266,7 @@ Engine_Tapedeck : CroneEngine {
+ 		});
+ 		
+ 		"[tapedeck] synth preamp".postln;
+-		syns.put(0,Synth.head(context.server,"preamp",[\out,bus.at(0),\in_l,context.in_b[0].index,\in_r,context.in_b[1].index]));
++		syns.put(0,Synth.head(context.xg,"preamp",[\out,bus.at(0),\in_l,context.in_b[0].index,\in_r,context.in_b[1].index]));
+ 		context.server.sync;
+ 		(stages-2).do({arg j;
+ 			var i=j+1;

@@ -1,0 +1,124 @@
+bloom: BloomWildly and its BloomSample take the engine's group (context.xg): the final stage at its
+tail, the modulators, bells and samples at its head (4 Synth.head/tail sites), not the whole
+server's (bloom's final stage processed every norns' sound).
+
+norns-community-recipes.py: the manifest's fix sc_server_group.
+
+diff --git a/Engine_Bloom.sc b/Engine_Bloom.sc
+index f852b8e..084bb0c 100644
+--- a/Engine_Bloom.sc
++++ b/Engine_Bloom.sc
+@@ -16,7 +16,7 @@ Engine_Bloom : CroneEngine {
+         // Bloom specific v0.0.1
+         var server = context.server;
+ 
+-        bloom = BloomWildly(server,(Platform.userHomeDir ++ "/dust/code/bloom/samples/kalimba_small"),context.out_b.index);
++        bloom = BloomWildly(server,(Platform.userHomeDir ++ "/dust/code/bloom/samples/kalimba_small"),context.out_b.index,context.xg);
+         // the script's matron: 10111 on a norns; norns-ease runs several norns, instance N's
+         // matron is on 10111 + 10 * N (its context knows its instance)
+         bloom.luaPort = 10111 + (10 * if(context.respondsTo(\instance), { context.instance.index }, { 0 }));
+diff --git a/lib/BloomSample.sc b/lib/BloomSample.sc
+index 51f2cdc..ec18488 100644
+--- a/lib/BloomSample.sc
++++ b/lib/BloomSample.sc
+@@ -1,19 +1,21 @@
+ BloomSample {
+ 	var server;
++	var group; // the engine's norns' group (context.xg)
+ 	var syns;
+ 	var <allNumbers;
+ 	var <allDynamics;
+ 	var <allRoundRobins;
+ 
+ 	*new {
+-		arg argServer;
+-		^super.new.init(argServer);
++		arg argServer, argGroup;
++		^super.new.init(argServer, argGroup);
+ 	}
+ 
+ 	init {
+-		arg argServer;
++		arg argServer, argGroup;
+ 
+ 		server = argServer;
++		group = argGroup ? server;
+ 		allNumbers=Dictionary.new();
+ 		allDynamics=Dictionary.new();
+ 		allRoundRobins=Dictionary.new();
+@@ -150,7 +152,7 @@ BloomSample {
+ 			});
+ 		});
+ 		[buf1,buf2].postln;
+-		node=Synth.head(server,"playx"++numFiles++buf1.numChannels,[
++		node=Synth.head(group,"playx"++numFiles++buf1.numChannels,[
+ 			\out,busOut,
+ 			\amp,amp,
+ 			\buf1,buf1,
+diff --git a/lib/BloomWildly.sc b/lib/BloomWildly.sc
+index e667e9a..7cd0906 100644
+--- a/lib/BloomWildly.sc
++++ b/lib/BloomWildly.sc
+@@ -25,10 +25,11 @@ BloomWildly {
+ 	var params;
+ 	var bellid;
+ 	var outBus; // the engine's norns' output bus (context.out_b)
++	var group; // and its group (context.xg)
+ 
+ 	*new {
+-		arg argServer,argbloomSampleFolder,argOutBus;
+-		^super.new.init(argServer,argbloomSampleFolder,argOutBus);
++		arg argServer,argbloomSampleFolder,argOutBus,argGroup;
++		^super.new.init(argServer,argbloomSampleFolder,argOutBus,argGroup);
+ 	}
+ 
+ 	fnEmit {
+@@ -73,7 +74,7 @@ BloomWildly {
+ 				});
+ 				args.postln;
+ 				syns.put(bellname,
+-					Synth.head(server,"bell",args).onFree({
++					Synth.head(group,"bell",args).onFree({
+ 						NetAddr("127.0.0.1", luaPort).sendMsg("/note_off_norns",note);
+ 					})
+ 				);
+@@ -86,10 +87,11 @@ BloomWildly {
+ 	}
+ 
+ 	init {
+-		arg argServer,argbloomSampleFolder,argOutBus;
++		arg argServer,argbloomSampleFolder,argOutBus,argGroup;
+ 		var starting = 10000;
+ 		server = argServer;
+ 		outBus = argOutBus ? 0;
++		group = argGroup ? server;
+ 		bloomSampleFolder=argbloomSampleFolder;
+ 		droneVolume = 3.neg.dbamp;
+ 
+@@ -110,7 +112,7 @@ BloomWildly {
+ 		];
+ 		noteRoot = 0;
+ 		tick = 0;
+-		bloomSample = BloomSample(server);
++		bloomSample = BloomSample(server, group);
+ 		bloomRecorders = Array.newClear(numRecorders);
+ 		numRecorders.do({ arg i;
+ 			bloomRecorders[i] = BloomRecord(server, { arg pattern, v, age, patternI, patternN;
+@@ -231,7 +233,7 @@ BloomWildly {
+ 		server.sync;
+ 
+ 		// intialize final effects
+-		syns.put("final",Synth.tail(server,"final",[\in,outBus,\out,outBus]));
++		syns.put("final",Synth.tail(group,"final",[\in,outBus,\out,outBus]));
+ 
+ 		syns.put("blender",Synth.before(syns.at("final"),"blender",[
+ 			busA: buses.at("synthetic"),
+@@ -243,7 +245,7 @@ BloomWildly {
+ 		// intialize modulation
+ 		4.do({ arg i ;
+ 			// TODO: add option to change type of modulation?
+-			syns.put("mod"++i,Synth.head(server,"sine",[
++			syns.put("mod"++i,Synth.head(group,"sine",[
+ 				bus: buses.at("mod"++i),
+ 				freq: 1/(3+(rrand(0,300000)/100000)),
+ 			]));

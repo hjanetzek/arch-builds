@@ -1,0 +1,220 @@
+lorenzos-drums: LorenzosDrums and its LDEffects take the engine's group and output bus: the 18
+drum Synth.head sites go to the head of context.xg, the effects (which mixed into bus 0, at the
+server's tail) to its tail, writing to context.out_b.
+
+norns-community-recipes.py: the manifest's fix sc_server_group.
+
+diff --git a/lib/Engine_LorenzosDrums.sc b/lib/Engine_LorenzosDrums.sc
+index 88d9720..c2434e2 100644
+--- a/lib/Engine_LorenzosDrums.sc
++++ b/lib/Engine_LorenzosDrums.sc
+@@ -5,7 +5,7 @@ Engine_LorenzosDrums : CroneEngine {
+ 	alloc { 
+ 
+ 		this.addCommand("init","", { arg msg;
+-			lorenzosDrums=LorenzosDrums.new(Server.default,(Platform.userHomeDir ++ "/dust/audio/lorenzos-drums/"));
++			lorenzosDrums=LorenzosDrums.new(Server.default,(Platform.userHomeDir ++ "/dust/audio/lorenzos-drums/"),context.xg,context.out_b.index);
+ 			// the script's matron: 10111 on a norns; norns-ease runs several norns, instance N's
+ 			// matron is on 10111 + 10 * N (its context knows its instance)
+ 			lorenzosDrums.luaPort = 10111 + (10 * if(context.respondsTo(\instance), { context.instance.index }, { 0 }));
+diff --git a/lib/LorenzosDrums.sc b/lib/LorenzosDrums.sc
+index 0836ddf..55bb951 100644
+--- a/lib/LorenzosDrums.sc
++++ b/lib/LorenzosDrums.sc
+@@ -1,6 +1,7 @@
+ // https://www.pianobook.co.uk/packs/lorenzos-drums-v1/
+ LorenzosDrums {
+ 	var <>luaPort = 10111; // the script's matron's port (the engine sets it)
++	var group, outBus; // the engine's norns: its group (context.xg) and output bus (context.out_b)
+ 	
+ 	var server;
+ 	var effects;
+@@ -83,8 +84,8 @@ LorenzosDrums {
+ 	var namesMicCS;
+ 	
+ 	*new {
+-		arg serverName,folderToSamples;
+-		^super.new.init(serverName,folderToSamples);
++		arg serverName,folderToSamples,argGroup,argOutBus;
++		^super.new.init(serverName,folderToSamples,argGroup,argOutBus);
+ 	}
+ 
+ 	loadCheck {
+@@ -93,14 +94,16 @@ LorenzosDrums {
+ 	}
+ 	
+ 	init {
+-		arg serverName,folderToSamples;
++		arg serverName,folderToSamples,argGroup,argOutBus;
+ 		
+ 		server=serverName;
++		group=argGroup ? server;
++		outBus=argOutBus ? 0;
+ 		
+ 		busMain=Bus.audio(server,2);
+ 		busReverb=Bus.audio(server,2);
+ 		busDelay=Bus.audio(server,2);
+-		effects=LDEffects.new(server,busMain,busReverb,busDelay);
++		effects=LDEffects.new(server,busMain,busReverb,busDelay,group,outBus);
+ 
+ 		Routine {
+ 			"loading lorenzo's drumset...".postln;
+@@ -382,12 +385,12 @@ LorenzosDrums {
+ 			var buffer1=bufKick[i][buf1][bufKick[i][buf1].size.rand];
+ 			var buffer2=bufKick[i][buf2][bufKick[i][buf2].size.rand];
+ 			if (buffer1.numChannels.notNil,{
+-				synKick.add(Synth.head(server,"playx"++buffer1.numChannels,[
++				synKick.add(Synth.head(group,"playx"++buffer1.numChannels,[
+ 					\out,busMain,\t_trig,1,\startPos,startPos,\busReverb,busReverb,\sendReverb,sendReverb,\busDelay,busDelay,\sendDelay,sendDelay,\pan,pan,\rate,rate,\lpf,lpf,\amp,amp*buf1Amp*mixKick[i]*ampKick,\buf,buffer1
+ 				]));
+ 			});
+ 			if (buffer2.numChannels.notNil,{
+-				synKick.add(Synth.head(server,"playx"++buffer2.numChannels,[
++				synKick.add(Synth.head(group,"playx"++buffer2.numChannels,[
+ 					\out,busMain,\t_trig,1,\startPos,startPos,\busReverb,busReverb,\sendReverb,sendReverb,\busDelay,busDelay,\sendDelay,sendDelay,\pan,pan,\rate,rate,\lpf,lpf,\amp,amp*buf2Amp*mixKick[i]*ampKick,\buf,buffer2
+ 				]));
+ 			});
+@@ -437,12 +440,12 @@ LorenzosDrums {
+ 			var buffer1=bufSnare[i][buf1][bufSnare[i][buf1].size.rand];
+ 			var buffer2=bufSnare[i][buf2][bufSnare[i][buf2].size.rand];
+ 			if (buffer1.numChannels.notNil,{
+-				synSnare.add(Synth.head(server,"playx"++buffer1.numChannels,[
++				synSnare.add(Synth.head(group,"playx"++buffer1.numChannels,[
+ 					\out,busMain,\t_trig,1,\startPos,startPos,\busReverb,busReverb,\sendReverb,sendReverb,\busDelay,busDelay,\sendDelay,sendDelay,\pan,pan,\rate,rate,\lpf,lpf,\amp,amp*buf1Amp*mixSnare[i]*ampSnare,\buf,buffer1
+ 				]));
+ 			});
+ 			if (buffer2.numChannels.notNil,{
+-				synSnare.add(Synth.head(server,"playx"++buffer2.numChannels,[
++				synSnare.add(Synth.head(group,"playx"++buffer2.numChannels,[
+ 					\out,busMain,\t_trig,1,\startPos,startPos,\busReverb,busReverb,\sendReverb,sendReverb,\busDelay,busDelay,\sendDelay,sendDelay,\pan,pan,\rate,rate,\lpf,lpf,\amp,amp*buf2Amp*mixSnare[i]*ampSnare,\buf,buffer2
+ 				]));
+ 			});
+@@ -503,12 +506,12 @@ LorenzosDrums {
+ 			var buffer1=bufCH[i][buf1][bufCH[i][buf1].size.rand];
+ 			var buffer2=bufCH[i][buf2][bufCH[i][buf2].size.rand];
+ 			if (buffer1.numChannels.notNil,{
+-				synCH.add(Synth.head(server,"playx"++buffer1.numChannels,[
++				synCH.add(Synth.head(group,"playx"++buffer1.numChannels,[
+ 					\out,busMain,\t_trig,1,\startPos,startPos,\busReverb,busReverb,\sendReverb,sendReverb,\busDelay,busDelay,\sendDelay,sendDelay,\pan,pan,\rate,rate,\lpf,lpf,\amp,amp*buf1Amp*mixCH[i]*ampCH,\buf,buffer1
+ 				]));
+ 			});
+ 			if (buffer2.numChannels.notNil,{
+-				synCH.add(Synth.head(server,"playx"++buffer2.numChannels,[
++				synCH.add(Synth.head(group,"playx"++buffer2.numChannels,[
+ 					\out,busMain,\t_trig,1,\startPos,startPos,\busReverb,busReverb,\sendReverb,sendReverb,\busDelay,busDelay,\sendDelay,sendDelay,\pan,pan,\rate,rate,\lpf,lpf,\amp,amp*buf2Amp*mixCH[i]*ampCH,\buf,buffer2
+ 				]));
+ 			});
+@@ -569,12 +572,12 @@ LorenzosDrums {
+ 			var buffer1=bufOH[i][buf1][bufOH[i][buf1].size.rand];
+ 			var buffer2=bufOH[i][buf2][bufOH[i][buf2].size.rand];
+ 			if (buffer1.numChannels.notNil,{
+-				synOH.add(Synth.head(server,"playx"++buffer1.numChannels,[
++				synOH.add(Synth.head(group,"playx"++buffer1.numChannels,[
+ 					\out,busMain,\t_trig,1,\startPos,startPos,\busReverb,busReverb,\sendReverb,sendReverb,\busDelay,busDelay,\sendDelay,sendDelay,\pan,pan,\rate,rate,\lpf,lpf,\amp,amp*buf1Amp*mixOH[i]*ampOH,\buf,buffer1
+ 				]));
+ 			});
+ 			if (buffer2.numChannels.notNil,{
+-				synOH.add(Synth.head(server,"playx"++buffer2.numChannels,[
++				synOH.add(Synth.head(group,"playx"++buffer2.numChannels,[
+ 					\out,busMain,\t_trig,1,\startPos,startPos,\busReverb,busReverb,\sendReverb,sendReverb,\busDelay,busDelay,\sendDelay,sendDelay,\pan,pan,\rate,rate,\lpf,lpf,\amp,amp*buf2Amp*mixOH[i]*ampOH,\buf,buffer2
+ 				]));
+ 			});
+@@ -625,12 +628,12 @@ LorenzosDrums {
+ 			var buffer1=bufTom1[i][buf1][bufTom1[i][buf1].size.rand];
+ 			var buffer2=bufTom1[i][buf2][bufTom1[i][buf2].size.rand];
+ 			if (buffer1.numChannels.notNil,{
+-				synTom1.add(Synth.head(server,"playx"++buffer1.numChannels,[
++				synTom1.add(Synth.head(group,"playx"++buffer1.numChannels,[
+ 					\out,busMain,\t_trig,1,\startPos,startPos,\busReverb,busReverb,\sendReverb,sendReverb,\busDelay,busDelay,\sendDelay,sendDelay,\pan,pan,\rate,rate,\lpf,lpf,\amp,amp*buf1Amp*mixTom1[i]*ampTom1,\buf,buffer1
+ 				]));
+ 			});
+ 			if (buffer2.numChannels.notNil,{
+-				synTom1.add(Synth.head(server,"playx"++buffer2.numChannels,[
++				synTom1.add(Synth.head(group,"playx"++buffer2.numChannels,[
+ 					\out,busMain,\t_trig,1,\startPos,startPos,\busReverb,busReverb,\sendReverb,sendReverb,\busDelay,busDelay,\sendDelay,sendDelay,\pan,pan,\rate,rate,\lpf,lpf,\amp,amp*buf2Amp*mixTom1[i]*ampTom1,\buf,buffer2
+ 				]));
+ 			});
+@@ -679,12 +682,12 @@ LorenzosDrums {
+ 			var buffer1=bufTom2[i][buf1][bufTom2[i][buf1].size.rand];
+ 			var buffer2=bufTom2[i][buf2][bufTom2[i][buf2].size.rand];
+ 			if (buffer1.numChannels.notNil,{
+-				synTom2.add(Synth.head(server,"playx"++buffer1.numChannels,[
++				synTom2.add(Synth.head(group,"playx"++buffer1.numChannels,[
+ 					\out,busMain,\t_trig,1,\startPos,startPos,\busReverb,busReverb,\sendReverb,sendReverb,\busDelay,busDelay,\sendDelay,sendDelay,\pan,pan,\rate,rate,\lpf,lpf,\amp,amp*buf1Amp*mixTom2[i]*ampTom2,\buf,buffer1
+ 				]));
+ 			});
+ 			if (buffer2.numChannels.notNil,{
+-				synTom2.add(Synth.head(server,"playx"++buffer2.numChannels,[
++				synTom2.add(Synth.head(group,"playx"++buffer2.numChannels,[
+ 					\out,busMain,\t_trig,1,\startPos,startPos,\busReverb,busReverb,\sendReverb,sendReverb,\busDelay,busDelay,\sendDelay,sendDelay,\pan,pan,\rate,rate,\lpf,lpf,\amp,amp*buf2Amp*mixTom2[i]*ampTom2,\buf,buffer2
+ 				]));
+ 			});
+@@ -735,12 +738,12 @@ LorenzosDrums {
+ 			var buffer1=bufTom3[i][buf1][bufTom3[i][buf1].size.rand];
+ 			var buffer2=bufTom3[i][buf2][bufTom3[i][buf2].size.rand];
+ 			if (buffer1.numChannels.notNil,{
+-				synTom3.add(Synth.head(server,"playx"++buffer1.numChannels,[
++				synTom3.add(Synth.head(group,"playx"++buffer1.numChannels,[
+ 					\out,busMain,\t_trig,1,\startPos,startPos,\busReverb,busReverb,\sendReverb,sendReverb,\busDelay,busDelay,\sendDelay,sendDelay,\pan,pan,\rate,rate,\lpf,lpf,\amp,amp*buf1Amp*mixTom3[i]*ampTom3,\buf,buffer1
+ 				]));
+ 			});
+ 			if (buffer2.numChannels.notNil,{
+-				synTom3.add(Synth.head(server,"playx"++buffer2.numChannels,[
++				synTom3.add(Synth.head(group,"playx"++buffer2.numChannels,[
+ 					\out,busMain,\t_trig,1,\startPos,startPos,\busReverb,busReverb,\sendReverb,sendReverb,\busDelay,busDelay,\sendDelay,sendDelay,\pan,pan,\rate,rate,\lpf,lpf,\amp,amp*buf2Amp*mixTom3[i]*ampTom3,\buf,buffer2
+ 				]));
+ 			});
+@@ -793,12 +796,12 @@ LorenzosDrums {
+ 			var buffer1=bufRide[i][buf1][bufRide[i][buf1].size.rand];
+ 			var buffer2=bufRide[i][buf2][bufRide[i][buf2].size.rand];
+ 			if (buffer2.numChannels.notNil,{
+-				synRide.add(Synth.head(server,"playx"++buffer1.numChannels,[
++				synRide.add(Synth.head(group,"playx"++buffer1.numChannels,[
+ 				\out,busMain,\t_trig,1,\startPos,startPos,\busReverb,busReverb,\sendReverb,sendReverb,\busDelay,busDelay,\sendDelay,sendDelay,\pan,pan,\rate,rate,\lpf,lpf,\amp,amp*buf1Amp*mixRide[i]*ampRide,\buf,buffer1
+ 			]));
+ 			});
+ 			if (buffer2.numChannels.notNil,{
+-			synRide.add(Synth.head(server,"playx"++buffer2.numChannels,[
++			synRide.add(Synth.head(group,"playx"++buffer2.numChannels,[
+ 				\out,busMain,\t_trig,1,\startPos,startPos,\busReverb,busReverb,\sendReverb,sendReverb,\busDelay,busDelay,\sendDelay,sendDelay,\pan,pan,\rate,rate,\lpf,lpf,\amp,amp*buf2Amp*mixRide[i]*ampRide,\buf,buffer2
+ 			]));
+ 			});
+@@ -855,12 +858,12 @@ LorenzosDrums {
+ 			var buffer1=bufCS[i][buf1][bufCS[i][buf1].size.rand];
+ 			var buffer2=bufCS[i][buf2][bufCS[i][buf2].size.rand];
+ 			if (buffer2.numChannels.notNil,{
+-				synCS.add(Synth.head(server,"playx"++buffer1.numChannels,[
++				synCS.add(Synth.head(group,"playx"++buffer1.numChannels,[
+ 				\out,busMain,\t_trig,1,\startPos,startPos,\busReverb,busReverb,\sendReverb,sendReverb,\busDelay,busDelay,\sendDelay,sendDelay,\pan,pan,\rate,rate,\lpf,lpf,\amp,amp*buf1Amp*mixCS[i]*ampCS,\buf,buffer1
+ 			]));
+ 			});
+ 			if (buffer2.numChannels.notNil,{
+-			synCS.add(Synth.head(server,"playx"++buffer2.numChannels,[
++			synCS.add(Synth.head(group,"playx"++buffer2.numChannels,[
+ 				\out,busMain,\t_trig,1,\startPos,startPos,\busReverb,busReverb,\sendReverb,sendReverb,\busDelay,busDelay,\sendDelay,sendDelay,\pan,pan,\rate,rate,\lpf,lpf,\amp,amp*buf2Amp*mixCS[i]*ampCS,\buf,buffer2
+ 			]));
+ 			});
+@@ -1009,11 +1012,11 @@ LorenzosDrums {
+ LDEffects {
+ 	var synth;
+ 	*new {
+-		arg server, busMain,busReverb,busDelay;
+-		^super.new.init(server, busMain,busReverb, busDelay);
++		arg server, busMain,busReverb,busDelay,group,outBus=0;
++		^super.new.init(server, busMain,busReverb, busDelay,group,outBus);
+ 	}
+ 
+-	init { arg server, busMain,busReverb, busDelay;
++	init { arg server, busMain,busReverb, busDelay,group,outBus=0;
+ 
+ 		synth = {
+ 			arg bus,busReverb,busDelay,busMain,hpf=60,hpfqr=0.64,lpf=12000,lpfqr=0.64,
+@@ -1039,7 +1042,7 @@ LDEffects {
+ 			snd2 = FreeVerb2.ar(snd2[0],snd2[1],room:2);
+ 
+ 			Out.ar(bus,snd2);
+-		}.play(target:server, args:[\bus,0,\busMain,busMain.index,\busReverb,busReverb.index,\busDelay,busDelay.index], addAction:\addToTail);
++		}.play(target:group ? server, args:[\bus,outBus,\busMain,busMain.index,\busReverb,busReverb.index,\busDelay,busDelay.index], addAction:\addToTail);
+ 	}
+ 
+ 	setParam {

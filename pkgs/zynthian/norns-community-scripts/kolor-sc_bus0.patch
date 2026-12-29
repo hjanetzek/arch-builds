@@ -1,0 +1,26 @@
+kolor: the players' bus 0 output goes to its norns' context.out_b, passed per Synth (\out control).
+
+norns-community-recipes.py: the manifest's fix sc_bus0.
+
+diff --git a/lib/Engine_Kolor.sc b/lib/Engine_Kolor.sc
+index 6a2245d..d46448d 100644
+--- a/lib/Engine_Kolor.sc
++++ b/lib/Engine_Kolor.sc
+@@ -107,7 +107,7 @@ Engine_Kolor : CroneEngine {
+ 					Pan2.ar(bufsnd[0],-1+(2*pan),amp),
+ 					Pan2.ar(bufsnd[1],1+(2*pan),amp),
+ 				]);
+-				Out.ar(0,
++				Out.ar(\out.kr(0),
+ 					snd*EnvGen.ar(Env([0,1, 1, 0], [0.005,(sampleEnd-sampleStart)/(rate.abs)*(retrig+1)*BufDur.kr(sampleBufnum)-0.015,0.005]),gate:t_gate) +
+ 					CombN.ar(
+ 						snd*EnvGen.ar(Env([0,1, 1, 0], [0.005,(sampleEnd-sampleStart)/(rate.abs)*(retrig+1)*BufDur.kr(sampleBufnum)-0.015,0.005]),gate:t_gate),
+@@ -118,7 +118,7 @@ Engine_Kolor : CroneEngine {
+ 		});
+ 
+ 		samplePlayerKolor = Array.fill(12,{arg i;
+-			Synth("player"++i,[\bufnum:sampleBuffKolor[i]], target:context.xg);
++			Synth("player"++i,[\bufnum:sampleBuffKolor[i], \out, context.out_b.index], target:context.xg);
+ 		});
+ 
+ 		this.addCommand("kolorsample","is", { arg msg;

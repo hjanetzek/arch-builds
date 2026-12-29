@@ -1,0 +1,70 @@
+l_ll__l: its synths in its norns' group context.xg instead of at the head/tail of the whole
+server; with them the mixer's and the kick's \out 0 and the input synth's SoundIn.ar([0,1]) go
+to its norns' context.out_b and context.in_b (\in_l, \in_r controls).
+
+norns-community-recipes.py: the manifest's fix sc_server_group.
+
+diff --git a/lib/Engine_EmissionSpectrum.sc b/lib/Engine_EmissionSpectrum.sc
+index ad4a550..115b6a1 100644
+--- a/lib/Engine_EmissionSpectrum.sc
++++ b/lib/Engine_EmissionSpectrum.sc
+@@ -75,7 +75,7 @@ Engine_EmissionSpectrum : CroneEngine {
+ 
+         SynthDef("input",{
+             arg out, amp=1.0, preverb=0.5;
+-            var in = SoundIn.ar([0,1]);
++            var in = In.ar([\in_l.kr(0), \in_r.kr(0)]);
+             var snd = in; //FreeVerb2.ar(in[0], in[1], mix: preverb, room: preverb);
+             Out.ar(out,(snd*amp).tanh);
+         }).add;
+@@ -210,10 +210,10 @@ Engine_EmissionSpectrum : CroneEngine {
+ 
+         context.server.sync;
+ 
+-        synNoise=Synth.head(context.server,"noise",[\out,busNoise]);
+-        // synInput=Synth.head(context.server,"input",[\out,busInput]);
+-        // synBuffer=Synth.head(context.server,"buffer",[\out,busBuffer]);
+-        synMixer=Synth.tail(context.server,"mixer",[\out,0,\in,busMixer,\insc,busSidechain]);
++        synNoise=Synth.head(context.xg,"noise",[\out,busNoise]);
++        // synInput=Synth.head(context.xg,"input",[\out,busInput]);
++        // synBuffer=Synth.head(context.xg,"buffer",[\out,busBuffer]);
++        synMixer=Synth.tail(context.xg,"mixer",[\out,context.out_b.index,\in,busMixer,\insc,busSidechain]);
+         bufSample = Buffer.read(context.server,(Platform.userHomeDir ++ "/dust/audio/hermit_leaves.wav"));
+ 
+         this.addCommand("emit_off","i",{arg msg;
+@@ -313,7 +313,7 @@ Engine_EmissionSpectrum : CroneEngine {
+             var decay2=msg[8];
+             var clicky=msg[9];
+             Synth.before(synMixer,"kick",[
+-                \out,0,
++                \out,context.out_b.index,
+                 \basefreq,basefreq,
+                 \ratio,ratio,
+                 \sweeptime,sweeptime,
+@@ -359,7 +359,7 @@ Engine_EmissionSpectrum : CroneEngine {
+           //[noise, input, loop].postln;
+           if (noise > 0, {
+             if (synNoise == nil, {
+-              synNoise = Synth.head(context.server,"noise",[\out,busNoise, \amp, noise]);
++              synNoise = Synth.head(context.xg,"noise",[\out,busNoise, \amp, noise]);
+             }, {
+               synNoise.set(\amp, noise);
+             });
+@@ -369,7 +369,7 @@ Engine_EmissionSpectrum : CroneEngine {
+           });
+           if (input > 0, {
+             if (synInput == nil, {
+-              synInput = Synth.head(context.server,"input",[\out,busNoise, \amp, input]);
++              synInput = Synth.head(context.xg,"input",[\out,busNoise, \amp, input, \in_l, context.in_b[0].index, \in_r, context.in_b[1].index]);
+             }, {
+               synInput.set(\amp, input);
+             });
+@@ -379,7 +379,7 @@ Engine_EmissionSpectrum : CroneEngine {
+           });
+           if (loop > 0, {
+             if (synBuffer == nil, {
+-              synBuffer = Synth.head(context.server,"loop",[\out,busNoise, \amp, loop, \buf, bufSample]);
++              synBuffer = Synth.head(context.xg,"loop",[\out,busNoise, \amp, loop, \buf, bufSample]);
+             }, {
+               synBuffer.set(\amp, loop);
+             });

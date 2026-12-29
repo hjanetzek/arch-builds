@@ -1,0 +1,33 @@
+asterion: the SynthDef writes to an \out control; its 2 Synth sites get this norns' context.out_b
+and go into context.xg (not the whole server).
+
+norns-community-recipes.py: the manifest's fix sc_bus0.
+
+diff --git a/lib/engine/Engine_Asterion.sc b/lib/engine/Engine_Asterion.sc
+index 0974aa0..76abdcc 100644
+--- a/lib/engine/Engine_Asterion.sc
++++ b/lib/engine/Engine_Asterion.sc
+@@ -26,12 +26,12 @@ Engine_Asterion : CroneEngine {
+       verb = FreeVerb.ar({Mix.ar(high)}, shine, breadth, depth);
+       mix = LeakDC.ar(Splay.ar([low, mid, high, noise, delay, verb]));
+       filtered = BBandStop.ar(mix, band_hz, band_width);
+-      Out.ar(0, Limiter.ar(filtered * amp * env));
++      Out.ar(\out.kr(0), Limiter.ar(filtered * amp * env));
+     }).add;
+ 
+     context.server.sync;
+ 
+-    drone = Synth(\Asterion, target:context.server);
++    drone = Synth(\Asterion, [\out, context.out_b.index], target:context.xg);
+ 
+     params = Dictionary.newFrom([
+       \amp: 0.5,
+@@ -56,7 +56,7 @@ Engine_Asterion : CroneEngine {
+ 
+     // note commands select or cycle through five voices in addition to the drone,
+     // which are controlled with command arguments.
+-    voices = Array.fill(5, Synth(\Asterion, [\gate, 0], target:context.server));
++    voices = Array.fill(5, Synth(\Asterion, [\out, context.out_b.index, \gate, 0], target:context.xg));
+ 
+     voice_next = ({voice = (voice+1).wrap(0, 4)});
+ 

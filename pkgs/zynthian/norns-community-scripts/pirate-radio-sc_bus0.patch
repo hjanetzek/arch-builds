@@ -1,0 +1,56 @@
+pirate-radio: PirateRadio's output synth writes to its out argument (was bus 0), set to the engine's
+context.out_b.index, which PirateRadio.new takes as a third argument now (1 Synth site).
+
+norns-community-recipes.py: the manifest's fix sc_bus0.
+
+diff --git a/supercollider/classes/Engine_PirateRadio.sc b/supercollider/classes/Engine_PirateRadio.sc
+index 97f6e34..082d58a 100755
+--- a/supercollider/classes/Engine_PirateRadio.sc
++++ b/supercollider/classes/Engine_PirateRadio.sc
+@@ -16,7 +16,7 @@ Engine_PirateRadio : CroneEngine {
+ 				radio.free;
+ 			});
+ 			numStations=msg[1];
+-			radio = PirateRadio.new(server,numStations);
++			radio = PirateRadio.new(server,numStations,context.out_b.index);
+ 		});
+ 
+ 		this.addCommand(\band, "iff", {
+diff --git a/supercollider/classes/PirateRadio.sc b/supercollider/classes/PirateRadio.sc
+index 2410546..0539417 100755
+--- a/supercollider/classes/PirateRadio.sc
++++ b/supercollider/classes/PirateRadio.sc
+@@ -56,11 +56,11 @@ PirateRadio {
+ 
+ 	// most classes have a `*new` method
+ 	*new {
+-		arg server, streamNum;
++		arg server, streamNum, outBusIndex=0;
+ 		// this is a common pattern:
+ 		// construct the superclass, then call our init function on it
+ 		// (beware that the superclass cannot also have a method named `init`)
+-		^super.new.init(server, streamNum);
++		^super.new.init(server, streamNum, outBusIndex);
+ 	}
+ 
+ 
+@@ -69,7 +69,7 @@ PirateRadio {
+ 
+ 	// initialize a new `PirateRadio` object / allocate resources
+ 	init {
+-		arg server, streamNum;
++		arg server, streamNum, outBusIndex=0; // outBusIndex: the engine's norns' output (context.out_b)
+ 
+ 		server.postln;
+ 		streamNum.postln;
+@@ -165,8 +165,8 @@ PirateRadio {
+ 		    (0..9).do({ arg i;
+ 				Out.kr(specBus+i,Lag.kr(Clip.kr(LinLin.kr(array[i].ampdb,-96,96,0,1)),2));
+ 		    });
+-			Out.ar(0, snd/2);
+-		}.play(target:server, args:[\in, outputBus.index,\specBus,spectrumAnalysisBus.index], addAction:\addToTail);
++			Out.ar(out, snd/2);
++		}.play(target:server, args:[\in, outputBus.index,\specBus,spectrumAnalysisBus.index,\out,outBusIndex], addAction:\addToTail);
+ 
+ 		// send periodic information to norns
+ 		sendRoutine=Routine{

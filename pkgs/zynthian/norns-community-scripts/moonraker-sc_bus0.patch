@@ -1,0 +1,34 @@
+moonraker: the main and polyperc synths' bus 0 output goes to its norns' context.out_b, passed per
+Synth (\out control; main got \out 0).
+
+norns-community-recipes.py: the manifest's fix sc_bus0.
+
+diff --git a/lib/Engine_Moonraker.sc b/lib/Engine_Moonraker.sc
+index 2031fd1..8202e42 100644
+--- a/lib/Engine_Moonraker.sc
++++ b/lib/Engine_Moonraker.sc
+@@ -76,7 +76,7 @@ Engine_Moonraker : CroneEngine {
+ 			var snd=Pulse.ar([hz,hz+1]);
+ 			snd=MoogFF.ar(snd,hz*1.5,2);
+ 			snd=amp*snd*EnvGen.ar(Env.perc(0.01,0.2),doneAction:2);
+-			Out.ar(0,snd);
++			Out.ar(\out.kr(0),snd);
+ 		}).add;
+ 
+ 
+@@ -155,13 +155,13 @@ Engine_Moonraker : CroneEngine {
+ 		busReverb=Bus.audio(context.server,2);
+ 		busDelay=Bus.audio(context.server,2);
+ 		context.server.sync;
+-		synMain=Synth.new("main",[\in,busMain,\out,0]);
++		synMain=Synth.new("main",[\in,busMain,\out,context.out_b.index]);
+ 		context.server.sync;
+  		synFX=Synth.before(synMain,"fx",[\out,busMain,\inDelay,busDelay,\inReverb,busReverb]);
+ 		context.server.sync;
+ 
+ 		this.addCommand("polyperc","ff",{ arg msg ;
+-			Synth.new("polyperc",[\amp,msg[1],\hz,msg[2]]);
++			Synth.new("polyperc",[\amp,msg[1],\hz,msg[2],\out,context.out_b.index]);
+ 		});
+ 
+ 		this.addCommand("main","fff",{ arg msg ;

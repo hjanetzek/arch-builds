@@ -52,11 +52,12 @@ HEX40 = re.compile(r"^[0-9a-f]{40}$")
 # the fixes this script knows (a patch per entry and fix); another name in the manifest: an error
 KNOWN_FIXES = {"port_10111", "osc_no_slash", "home_we_sh", "sc_open_comment", "jack_names", "sc_home_we",
                "sc_bus0", "sc_server_group"}
+# the order an entry's patches apply in (each made on top of the ones before it)
+PATCH_ORDER = ["home_we_sh", "jack_names", "osc_no_slash", "port_10111", "sc_open_comment", "sc_home_we",
+               "sc_bus0", "sc_server_group"]
+assert set(PATCH_ORDER) == KNOWN_FIXES
 # fixes known but not patched (yet) in any entry: fix -> why
-UNPATCHED_FIXES = {
-    "sc_bus0": "not patched yet: per-engine patches or a SuperCollider server per norns (being decided)",
-    "sc_server_group": "not patched yet: per-engine patches or a SuperCollider server per norns (being decided)",
-}
+UNPATCHED_FIXES = {}
 CHECK_MARK = "norns-community check: class library compiled"
 # the manifest's fixes left out on purpose: (folder, fix) -> why (in the recipe's header)
 SKIPPED = {
@@ -262,7 +263,9 @@ def generate(kind, entries, manifest, info, pkgrel, patches, srcs, fixes_doc):
     L.append("# (norns-release.yml runs it with --if-moved for each norns-ease commit it gets).")
     L.append(f"# {len(entries)} {kind}:")
     for e in entries:
-        L.append(f"#   {e['folder']}  {gh_repo(e['url'])}  {e['license']}")
+        ef = e.get("engines_from")  # informational: the bundled project whose engine it uses
+        ef = ", ".join(ef) if isinstance(ef, list) else ef
+        L.append(f"#   {e['folder']}  {gh_repo(e['url'])}  {e['license']}" + (f"  (engine of {ef})" if ef else ""))
     L.append(f"pkgname={pkg}")
     L.append(f"pkgver={manifest['pkgver']}")
     L.append(f"pkgrel={pkgrel}")
@@ -457,8 +460,9 @@ def main():
             slug = gh_repo(e["url"])
             if not slug:
                 sys.exit(f"{f}: not a GitHub URL: {e['url']}")
-            mine = [p for p in patches if p.startswith(f + "-") and p.endswith(".patch")
-                    and p[len(f) + 1:-6] in e.get("fixes", [])]
+            mine = sorted((p for p in patches if p.startswith(f + "-") and p.endswith(".patch")
+                           and p[len(f) + 1:-6] in e.get("fixes", [])),
+                          key=lambda p: PATCH_ORDER.index(p[len(f) + 1:-6]))
             arch = [(f"{f}-{c}.tar.gz", f"https://github.com/{slug}/archive/{c}.tar.gz", "", [])]
             for spath, sslug, ssha in submodules(slug, c):
                 name = f"{sslug.split('/')[1]}-{ssha}.tar.gz"

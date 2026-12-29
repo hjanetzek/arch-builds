@@ -1,0 +1,35 @@
+mx.samples: the players' bus 0 output and the fx synth's \out 0 go to its norns' context.out_b,
+passed per Synth (\out control).
+
+norns-community-recipes.py: the manifest's fix sc_bus0.
+
+diff --git a/lib/Engine_MxSamples.sc b/lib/Engine_MxSamples.sc
+index ff6e287..0b242da 100644
+--- a/lib/Engine_MxSamples.sc
++++ b/lib/Engine_MxSamples.sc
+@@ -105,7 +105,7 @@ Engine_MxSamples : CroneEngine {
+ 				FreeSelf.kr(TDelay.kr(DC.kr(1),60));
+ 				Out.ar(outDelay,snd*delaySend);
+ 				Out.ar(outReverb,snd*reverbSend);
+-				Out.ar(0,snd)
++				Out.ar(\out.kr(0),snd)
+ 		}).add;	
+ 
+ 		// initialize fx synth and bus
+@@ -113,7 +113,7 @@ Engine_MxSamples : CroneEngine {
+ 		mxsamplesBusDelay = Bus.audio(context.server,2);
+ 		mxsamplesBusReverb = Bus.audio(context.server,2);
+ 		context.server.sync;
+-		mxsamplesFX = Synth.new("mxfx",[\out,0,\inDelay,mxsamplesBusDelay,\inReverb,mxsamplesBusReverb]);
++		mxsamplesFX = Synth.new("mxfx",[\out,context.out_b.index,\inDelay,mxsamplesBusDelay,\inReverb,mxsamplesBusReverb]);
+ 		context.server.sync;
+ 
+ 
+@@ -155,6 +155,7 @@ Engine_MxSamples : CroneEngine {
+ 			mxsamplesVoices.put(name,
+ 				Synth.before(mxsamplesFX,"mxPlayer",[
+ 					\t_trig,1,
++					\out,context.out_b.index,
+ 					\outDelay,mxsamplesBusDelay,
+ 					\outReverb,mxsamplesBusReverb,
+ 					\envgate,1,

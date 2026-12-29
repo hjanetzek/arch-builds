@@ -1,0 +1,56 @@
+graintopia: the fx and recorder synths' bus 0 output and hardware input reads (SoundIn.ar([0,1]))
+go to its norns' context.out_b and context.in_b, passed per Synth (\out, \in_l, \in_r controls).
+
+norns-community-recipes.py: the manifest's fix sc_bus0.
+
+diff --git a/lib/Engine_Graintopia.sc b/lib/Engine_Graintopia.sc
+index a692cb2..a0281fd 100644
+--- a/lib/Engine_Graintopia.sc
++++ b/lib/Engine_Graintopia.sc
+@@ -145,22 +145,22 @@ Engine_Graintopia : CroneEngine {
+ 		SynthDef("fx",{
+ 			arg busDry,busWet;
+ 			var snd;
+-			var in = SoundIn.ar([0,1])*(\db_in.kr(0).dbamp);
++			var in = In.ar([\in_l.kr(0), \in_r.kr(0)])*(\db_in.kr(0).dbamp);
+ 			var sndDry = In.ar(busDry,2);
+ 			var sndWet = In.ar(busWet,2);
+ 			// comment out this line to remove reverb:
+ 			sndWet=Fverb.ar(sndWet[0],sndWet[1],50,decay:LFNoise2.kr(1/4).range(70,90));
+ 
+ 			snd = in + sndDry + sndWet;
+-			Out.ar(0,snd*Line.ar(0,1,3));
++			Out.ar(\out.kr(0),snd*Line.ar(0,1,3));
+ 		}).add;
+ 
+ 		SynthDef("recorder",{
+ 			arg buf,gate=1;
+-			var snd = SoundIn.ar([0,1]);
++			var snd = In.ar([\in_l.kr(0), \in_r.kr(0)]);
+ 			snd = snd * 10 * EnvGen.ar(Env.adsr(0.05,1,1,0.05),gate:gate,doneAction:2);
+ 			RecordBuf.ar(snd.tanh,buf,loop:0,doneAction:2);
+-			Out.ar(0,Silent.ar(2));
++			Out.ar(\out.kr(0),Silent.ar(2));
+ 		}).add;
+ 
+ 
+@@ -214,6 +214,9 @@ Engine_Graintopia : CroneEngine {
+ 		syns.put("fx",Synth.tail(server,"fx",[
+ 			busDry: buses.at("busDry"),
+ 			busWet: buses.at("busWet"),
++			out: context.out_b.index,
++			in_l: context.in_b[0].index,
++			in_r: context.in_b[1].index,
+ 		]));
+ 		server.sync;
+ 
+@@ -230,6 +233,9 @@ Engine_Graintopia : CroneEngine {
+ 				["[record] started recording loop",fname].postln;
+ 				syns.put("recording",Synth.head(server,"recorder",[
+ 					buf: buf,
++					out: context.out_b.index,
++					in_l: context.in_b[0].index,
++					in_r: context.in_b[1].index,
+ 				]).onFree({
+ 					var timeEnd = Date.getDate;
+ 					var duration=(timeEnd.rawSeconds-timeStart.rawSeconds);

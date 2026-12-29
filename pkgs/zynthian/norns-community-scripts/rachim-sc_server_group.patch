@@ -1,0 +1,36 @@
+rachim: its synths in its norns' group context.xg (Synth.head/tail), not on the whole server
+(3 Synth sites).
+
+norns-community-recipes.py: the manifest's fix sc_server_group.
+
+diff --git a/lib/Engine_Rachim.sc b/lib/Engine_Rachim.sc
+index eb10ce7..efd1574 100644
+--- a/lib/Engine_Rachim.sc
++++ b/lib/Engine_Rachim.sc
+@@ -148,7 +148,7 @@ Engine_Rachim : CroneEngine {
+ 		server.sync;
+ 
+ 		// main out
+-		synOut = Synth.tail(server,"fxout",[
++		synOut = Synth.tail(context.xg,"fxout",[
+ 			busDry: buses.at("busDry"),
+ 			busWet: buses.at("busWet"),
+ 			\out, context.out_b.index,
+@@ -158,7 +158,7 @@ Engine_Rachim : CroneEngine {
+ 
+         // create synths
+         4.do({ arg i;
+-            syns.put(i+1,Synth.head(server,"sine",[
++            syns.put(i+1,Synth.head(context.xg,"sine",[
+                 \id: i+1,
+                 \db: -96,
+                 \gate: 0,
+@@ -168,7 +168,7 @@ Engine_Rachim : CroneEngine {
+                 \wet: rrand(500,1000)/1000.0,
+             ]));
+         });
+-        syns.put(5,Synth.head(server,"jp2",[
++        syns.put(5,Synth.head(context.xg,"jp2",[
+             \id: 5,
+             \db: -96,
+             \gate: 0,

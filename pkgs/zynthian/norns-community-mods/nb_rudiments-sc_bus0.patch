@@ -1,0 +1,55 @@
+nb_rudiments: the voice writes to an out control (was bus 0): the mod's Lua sends its norns' instance
+(NORNS_INSTANCE, 0 if unset) as a 9th value, the OSC handler sets out to Crone.instance(N)'s
+context.out_b.index (0 without one) (1 Synth site).
+
+norns-community-recipes.py: the manifest's fix sc_bus0.
+
+diff --git a/lib/mod.lua b/lib/mod.lua
+index a26106a..8189610 100644
+--- a/lib/mod.lua
++++ b/lib/mod.lua
+@@ -15,6 +15,7 @@ local function add_rudiments_params(i)
+             params:get("rudiments_lfoShape_" .. i),
+             params:get("rudiments_lfoSweep_" .. i), 
+             params:get("rudiments_gain_" .. i), 
++            tonumber(os.getenv("NORNS_INSTANCE") or "0"), -- norns-ease: this norns' instance (its output)
+         })
+     end)
+ 
+@@ -102,6 +103,7 @@ function add_rudiments_player(i)
+             params:get("rudiments_lfoShape_" .. i),
+             params:get("rudiments_lfoSweep_" .. i), 
+             params:get("rudiments_gain_" .. i),
++            tonumber(os.getenv("NORNS_INSTANCE") or "0"), -- norns-ease: this norns' instance (its output)
+         })
+     end
+ 
+diff --git a/lib/nb_rudiments.sc b/lib/nb_rudiments.sc
+index 7c03d32..c357d1b 100644
+--- a/lib/nb_rudiments.sc
++++ b/lib/nb_rudiments.sc
+@@ -34,10 +34,12 @@ Nb_rudiments {
+                 
+                 // OUTPUT
+                 final = (final * rudiments_gain).tanh;
+-                Out.ar(0, final.dup);
++                Out.ar(\out.kr(0), final.dup);
+ 			}).add;
+ 
+ 			OSCFunc.new({ |msg, time, addr, recvPort|
++				// norns-ease: the sending norns' instance (the 9th value, 0 if not sent) and its output
++				var ctx = Crone.instance((msg[9] ? 0).asInteger) !? _.context;
+ 				var args = [[ \rudiments_shape,
+                 \rudiments_freq,
+                 \rudiments_decay,
+@@ -46,8 +48,8 @@ Nb_rudiments {
+                 \rudiments_lfoShape,
+                 \rudiments_lfoSweep,
+                 \rudiments_gain],
+-				msg[1..]].lace;
+-                Synth.new(\nb_rudiments, args);
++				msg[1..8]].lace;
++                Synth.new(\nb_rudiments, args ++ [\out, ctx !? { ctx.out_b.index } ? 0]);
+ 			}, "/nb_rudiments/perc");
+ 		};
+ 	}

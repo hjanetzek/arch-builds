@@ -1,0 +1,40 @@
+amen: its SynthDefs write to an \out control; the 4 players and the vinyl synth (its 2 Synth sites)
+get this norns' context.out_b.
+
+norns-community-recipes.py: the manifest's fix sc_bus0.
+
+diff --git a/lib/Engine_Amen.sc b/lib/Engine_Amen.sc
+index 46fb33a..581e688 100644
+--- a/lib/Engine_Amen.sc
++++ b/lib/Engine_Amen.sc
+@@ -50,7 +50,7 @@ Engine_Amen : CroneEngine {
+             );
+             snd = HPF.ar(snd,hpf);
+             snd = LPF.ar(snd,lpf);
+-            Out.ar(0,snd*amp);
++            Out.ar(\out.kr(0),snd*amp);
+         }).add;
+ 
+         // two players per buffer (4 players total)
+@@ -124,7 +124,7 @@ Engine_Amen : CroneEngine {
+ 
+                 SendTrig.kr(Impulse.kr(30),i,A2K.kr(((1-timestretch)*pos)+(timestretch*timestretchPos))/BufFrames.kr(bufnum)/BufRateScale.kr(bufnum));                        
+ 
+-                Out.ar(0,snd)
++                Out.ar(\out.kr(0),snd)
+             }).add; 
+         });
+ 
+@@ -155,10 +155,10 @@ Engine_Amen : CroneEngine {
+         },'/tr', context.server.addr);
+ 
+         playerAmen = Array.fill(4,{arg i;
+-            Synth("playerAmen"++i, target:context.xg);
++            Synth("playerAmen"++i, [\out, context.out_b.index], target:context.xg);
+         });
+ 
+-        playerVinyl = Synth("vinylSound",[ \bufnum,sampleVinyl,\amp,0],target:context.xg);
++        playerVinyl = Synth("vinylSound",[\out, context.out_b.index, \bufnum,sampleVinyl,\amp,0],target:context.xg);
+ 
+         this.addCommand("amenrelease","", { arg msg;
+             (0..2).do({arg i; 

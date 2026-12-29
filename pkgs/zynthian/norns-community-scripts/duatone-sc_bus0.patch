@@ -1,0 +1,26 @@
+duatone: the voice SynthDef writes to an \out control; its 2 voices get this norns' context.out_b
+and go into context.xg (not the default server's default group).
+
+norns-community-recipes.py: the manifest's fix sc_bus0.
+
+diff --git a/lib/Engine_Duatone.sc b/lib/Engine_Duatone.sc
+index 34c2014..29b8e5e 100644
+--- a/lib/Engine_Duatone.sc
++++ b/lib/Engine_Duatone.sc
+@@ -29,13 +29,13 @@ Engine_Duatone : CroneEngine {
+ 			);
+ 			var sig = LeakDC.ar(osc) * ampLag;
+ 			sig = Limiter.ar(sig, 0.9);
+-			Out.ar(0, Pan2.ar(sig, pan));
++			Out.ar(\out.kr(0), Pan2.ar(sig, pan));
+ 		}).add;
+ 
+ 		Server.default.sync;
+ 
+-		left = Synth("DuatoneVoice", [\freq, 220, \amp, 0.14, \wave, 0, \pan, -1]);
+-		right = Synth("DuatoneVoice", [\freq, 220, \amp, 0.14, \wave, 1, \pan, 1]);
++		left = Synth("DuatoneVoice", [\out, context.out_b.index, \freq, 220, \amp, 0.14, \wave, 0, \pan, -1], context.xg);
++		right = Synth("DuatoneVoice", [\out, context.out_b.index, \freq, 220, \amp, 0.14, \wave, 1, \pan, 1], context.xg);
+ 
+ 		this.addCommand("hz", "if", { arg msg;
+ 			var voice = this.voiceFor(msg[1]);

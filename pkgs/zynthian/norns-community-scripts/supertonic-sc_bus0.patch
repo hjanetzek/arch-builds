@@ -1,0 +1,34 @@
+supertonic: the voices write to their out argument (was bus 0), set to context.out_b.index
+(2 Synth sites).
+
+norns-community-recipes.py: the manifest's fix sc_bus0.
+
+diff --git a/lib/Engine_Supertonic.sc b/lib/Engine_Supertonic.sc
+index bda605b..910790e 100644
+--- a/lib/Engine_Supertonic.sc
++++ b/lib/Engine_Supertonic.sc
+@@ -143,13 +143,13 @@ Engine_Supertonic : CroneEngine {
+             // apply some global fx
+             snd=RLPF.ar(snd,fx_lowpass_freq,fx_lowpass_rq);
+ 
+-            Out.ar(0, snd);
++            Out.ar(out, snd);
+         }).add;
+ 
+         context.server.sync;
+ 
+         synSupertonic = Array.fill(maxVoices,{arg i;
+-            Synth("supertonic", [\level,-100],target:context.xg);
++            Synth("supertonic", [\level,-100,\out,context.out_b.index],target:context.xg);
+         });
+ 
+         context.server.sync;
+@@ -163,7 +163,7 @@ Engine_Supertonic : CroneEngine {
+                 synSupertonic[synVoice].free;
+             });
+             synSupertonic[synVoice]=Synth("supertonic",[
+-                \out,0,
++                \out,context.out_b.index,
+                 \distAmt, msg[1],
+                 \eQFreq, msg[2],
+                 \eQGain, msg[3],

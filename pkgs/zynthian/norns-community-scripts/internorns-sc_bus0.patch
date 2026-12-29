@@ -1,0 +1,97 @@
+internorns: the engine's bus 0 outputs (breaklive, crossfadeloop, bass, supertonic) and its
+hardware input reads (SoundIn.ar([0,1])) go to its norns' context.out_b and context.in_b,
+passed per Synth (\out, \in_l, \in_r controls).
+
+norns-community-recipes.py: the manifest's fix sc_bus0.
+
+diff --git a/lib/Engine_MxInternorns.sc b/lib/Engine_MxInternorns.sc
+index 10c8584..e4b9239 100644
+--- a/lib/Engine_MxInternorns.sc
++++ b/lib/Engine_MxInternorns.sc
+@@ -163,7 +163,7 @@ Engine_MxInternorns : CroneEngine {
+ 
+ 		SynthDef("defBreakliveRec", {
+ 			arg bufnum, in;
+-			RecordBuf.ar(SoundIn.ar([0,1])+In.ar(in,2),bufnum);
++			RecordBuf.ar(In.ar([\in_l.kr(0), \in_r.kr(0)])+In.ar(in,2),bufnum);
+ 		}).add;
+ 
+ 		
+@@ -184,15 +184,15 @@ Engine_MxInternorns : CroneEngine {
+ 				resetPos:(((rate>0)*start)+((rate<0)*end)),
+ 			);
+ 			snd=BufRd.ar(2,bufnum,pos,interpolation:4);
+-			snd=(crossfade*snd)+(LinLin.kr(1-crossfade,0,1,ampmin,1)*(SoundIn.ar([0,1])+In.ar(in,2)));
++			snd=(crossfade*snd)+(LinLin.kr(1-crossfade,0,1,ampmin,1)*(In.ar([\in_l.kr(0), \in_r.kr(0)])+In.ar(in,2)));
+ 			snd=SelectX.ar(Lag.kr(amp,2),[Silent.ar(2),snd]); // toggle off/on
+-			Out.ar(0,(snd*0.5).tanh);
++			Out.ar(\out.kr(0),(snd*0.5).tanh);
+ 		}).add;
+ 
+ 		context.server.sync;
+ 
+-		synBreakliveRec = Synth("defBreakliveRec",[\bufnum,bufBreaklive,\in,mainBus.index],context.xg);
+-		synBreaklivePlay = Synth("defBreaklivePlay",[\bufnum,bufBreaklive,\in,mainBus.index],context.xg);
++		synBreakliveRec = Synth("defBreakliveRec",[\bufnum,bufBreaklive,\in,mainBus.index,\in_l,context.in_b[0].index,\in_r,context.in_b[1].index],context.xg);
++		synBreaklivePlay = Synth("defBreaklivePlay",[\bufnum,bufBreaklive,\in,mainBus.index,\out,context.out_b.index,\in_l,context.in_b[0].index,\in_r,context.in_b[1].index],context.xg);
+ 
+ 		this.addCommand("tapebreak","", { arg msg;
+ 			synBreaklivePlay.set(\t_trig,1)
+@@ -226,7 +226,7 @@ Engine_MxInternorns : CroneEngine {
+ 				dur:beats*60/bpm,
+ 				doneAction:2,
+ 			);
+-			BufWr.ar(SoundIn.ar([0,1])+In.ar(in,2),bufnum,pos,0);
++			BufWr.ar(In.ar([\in_l.kr(0), \in_r.kr(0)])+In.ar(in,2),bufnum,pos,0);
+ 		}).add;
+ 
+ 
+@@ -240,12 +240,12 @@ Engine_MxInternorns : CroneEngine {
+ 			);
+ 			snd=BufRd.ar(2,bufnum,pos);
+ 			snd=SelectX.ar(Lag.kr(amp,2),[Silent.ar(2),snd]);
+-			Out.ar(0,(snd*0.5).tanh);
++			Out.ar(\out.kr(0),(snd*0.5).tanh);
+ 		}).add;
+ 
+ 		context.server.sync;
+ 
+-		crossfadeloopSyn = Synth("crossfadeloopPlay",[\bufnum,crossfadeloopBuff,\in,mainBus.index],context.xg);
++		crossfadeloopSyn = Synth("crossfadeloopPlay",[\bufnum,crossfadeloopBuff,\in,mainBus.index,\out,context.out_b.index],context.xg);
+ 
+ 		this.addCommand("xloop","fff", { arg msg;
+ 			crossfadeloopSyn.set(
+@@ -264,7 +264,7 @@ Engine_MxInternorns : CroneEngine {
+ 		});
+ 
+ 		this.addCommand("xloop_rec","ff", { arg msg;
+-			Synth("crossfadeloopRec",[\bpm,msg[1],\beats,msg[2],\bufnum,crossfadeloopBuff,\in,mainBus.index],context.xg);
++			Synth("crossfadeloopRec",[\bpm,msg[1],\beats,msg[2],\bufnum,crossfadeloopBuff,\in,mainBus.index,\in_l,context.in_b[0].index,\in_r,context.in_b[1].index],context.xg);
+ 		});
+ 
+ 		context.server.sync;
+@@ -415,13 +415,13 @@ Engine_MxInternorns : CroneEngine {
+ 				
+ 		this.addCommand("bassnote","ffff", {arg msg;
+ 			if (synBass==nil,{
+-				synBass=Synth("bass", [\amp,0,\out,0,\note,msg[1],\amp,msg[2],\attack,msg[3],\decay,msg[4]],target:context.xg);
++				synBass=Synth("bass", [\amp,0,\out,context.out_b.index,\note,msg[1],\amp,msg[2],\attack,msg[3],\decay,msg[4]],target:context.xg);
+ 				NodeWatcher.register(synBass);
+ 			},{
+ 				if (synBass.isRunning,{
+ 					synBass.set(\t_trig,1,\note,msg[1],\amp,msg[2],\attack,msg[3],\decay,msg[4]);
+ 				},{
+-					synBass=Synth("bass", [\amp,0,\out,0,\note,msg[1],\amp,msg[2],\attack,msg[3],\decay,msg[4]],target:context.xg);
++					synBass=Synth("bass", [\amp,0,\out,context.out_b.index,\note,msg[1],\amp,msg[2],\attack,msg[3],\decay,msg[4]],target:context.xg);
+ 					NodeWatcher.register(synBass);
+ 				});
+ 			});
+@@ -598,7 +598,7 @@ Engine_MxInternorns : CroneEngine {
+ 		context.server.sync;
+ 
+ 		synSupertonic = Array.fill(maxVoices,{arg i;
+-			Synth("supertonic", [\level,-100,\out,0],target:context.xg);
++			Synth("supertonic", [\level,-100,\out,context.out_b.index],target:context.xg);
+ 		});
+ 
+ 		context.server.sync;

@@ -1,0 +1,44 @@
+acrostic: its SynthDefs write to an \out control (and autotune, created nowhere, reads \in instead of
+SoundIn); monosaw, its one synth, gets this norns' context.out_b and goes into context.xg.
+
+norns-community-recipes.py: the manifest's fix sc_bus0.
+
+diff --git a/lib/Engine_Acrostic.sc b/lib/Engine_Acrostic.sc
+index 2d086be..513df9c 100644
+--- a/lib/Engine_Acrostic.sc
++++ b/lib/Engine_Acrostic.sc
+@@ -15,14 +15,14 @@ Engine_Acrostic : CroneEngine {
+ 		SynthDef("autotune", {
+ 			arg hz=220,amp=0.0,mix=0.0,amplitudeMin=1;
+ 			var in, snd, freq, hasFreq, amplitude;
+-			in = Mix.new(SoundIn.ar([0,1]));
++			in = Mix.new(In.ar(\in.kr(0), 2));
+ 			amplitude=Lag.kr(Amplitude.kr(in),0.5);
+ 			# freq, hasFreq = Tartini.kr(in);
+ 			freq=Lag.kr(freq,0.5).poll;
+ 			snd=PitchShift.ar(in,pitchRatio:hz/freq);
+ 			snd=SelectX.ar(mix,[in,snd]);
+ 			snd=SelectX.ar(amplitude>amplitudeMin,[Silent.ar(1),snd],0);
+-			Out.ar(0,snd.dup);
++			Out.ar(\out.kr(0),snd.dup);
+ 		}).add;
+ 
+ 		SynthDef("monosaw",{
+@@ -84,7 +84,7 @@ Engine_Acrostic : CroneEngine {
+ 			//snd = snd + (NHHall.ar(snd, 8, modDepth: 1) * -15.dbamp);
+ 			snd = DelayC.ar(snd, 0.2, SinOsc.ar(0.3, [0, pi]).linlin(-1,1, 0, 0.001));
+ 			snd = snd * EnvGen.ar(Env.new([0,1],[1]));
+-			Out.ar(0,snd*amp);
++			Out.ar(\out.kr(0),snd*amp);
+ 		}).add;
+ 
+ 		osfun = OSCFunc(
+@@ -108,7 +108,7 @@ Engine_Acrostic : CroneEngine {
+ 		// 	});
+ 		// });
+ 
+-		synthMonosaw=Synth.new("monosaw");
++		synthMonosaw=Synth.new("monosaw", [\out, context.out_b.index], context.xg);
+ 		paramsMonosaw = Dictionary.newFrom([
+ 			\hz, 220,
+ 			\amp, 0.5,

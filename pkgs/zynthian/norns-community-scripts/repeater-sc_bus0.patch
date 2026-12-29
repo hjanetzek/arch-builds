@@ -1,0 +1,49 @@
+repeater: reads its norns' inputs (context.in_b, was SoundIn.ar([0,1])) and writes to an out control
+set to context.out_b.index (was bus 0) (1 Synth site, createSynth).
+
+norns-community-recipes.py: the manifest's fix sc_bus0.
+
+diff --git a/lib/Engine_Repeater.sc b/lib/Engine_Repeater.sc
+index 6e1ab2d..b6316ff 100644
+--- a/lib/Engine_Repeater.sc
++++ b/lib/Engine_Repeater.sc
+@@ -44,7 +44,8 @@ Engine_Repeater : CroneEngine {
+ 
+             // Stereo input summed to mono, gated
+             // When freezing, we mute the input to the delays so we only hear the loop
+-            input = SoundIn.ar([0, 1]).sum * Lag.kr(gate, 0.1) * inputGain * (1 - Lag.kr(freeze, 0.1));
++            input = In.ar([\in_l.kr(0), \in_r.kr(0)]).sum * // its norns' inputs (context.in_b)
++                Lag.kr(gate, 0.1) * inputGain * (1 - Lag.kr(freeze, 0.1));
+ 
+             // Create delay lines
+             delays = Array.fill(nDelays, { |i|
+@@ -62,7 +63,7 @@ Engine_Repeater : CroneEngine {
+ 
+             // Dry path (direct input, louder for monitoring)
+             // Independent of gate to allow playing over the loop or using as insert effect
+-            dry = Pan2.ar(SoundIn.ar([0, 1]).sum * inputGain * 4, 0);
++            dry = Pan2.ar(In.ar([\in_l.kr(0), \in_r.kr(0)]).sum * inputGain * 4, 0);
+ 
+             // Mix delays and dry signal
+             output = (delays * dryWet) + (dry * (1 - dryWet));
+@@ -81,7 +82,7 @@ Engine_Repeater : CroneEngine {
+             // Final limiter
+             output = Limiter.ar(output, 0.95);
+ 
+-            Out.ar(0, output);
++            Out.ar(\out.kr(0), output);
+         }).add;
+ 
+         context.server.sync;
+@@ -191,7 +192,10 @@ Engine_Repeater : CroneEngine {
+             \masterGain, masterGain,
+             \dryWet, dryWet,
+             \activeDelays, activeDelays,
+-            \bufnums, buffers.collect(_.bufnum)
++            \bufnums, buffers.collect(_.bufnum),
++            \out, context.out_b.index,
++            \in_l, context.in_b[0].index,
++            \in_r, context.in_b[1].index
+         ] ++ this.getDelayParams, context.xg);
+     }
+ 

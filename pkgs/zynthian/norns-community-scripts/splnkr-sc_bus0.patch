@@ -1,0 +1,45 @@
+splnkr: the voices and the effects stage read their norns' inputs (context.in_b, was
+SoundIn.ar([0,1]); the outputs were context.out_b already) (2 Synth sites).
+
+norns-community-recipes.py: the manifest's fix sc_bus0.
+
+diff --git a/lib/Engine_Splnkr.sc b/lib/Engine_Splnkr.sc
+index 7dc0fe9..921d246 100755
+--- a/lib/Engine_Splnkr.sc
++++ b/lib/Engine_Splnkr.sc
+@@ -83,7 +83,7 @@ Engine_Splnkr : CroneEngine {
+       var bpf0,bpf1,bpf2,bpf3,bpf4,bpf5,bpf6,bpf7,bpf8,bpf9,bpf10,bpf11,bpf12,bpf13,bpf14,bpf15;
+ 
+ 
+-      wet = SoundIn.ar([0,1]);
++      wet = In.ar([\in_l.kr(0), \in_r.kr(0)]); // its norns' inputs (context.in_b), was SoundIn.ar([0,1])
+ 
+       //////////////////////////////////////////
+       // bandpass filters
+@@ -250,7 +250,7 @@ Engine_Splnkr : CroneEngine {
+       // wet = wet*Lag.kr(amp*drywet,1);
+       // wet = LeakDC.ar(wet, 0.995);
+ 
+-      dry = SoundIn.ar([0,1]);
++      dry = In.ar([\in_l.kr(0), \in_r.kr(0)]); // its norns' inputs (context.in_b), was SoundIn.ar([0,1])
+       dry = dry*Lag.kr(amp*(2-drywet),1);
+ 
+       // // latch to change trigger between the two
+@@ -268,7 +268,7 @@ Engine_Splnkr : CroneEngine {
+       // Out.ar(0,(crossfade*out*0.05))
+       // Out.ar(out,(crossfade*sigOut*0.05))
+       Out.ar(out,sigOut)
+-    }).play(target: context.xg, args: [\in, effectsBus, \out, context.out_b], addAction: \addToTail);
++    }).play(target: context.xg, args: [\in, effectsBus, \out, context.out_b, \in_l, context.in_b[0].index, \in_r, context.in_b[1].index], addAction: \addToTail);
+ 
+ 
+ 
+@@ -334,6 +334,8 @@ Engine_Splnkr : CroneEngine {
+         newVoice = (id: id, theSynth: Synth("SplnkrSynth",
+         [
+           \out, effectsBus,
++          \in_l, context.in_b[0].index,
++          \in_r, context.in_b[1].index,
+           \amp, amp,
+           \envBuf, envBuf,
+           \enveloper, enveloper,

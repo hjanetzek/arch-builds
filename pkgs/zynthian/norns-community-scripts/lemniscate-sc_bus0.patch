@@ -1,0 +1,26 @@
+lemniscate: the sample synth's bus 0 output goes to its norns' context.out_b, passed per Synth
+(\out control).
+
+norns-community-recipes.py: the manifest's fix sc_bus0.
+
+diff --git a/lib/engine/Engine_Lemnisc8.sc b/lib/engine/Engine_Lemnisc8.sc
+index fee2015..1e4b726 100644
+--- a/lib/engine/Engine_Lemnisc8.sc
++++ b/lib/engine/Engine_Lemnisc8.sc
+@@ -20,14 +20,14 @@ Engine_Lemnisc8 : CroneEngine {
+     SynthDef(\Lemnisc8, {
+       arg amp=1.0, buf=0, loop=0, t_trig=1;
+ 	    var sample = PlayBuf.ar(1, buf, trigger: t_trig, doneAction: 2);
+-      Out.ar(0, Splay.ar([sample]) * amp);
++      Out.ar(\out.kr(0), Splay.ar([sample]) * amp);
+     }).add;
+ 
+     context.server.sync;
+ 
+     this.addCommand(\play, "sf", {
+       arg msg;
+-      Synth.new(\Lemnisc8, [buf: buffers[msg[1]], amp: msg[2]], context.server);
++      Synth.new(\Lemnisc8, [buf: buffers[msg[1]], amp: msg[2], out: context.out_b.index], context.server);
+     });
+   }
+ 
