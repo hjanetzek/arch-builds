@@ -5,7 +5,11 @@
 #
 #   POST /repos/hjanetzek/arch-builds/dispatches
 #   {"event_type": "norns-release", "client_payload": {"ref": "<full SHA>"}}
-#   gh workflow run norns-release.yml -f ref=<full SHA>
+#   gh workflow run norns-release.yml -f ref=<full SHA> [-f only=bundles]
+#
+# only=bundles (client_payload "only", or the input; norns-ease's CI sends it for a push that
+# changes only linux/community/): steps 1-3 are skipped (norns' own recipe isn't moved or built),
+# only the bundles (4); the title is "norns-release <SHA> bundles".
 #
 # 1. pkgs/zynthian/norns set to the commit (tools/track-branches.sh --ref, which leaves it to
 #    tools/recipe-move.py: _commit, pkgver <update/version.txt>_p<the commit's time>, the git
@@ -24,7 +28,7 @@
 # track.yml still follows norns-ease main as the fallback (a tip younger than three hours is left
 # to this workflow).
 name: norns-release
-run-name: norns-release ${{ inputs.ref || github.event.client_payload.ref }}
+run-name: norns-release ${{ inputs.ref || github.event.client_payload.ref }}${{ (inputs.only || github.event.client_payload.only) && format(' {0}', inputs.only || github.event.client_payload.only) || '' }}
 on:
   workflow_dispatch:
     inputs:
@@ -32,6 +36,10 @@ on:
         description: "norns-ease commit (full 40-hex SHA)"
         type: string
         required: true
+      only:
+        description: "empty: norns and the bundles; bundles: only the community bundles"
+        type: string
+        default: ""
   repository_dispatch:
     types: [norns-release]
 
@@ -48,6 +56,7 @@ jobs:
     env:
       GH_TOKEN: ${{ github.token }}
       REF: ${{ inputs.ref || github.event.client_payload.ref }}
+      ONLY: ${{ inputs.only || github.event.client_payload.only || '' }}
       DIR: pkgs/zynthian/norns
       RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
     steps:
@@ -57,6 +66,14 @@ jobs:
         id: recipe
         run: |
           [[ $REF =~ ^[0-9a-f]{40}$ ]] || { echo "ref '$REF' isn't a full commit SHA"; exit 1; }
+          case $ONLY in
+            '') ;;
+            bundles)
+              echo "### only=bundles: norns' own recipe stays as it is" | tee -a "$GITHUB_STEP_SUMMARY"
+              { echo "go=false"; echo "build=false"; } >> "$GITHUB_OUTPUT"
+              exit 0 ;;
+            *) echo "only=$ONLY: unknown (empty or bundles)"; exit 1 ;;
+          esac
           git config user.name "arch-builds norns-release"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           TRACK_VIA="norns-release.yml ($RUN_URL)" \
