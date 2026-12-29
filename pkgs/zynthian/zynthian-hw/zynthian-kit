@@ -128,6 +128,25 @@ if [ ! -f "$envars" ]; then
 	fi
 fi
 
+# zynthian-ui's own kit merge (desktop/zynthian_kit_envars.sh, zynthian-ui dev 80210ce63 on: its
+# HW_KEYS whitelist, removes hardware keys the new kit lacks, backup, atomic) when installed; the
+# merge below only for zynthian-ui versions without it
+helper=$zdir/zynthian-ui/desktop/zynthian_kit_envars.sh
+if [ -f "$helper" ] && [ -f "$envars" ]; then
+	hargs=(--envars "$envars")
+	[ $dry = 0 ] || hargs=(-n "${hargs[@]}")
+	echo "kit $kit: zynthian-ui's merge ($helper)"
+	rc=0
+	if [ "$(id -u)" = 0 ]; then
+		asuser env HOME="$home" USER="$user" LOGNAME="$user" ZYNTHIAN_DIR="$zdir" \
+			ZYNTHIAN_SYS_CONFIG="$sys_config" bash "$helper" "${hargs[@]}" "$kit_file" || rc=$?
+	else
+		ZYNTHIAN_DIR=$zdir ZYNTHIAN_SYS_CONFIG=$sys_config bash "$helper" "${hargs[@]}" "$kit_file" || rc=$?
+	fi
+	[ $rc = 0 ] || die "zynthian-ui's kit merge failed ($rc)"
+	merged=1
+fi
+
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 # The kit's hardware lines: by name (hw_vars), and never one that points into ZynthianOS' tree
@@ -143,7 +162,7 @@ while IFS= read -r line; do
 done < <(grep -E '^export [A-Za-z0-9_]+=' "$kit_file") >"$tmp/kit"
 [ -s "$tmp/kit" ] || die "$kit_file has no hardware settings"
 grep -q '^export ZYNTHIAN_WIRING_LAYOUT=' "$tmp/kit" || die "$kit_file has no ZYNTHIAN_WIRING_LAYOUT"
-if [ -f "$envars" ]; then
+if [ -f "$envars" ] && [ "${merged:-0}" = 0 ]; then
 	# the user's lines for the kit's settings replaced in place (the first one; later duplicates
 	# dropped), the kit's other settings appended; every other line kept as it is
 	awk -v kitfile="$tmp/kit" '
