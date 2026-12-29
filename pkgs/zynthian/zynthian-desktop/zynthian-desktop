@@ -119,6 +119,18 @@ if ! PYTHONPATH=$pydir python3 -c 'import jack; jack.Client("zynthian-desktop-ch
 	exit 1
 fi
 
+# Real-time scheduling: realtime-privileges gives it to the group realtime; without it JACK's
+# clients can't make their threads real-time ("JackClient::AcquireSelfRealTime error", xruns).
+# A warning, not a stop: zynthian runs, just not reliably. The session's groups (id -nG of this
+# process): a group added since the login counts only after logging in again
+if getent group realtime >/dev/null && ! grep -qx realtime <<<"$(id -nG | tr ' ' '\n')"; then
+	if grep -qx realtime <<<"$(id -nG "$(id -un)" | tr ' ' '\n')"; then
+		say "warning: $(id -un) is in the group realtime, but not in this session yet: log out and in again (no real-time scheduling for zynthian's audio until then)"
+	else
+		say "warning: $(id -un) isn't in the group realtime: no real-time scheduling for zynthian's audio (JackClient::AcquireSelfRealTime error). As root: usermod -aG realtime $(id -un) (on a zynthian kit: zynthian-kit <KIT>), then log in again"
+	fi
+fi
+
 # The engine list rescanned when LV2 plugins or zynthian's default engine config changed since the
 # last rescan (a stamp of what was scanned; zynthian rewrites engine_config.json at every start),
 # and at the first start (no engine list or plugin info cache yet): the rescan merges zynthian's

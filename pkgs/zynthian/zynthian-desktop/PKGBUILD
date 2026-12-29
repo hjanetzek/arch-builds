@@ -11,7 +11,7 @@
 # the package (x86_64), the same names for arch-builds' Arch Linux ARM builds.
 pkgname=zynthian-desktop
 pkgver=1
-pkgrel=8
+pkgrel=9
 pkgdesc="zynthian synthesizer platform on a desktop: launcher, menu entry, the factory snapshots' engines and plugins"
 arch=('any')
 url="https://github.com/hjanetzek/arch-builds"
@@ -44,7 +44,7 @@ source=("zynthian-desktop"
         "zynthian.desktop"
         "zynthian-qt.desktop"
         "zynthian.png")
-sha512sums=('2d6193fbaec6bf790e5fdc5e6f8b8a2047e0001584c5295624941b0686e5d8a6840844d6b8ba3c2a0770db4ae3ac4c983445baa285ea23a89493d623c4a0b708'
+sha512sums=('f05522e4769eb853e0d099c654ae7efeb971ebbe5a24c1f6d3ec9ed2581ab68387cefbd37c645f18e5321284eae6a989262bcfb1cdb9f0c2b9cfa1f00a4cb7ba'
             'f08c9604b3f2d3aa387a1cf902dcce97544ea1151b6c489716a67c7fe2fdc6ee7507377e5659ec54b689c326bfe8c7e213363f06c6872b13ab14620b5009f792'
             '14b59959846556102c3562e0d937f8f61d958adb0e8cde0a5ad8e9be42008c15c66b5203e96bd0d33fb2b0148c4122c2b34bf06dad351063074ea758a8434309'
             'dbb74bb26cd3f1b9573430f9a9a2af7c1a0696923d80358b95fbe1e1ef5d31a56a4913778b98fa016dd9af0a82a6368092791a53a879aa8fcace98a23cfca69a'
