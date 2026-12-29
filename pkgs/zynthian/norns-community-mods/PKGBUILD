@@ -37,7 +37,7 @@
 #   warmreload  schollz/warmreload  MIT
 pkgname=norns-community-mods
 pkgver=260819_p20261228233209
-pkgrel=2
+pkgrel=3
 _manifest=c2db9e5dfa24bd5dd1324a979249fd156851a1b9
 pkgdesc="norns community mods: 15 MIT/GPL mods from the norns community catalog"
 arch=('any')
@@ -110,9 +110,16 @@ prepare() {
 check() {
 	local c="$srcdir"/sccheck d n
 	rm -rf "$c"
-	mkdir -p "$c"/home
+	mkdir -p "$c"/home "$c"/ext
+	# it only compiles: no StartUp actions (norns' Crone and some scripts boot a server there)
+	cat > "$c"/ext/NornsCommunityCheck.sc <<-EOF
+		+ StartUp {
+			*run { "norns-community check: StartUp actions skipped".postln }
+		}
+	EOF
 	{
 		echo "includePaths:"
+		echo "  - $c/ext"
 		for d in /usr/share/norns/sc/core /usr/share/norns/sc/engines /usr/share/norns/scripts; do
 			[ ! -d "$d" ] || echo "  - $d"
 		done
@@ -139,12 +146,12 @@ check() {
 	} > "$c"/sclang_conf.yaml
 	echo '"norns-community check: class library compiled".postln; 0.exit;' > "$c"/check.scd
 	# shellcheck disable=SC2046 # the directories, one per line
-	n=$(find $(sed -n 's/^  - //p' "$c"/sclang_conf.yaml) -name '*.sc' | wc -l)
+	n=$(find $(sed -n '/\/ext$/d; s/^  - //p' "$c"/sclang_conf.yaml) -name '*.sc' | wc -l)
 	echo "norns-community check: sclang on $n .sc files"
-	# norns' Crone boots a server once the classes are up: sclang doesn't exit by itself; it is
-	# stopped once the marker (or the failed compile) is in its log
+	# a language port of its own (-u); stopped once the marker (or the failed compile) is in its
+	# log, should it not exit
 	HOME="$c"/home XDG_CONFIG_HOME="$c"/home XDG_DATA_HOME="$c"/home QT_QPA_PLATFORM=offscreen \
-		sclang -l "$c"/sclang_conf.yaml "$c"/check.scd < /dev/null > "$c"/log 2>&1 &
+		sclang -u 57999 -l "$c"/sclang_conf.yaml "$c"/check.scd < /dev/null > "$c"/log 2>&1 &
 	p=$!
 	n=0
 	while kill -0 $p 2>/dev/null && [ $n -lt 600 ]; do
