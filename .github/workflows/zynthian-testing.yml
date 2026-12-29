@@ -16,9 +16,11 @@
 #   when master's head changes only documentation since the recipe's (tools/docs-only.conf).
 #   zyncoder-testing (zynthian-ui-testing depends on it; tools/zyncoder-testing.sh) moved to the
 #   head of zyncoder's branch testing the same way: zyncoder has no CI that dispatches, so its
-#   pushes are built here (and by track.yml, every three hours)
+#   pushes are built here (and by track.yml, every three hours); zyncoder-hw-testing (the kits'
+#   builds, aarch64 only) moved with it
 # build: here (not build.yml, so that a newer dispatch can cancel it), both architectures, what
-#   isn't published at its recipe's version (zynthian-ui-testing, uniwidgets, zyncoder-testing)
+#   isn't published at its recipe's version (zynthian-ui-testing, uniwidgets, zyncoder-testing,
+#   zyncoder-hw-testing: aarch64 only, tools/ci-build.sh skips it on x86_64)
 # publish: into the releases x86_64 / aarch64 (tools/ci-publish.sh; the group publish-<arch> that
 #   build.yml's publish uses: never cancelled, never two at once), then both checked
 # test: the factory snapshot test (test-snapshots.yml, ui zynthian-ui-testing), waited for
@@ -45,6 +47,7 @@ env:
   PKG: zynthian-ui-testing
   UW: pkgs/zynthian/uniwidgets
   ZC: pkgs/zynthian/zyncoder-testing
+  ZCHW: pkgs/zynthian/zyncoder-hw-testing
 
 jobs:
   recipe:
@@ -58,6 +61,7 @@ jobs:
       commit: ${{ steps.recipe.outputs.commit }}
       uw-version: ${{ steps.recipe.outputs.uw-version }}
       zc-version: ${{ steps.recipe.outputs.zc-version }}
+      zchw-version: ${{ steps.recipe.outputs.zchw-version }}
       dirs: ${{ steps.recipe.outputs.dirs }}
     steps:
       - uses: actions/checkout@v7
@@ -77,13 +81,16 @@ jobs:
           # zyncoder-testing at zyncoder testing's head (newer than the recipe: moved; else left;
           # only documentation since the recipe's commit: left)
           tools/ci-push.sh moved-zc.txt tools/track-branches.sh --commit --only "${ZC##*/}"
+          tools/ci-push.sh moved-zchw.txt tools/track-branches.sh --commit --only "${ZCHW##*/}"
           uwver=$(bash -c '. "$1"; echo "$pkgver-$pkgrel"' - "$UW/PKGBUILD")
           zcver=$(bash -c '. "$1"; echo "$pkgver-$pkgrel"' - "$ZC/PKGBUILD")
-          { echo "uniwidgets: $uwver"; echo; echo "zyncoder-testing: $zcver"; } >> "$GITHUB_STEP_SUMMARY"
-          { echo "uw-version=$uwver"; echo "zc-version=$zcver"; echo "commit=$(git rev-parse HEAD)"; } >> "$GITHUB_OUTPUT"
+          zchwver=$(bash -c '. "$1"; echo "$pkgver-$pkgrel"' - "$ZCHW/PKGBUILD")
+          { echo "uniwidgets: $uwver"; echo; echo "zyncoder-testing: $zcver"; echo; echo "zyncoder-hw-testing: $zchwver"; } >> "$GITHUB_STEP_SUMMARY"
+          { echo "uw-version=$uwver"; echo "zc-version=$zcver"; echo "zchw-version=$zchwver"; echo "commit=$(git rev-parse HEAD)"; } >> "$GITHUB_OUTPUT"
           dirs=
           tools/ci-check-release.sh uniwidgets "$uwver" x86_64 aarch64 2>/dev/null || dirs=$UW
           tools/ci-check-release.sh zyncoder-testing "$zcver" x86_64 aarch64 2>/dev/null || dirs="${dirs:+$dirs }$ZC"
+          tools/ci-check-release.sh zyncoder-hw-testing "$zchwver" aarch64 2>/dev/null || dirs="${dirs:+$dirs }$ZCHW"
           read -r commit ver < <(bash -c '. "$1"; echo "$_commit $pkgver-$pkgrel"' - "$DIR/PKGBUILD")
           if [ "$commit" != "$REF" ]; then
             echo "### $PKG ${REF:0:12}: the recipe is past it (${commit:0:12}, $ver): nothing to do for it" | tee -a "$GITHUB_STEP_SUMMARY"
@@ -165,10 +172,11 @@ jobs:
           VERSION: ${{ needs.recipe.outputs.version }}
           UW_VERSION: ${{ needs.recipe.outputs.uw-version }}
           ZC_VERSION: ${{ needs.recipe.outputs.zc-version }}
+          ZCHW_VERSION: ${{ needs.recipe.outputs.zchw-version }}
         run: |
           # a newer one published meanwhile (by a newer dispatch, track.yml): not replaced by this
           # older one
-          for pv in "$PKG $VERSION" "uniwidgets $UW_VERSION" "zyncoder-testing $ZC_VERSION"; do
+          for pv in "$PKG $VERSION" "uniwidgets $UW_VERSION" "zyncoder-testing $ZC_VERSION" "zyncoder-hw-testing $ZCHW_VERSION"; do
             read -r p v <<<"$pv"
             if [ -z "$v" ] || ! ls new/"$p"-[0-9]*.pkg.tar.zst >/dev/null 2>&1; then continue; fi
             if tools/ci-check-release.sh "$p" "$v" "$ARCH" 2>/dev/null; then

@@ -158,6 +158,14 @@ zyncoder-testing` before the build, as uniwidgets) and by `track.yml` within thr
 a build of it alone runs the snapshot test with zynthian-ui-testing. By hand: `gh workflow run
 track.yml`, or `gh workflow run build.yml -f packages=zyncoder-testing -f publish=true`.
 
+zyncoder-hw and zyncoder-hw-testing (since 2026-12-29): the zynthian kits' builds of zyncore (one
+`libzyncore.so` per wiring layout in `/usr/lib/zynthian/hw/<LAYOUT>/`, against ALARM's wiringpi),
+aarch64 only, from the same branches as zyncoder (`ease`) and zyncoder-testing (`testing`), tracked
+the same way. zyncoder-hw-testing is generated from zyncoder-hw's recipe by the same script
+(`tools/zyncoder-testing.sh`: `provides=zyncoder-hw=$pkgver`, `conflicts=zyncoder-hw`, depends on
+zyncoder-testing, group `zynthian-testing`) and moves and builds with zynthian-ui-testing too
+(`zynthian-testing.yml`; `tools/ci-build.sh` skips it on x86_64).
+
 ### ease-mpe: main's head, no tags
 
 ease-mpe (the touchscreen MPE instrument, the native library libeasempe and its QML module;

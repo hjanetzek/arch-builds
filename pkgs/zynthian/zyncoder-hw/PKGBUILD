@@ -1,0 +1,61 @@
+# Maintainer: arch-builds <https://github.com/hjanetzek/arch-builds>
+# From nura-builds aports/zynthian/zyncoder-hw (2610_git20261110-r0), written by hand.
+# zynthian's zyncore library built for the zynthian kits (GPIO, I2C: encoders, switches, LEDs, ADCs),
+# one build per kit's wiring layout, against ALARM's wiringpi, in /usr/lib/zynthian/hw/<LAYOUT>/:
+# zyncoder compiles the layout, I2C addresses and pins in (ZynthianOS rebuilds it on the device when
+# the kit changes). zyncore.py (zyncoder) loads the build of ZYNTHIAN_WIRING_LAYOUT when there is
+# one, else the generic library (DUMMIES) of zyncoder. The values are those of zynthian-sys'
+# config/zynthian_envars_<kit>.sh; zynthian-kit (zynthian-hw) puts the kit's layout into the user's
+# zynthian_envars.sh.
+# The same source as zyncoder (hjanetzek/zyncoder branch ease, tools/track-branches.sh moves both);
+# a recipe of its own, not a split package of zyncoder: aarch64 only (the kits are Raspberry Pis,
+# wiringpi is ALARM's), and zyncoder-hw-testing is generated from it (tools/zyncoder-testing.sh).
+pkgname=zyncoder-hw
+_commit=95f82605e1390a6de0b35d10d81452b338c580b0
+pkgver=2610_git20261221
+pkgrel=1
+pkgdesc="zynthian zyncore library for the zynthian kits (GPIO, I2C: encoders, switches, LEDs)"
+arch=('aarch64')
+url="https://github.com/hjanetzek/zyncoder"
+license=('GPL-3.0-or-later')
+depends=('zyncoder' 'glibc' 'jack' 'wiringpi')
+# boost: zynrv112.c (boost/circular_buffer.hpp)
+makedepends=('cmake' 'boost' 'jack' 'liblo' 'wiringpi')
+source=("zyncoder-$_commit.tar.gz::https://github.com/hjanetzek/zyncoder/archive/$_commit.tar.gz")
+sha512sums=('f3feb3d5ab2485906696669e36e9ab776dd47da768e7fee1065a318cf88e5ecd2c2b1ff63831a7eb21ef59638cc7b9a9b2e3c4dd951b0fbc8b7bbb67494e7470')
+
+# Kit builds: <directory>:<ZYNTHIAN_WIRING_* settings, comma-separated> (nura-builds' list):
+# MCP23017_ZynScreen = the V4 kits, V5, Z2_V3, MINI_V2
+_layouts="
+	MCP23017_ZynScreen:ZYNTHIAN_WIRING_LAYOUT=MCP23017_ZynScreen,ZYNTHIAN_WIRING_MCP23017_I2C_ADDRESS=0x20,ZYNTHIAN_WIRING_MCP23017_INTA_PIN=2,ZYNTHIAN_WIRING_MCP23017_INTB_PIN=7
+	V5:ZYNTHIAN_WIRING_LAYOUT=V5
+	Z2_V3:ZYNTHIAN_WIRING_LAYOUT=Z2_V3
+	MINI_V2:ZYNTHIAN_WIRING_LAYOUT=MINI_V2
+	"
+
+build() {
+	cd "$srcdir/zyncoder-$_commit"
+	local l name settings
+	for l in $_layouts; do
+		name=${l%%:*}
+		settings=$(echo "${l#*:}" | tr , ' ')
+		# No RPATH: the libraries' dependencies are system libraries
+		# shellcheck disable=SC2086 # $settings: several assignments
+		env $settings cmake -B build-$name \
+			-DCMAKE_BUILD_TYPE=None \
+			-DCMAKE_SKIP_RPATH=ON
+		cmake --build build-$name --target zyncore
+	done
+}
+
+package() {
+	cd "$srcdir/zyncoder-$_commit"
+	local l name
+	for l in $_layouts; do
+		name=${l%%:*}
+		# A build without wiringPi (CMake falls back to zyncoder's stand-in) has no GPIO/I2C
+		readelf -d build-$name/libzyncore.so | grep -q 'NEEDED.*libwiringPi' ||
+			{ echo "$name: libzyncore.so isn't linked with libwiringPi" >&2; return 1; }
+		install -Dm755 build-$name/libzyncore.so "$pkgdir"/usr/lib/zynthian/hw/$name/libzyncore.so
+	done
+}

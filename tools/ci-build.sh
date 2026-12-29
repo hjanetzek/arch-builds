@@ -35,6 +35,14 @@ failed=()
 notes=
 for d in "$@"; do
 	name=$(basename "$d")
+	# a recipe not for this architecture (zyncoder-hw-testing: aarch64 only, in zynthian-testing.yml's
+	# list for both): skipped, not failed
+	arches=$(bash --noprofile --norc -c '. "$1" >/dev/null 2>&1; echo "${arch[*]}"' - "$d/PKGBUILD")
+	if [[ " $arches " != *" $arch "* && " $arches " != *" any "* ]]; then
+		echo ">> $name: not for $arch (arch: $arches), skipped" >&2
+		summary+="| $name | skipped (arch) | 0 |"$'\n'
+		continue
+	fi
 	start=$SECONDS
 	echo "::group::$name"
 	cflags=$("$ROOT/tools/ci-plan.py" --cflags --arch "$arch" "$d")

@@ -35,7 +35,8 @@ cd "$ROOT"
 # (zynthian-ui main, zyncoder/zynthian-packages/zynthian-webconf ease), zynthian-ui's testing
 # branch (zynthian-ui-testing, nura-builds' targets/zynthian-testing.sh), zyncoder's testing branch
 # (zyncoder-testing, which zynthian-ui-testing depends on; no dispatch: zyncoder has no CI, also
-# moved with every zynthian-ui-testing build, zynthian-testing.yml), zynthian's jalv fork
+# moved with every zynthian-ui-testing build, zynthian-testing.yml; zyncoder-hw and
+# zyncoder-hw-testing, the kits' builds, follow the same branches as zyncoder and zyncoder-testing), zynthian's jalv fork
 # (ease: zynthian's asyncli plus the topic branches), DrivenByMoss' Rust port (main; normally
 # moved by drivenbymoss-rust's CI: drivenbymoss-release.yml), uniwidgets (master, as nura-builds'
 # zynthian targets; also moved with every zynthian-ui release and testing build), ease-mpe (main,
@@ -54,7 +55,9 @@ BRANCHES="
 pkgs/zynthian/zynthian-ui          hjanetzek/zynthian-ui        main     time,dispatch
 pkgs/zynthian/zynthian-ui-testing  hjanetzek/zynthian-ui        testing  time,dispatch
 pkgs/zynthian/zyncoder             hjanetzek/zyncoder           ease     -
+pkgs/zynthian/zyncoder-hw          hjanetzek/zyncoder           ease     -
 pkgs/zynthian/zyncoder-testing     hjanetzek/zyncoder           testing  time,forced
+pkgs/zynthian/zyncoder-hw-testing  hjanetzek/zyncoder           testing  time,forced
 pkgs/zynthian/zynthian-webconf     hjanetzek/zynthian-webconf   ease     -
 pkgs/zynthian/zynthian-packages    hjanetzek/zynthian-packages  ease     -
 pkgs/zynthian/zynthian-jalv        hjanetzek/jalv               ease-1.10     -
