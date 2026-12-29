@@ -37,14 +37,14 @@
 #   warmreload  schollz/warmreload  MIT
 pkgname=norns-community-mods
 pkgver=260819_p20261228233209
-pkgrel=3
+pkgrel=4
 _manifest=c2db9e5dfa24bd5dd1324a979249fd156851a1b9
 pkgdesc="norns community mods: 15 MIT/GPL mods from the norns community catalog"
 arch=('any')
 url="https://github.com/monome/norns-community"
 license=('MIT AND GPL-3.0-or-later AND GPL-2.0-or-later')
 depends=('norns')
-checkdepends=('supercollider' 'sc3-plugins' 'supercollider-portedplugins' 'mi-ugens')
+checkdepends=('norns' 'supercollider' 'sc3-plugins' 'supercollider-portedplugins' 'mi-ugens')
 # data: nothing to strip; purge would drop *.pod files anywhere
 options=('!strip' '!debug' '!purge')
 source=("combiner-3cbfb8aee132d80de42ff895683a91f3d1384af6.tar.gz::https://github.com/dstroud/combiner/archive/3cbfb8aee132d80de42ff895683a91f3d1384af6.tar.gz"

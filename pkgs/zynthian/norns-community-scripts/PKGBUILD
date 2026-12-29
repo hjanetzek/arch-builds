@@ -146,14 +146,14 @@
 #   yggdrasil  northern-information/yggdrasil  GPL-3.0-or-later
 pkgname=norns-community-scripts
 pkgver=260819_p20261228233209
-pkgrel=3
+pkgrel=4
 _manifest=c2db9e5dfa24bd5dd1324a979249fd156851a1b9
 pkgdesc="norns community scripts: 118 MIT/GPL scripts from the norns community catalog"
 arch=('any')
 url="https://github.com/monome/norns-community"
 license=('MIT AND GPL-3.0-or-later AND GPL-2.0-or-later')
 depends=('norns')
-checkdepends=('supercollider' 'sc3-plugins' 'supercollider-portedplugins' 'mi-ugens')
+checkdepends=('norns' 'supercollider' 'sc3-plugins' 'supercollider-portedplugins' 'mi-ugens')
 # data: nothing to strip; purge would drop *.pod files anywhere
 options=('!strip' '!debug' '!purge')
 source=("3d-b8b9dc8a10b48d15ada9a9926b04e1bdf4ef516f.tar.gz::https://github.com/p3r7/3d/archive/b8b9dc8a10b48d15ada9a9926b04e1bdf4ef516f.tar.gz"

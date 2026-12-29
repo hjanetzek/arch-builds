@@ -262,7 +262,7 @@ def generate(kind, entries, manifest, info, pkgrel, patches, srcs, fixes_doc):
         L.append('arch="noarch"')
         L.append(f'license="{lic}"')
         L.append('depends="norns"')
-        L.append('checkdepends="supercollider sc3-plugins supercollider-portedplugins mi-ugens"')
+        L.append('checkdepends="norns supercollider sc3-plugins supercollider-portedplugins mi-ugens" # pmbootstrap: depends aren\'t installed for check()')
         L.append('source="')
         L += [f"\t{n}::{u}" if u else f"\t{n}" for n, u, _ in srcs]
         L.append('\t"')
@@ -273,7 +273,7 @@ def generate(kind, entries, manifest, info, pkgrel, patches, srcs, fixes_doc):
         L.append('url="https://github.com/monome/norns-community"')
         L.append(f"license=('{lic}')")
         L.append("depends=('norns')")
-        L.append("checkdepends=('supercollider' 'sc3-plugins' 'supercollider-portedplugins' 'mi-ugens')")
+        L.append("checkdepends=('norns' 'supercollider' 'sc3-plugins' 'supercollider-portedplugins' 'mi-ugens')")
         L.append("# data: nothing to strip; purge would drop *.pod files anywhere")
         L.append("options=('!strip' '!debug' '!purge')")
         L.append("source=(" + "\n        ".join(f'"{n}::{u}"' if u else f'"{n}"' for n, u, _ in srcs) + ")")
