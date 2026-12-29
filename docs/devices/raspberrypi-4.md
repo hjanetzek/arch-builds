@@ -16,10 +16,21 @@ device part of the root filesystem: `tools/image-rpi/raspberrypi-4-rootfs.sh`):
   through U-Boot (`uboot-raspberrypi`, `boot.scr`); both are removed (`REMOVE_PACKAGES`), and
   `linux-rpi` with the Foundation's bootloader (`raspberrypi-bootloader`) boot directly, as on the
   armv7h image.
-- `config.txt`: I2C, I2S, SPI, `i2s-mmap` and `dtoverlay=hifiberry-dacplusadcpro` (the V4 kit's
-  sound card, ALSA card `sndrpihifiberry`; from nura-builds' device-zynthian-rpi4 and zynthian-sys'
-  V4 settings). Panel and encoders: not yet.
-- `jack2`, `a2jmidid`, `python-cffi`, `alsa-utils`, `i2c-tools`, `linux-rpi-headers`.
+- `config.txt`: I2C, I2S, SPI, `i2s-mmap`, `dtoverlay=hifiberry-dacplusadcpro` (the V4 kit's
+  sound card as zynthian-sys sets it, ALSA card `sndrpihifiberry`; nura-builds' docs/zynthian-rpi.md
+  says the user's board is a DAC+ ADC non-Pro: capture still to check) and the panel's overlays.
+- `jack2`, `a2jmidid`, `python-cffi`, `alsa-utils`, `i2c-tools`, `linux-rpi-headers`, `dtc`.
+- zynthian with the V4 kit (2026-12-29): arch-builds' repository (also in the image's pacman.conf),
+  `zynthian-hw` (zyncoder-hw: the kits' libzyncore builds; udev rules and groups for GPIO, I2C, SPI;
+  zynthian-kit), `zynthian-desktop`, `zynthian-ui`, `zynthian-sys-config`, `zynthian-data`, and
+  `zynthian-kit --user jeff V4` at build time (the kit's hardware settings in jeff's
+  `~/.config/zynthian/zynthian_envars.sh`, the groups). The ZynScreen: zynthian-sys'
+  `piscreen2r-notouch` (fbtft; rotate=270) and `piscreen2r-backlight` (overlays compiled from
+  nura-builds' device-zynthian-rpi4 sources), the `ads7846` touch, `fbcon=map:22
+  vt.global_cursor_default=0` (no console or cursor on the panel), udev rules for the backlight
+  (powered down at boot) and the touch (libinput calibration: both axes flipped). zynthian isn't
+  started at boot: `QT_QPA_PLATFORM=linuxfb:fb=/dev/fb0 zynthian-desktop --ui qt` as jeff.
+  Checked on the kit by the user: panel, touch, encoders and switches right.
 - Ethernet (systemd-networkd, `10-box-wired.network`, matched by the driver `bcmgenet`): DHCP when a
   router answers, always `172.16.46.1/24` (the box cable's master address; the slave is `.2`) and
   IPv4 link-local. mDNS: `pi4-box.local`.
