@@ -20,9 +20,9 @@
 # a noarch package.
 pkgname=norns-test-scripts
 pkgver=1
-pkgrel=1
-_zyntest_commit=f3c51837b9defb704638c5d47adae5d074a92c61
-_amenbreak_commit=5f75f5ef65fb0b58e7856ae80a3b21bce6777d8f
+pkgrel=2
+_zyntest_commit=a8bb90d587ae27a68a02b351a542d8b3a6c6762e
+_amenbreak_commit=e7f278f31b033d2dbecafe64d9cee828b2fcd3fe
 _molly_commit=76cd4dc86f043546e3525c58e09eba688696172c
 _amenbreak_audio=audio2
 pkgdesc="norns scripts and data for zynthian's norns test scenarios"
@@ -36,8 +36,8 @@ source=("norns-ease-$_zyntest_commit.tar.gz::https://github.com/hjanetzek/norns-
         "amenbreak_data-$_amenbreak_audio.tar.gz::https://github.com/schollz/amenbreak/releases/download/$_amenbreak_audio/amenbreak_data.tar.gz")
 # both release archives unpack to amenbreak/: each into its own directory in prepare()
 noextract=("amenbreak-$_amenbreak_audio.tar" "amenbreak_data-$_amenbreak_audio.tar.gz")
-sha512sums=('1b00ffbcdf089ce4b3a8115e5d40f832027e12022a14ed803e79527abd90239596ab0cb3c7b1364793c69cc7c43fffcfe9a1dbbbbbcfa56ba93d03e3723da964'
-            '969d32ad02eb3b0498f222548d28984c4e76d33f963bcb6ba79e3c74605ff22b639c41b3661120910e2989bc06b6bf600bf7daa14d4a40a57f0daa283ef68f07'
+sha512sums=('86f487e9b1968bc0549c0ba469e16273f0c4748ebc0ac7c58c0f03498bebd42b46c7ec93fba1112d910e7139f91e81d3e609f1c06b5e33eb1a8b6772a900894c'
+            'f51bde44da3259c0c552f71975c66346985a9f0bb8e782ebcc113fd7a4a78b36e3e22fa5abef8921ae74afd92e8e5bcdc07aac5bbf8e2c0b4d25f47d0bc41a8f'
             'f98386382bd02c8c56fc5492234226422f18ec51426d80d4f707be14cfdf32280c76eb80930e418e1d427d0dd52b9c2710d20f5d677cd41c1165305193a131f9'
             'bc0c6b4d086f17c4c1ce1e4f1458b2521c5aef6f9027994c4fbadc0c81cb129f8557fc5de4922dbd0ebac51c2860813de7a280fd7d77b43864b556f8bf3bb78a'
             '00094be15511b4015ce76113db2ba34859e401ea585b7205a9cb511789199e7c2512885cb79603c8fa2ab6b41ad5ad32728ed4040365bcc8298bbc507a537c2a')
