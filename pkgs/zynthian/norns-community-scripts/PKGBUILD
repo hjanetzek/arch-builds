@@ -30,11 +30,15 @@
 #   sc_home_we: the engine opens files at /home/we/... in SuperCollider (samples): the virtual
 #     /home/we exists only in norns' Lua. patch: the real path, e.g. from Platform.userHomeDir or
 #     an argument the Lua side passes
+#   plugin_copy: at its first start the script copies a SuperCollider plugin it ships (32-bit ARM)
+#     into ~/.local/share/SuperCollider/Extensions and asks for a restart; the plugin comes as a
+#     package (supercollider-ptr-plugins). patch: accept the system's plugin
+#     (/usr/share/SuperCollider/Extensions) and don't copy
 #   sc_open_comment: a .sc file ends inside a /* comment, which SuperCollider 3.14 rejects (and
 #     with it the class library of every norns): append */
 # Update: tools/norns-community-recipes.py --commit [--ref <norns-ease commit>]
 # (norns-release.yml runs it with --if-moved for each norns-ease commit it gets).
-# 118 scripts:
+# 125 scripts:
 #   3d  p3r7/3d  MIT
 #   4-big-knobs  21echoes/4-big-knobs  GPL-3.0-or-later
 #   abacus  schollz/abacus  MIT
@@ -44,6 +48,7 @@
 #   arp_index  markwheeler/arp_index  GPL-3.0-or-later  (engine of molly_the_poly)
 #   ashsynth  nunosmash/ashsynth  Apache-2.0
 #   asterion  cachilders/asterion  MIT  [sc_bus0]
+#   automs70  pangrus/automs70  CC0-1.0
 #   awake-ashsynth  nunosmash/awake-ashsynth  GPL-3.0-or-later  (engine of ashsynth)
 #   awed  melocoi/_awed  MIT
 #   bakeneko  northern-information/bakeneko  GPL-3.0-or-later  [sc_bus0]
@@ -51,6 +56,7 @@
 #   barycenter  echophon/barycenter  MIT
 #   beets  mattb/beets  MIT
 #   bitebeet  midouest/bitebeet  GPL-3.0-or-later
+#   bitters  ryleelyman/bitters  MIT  [plugin_copy]
 #   bline  toneburst/bline  GPL-3.0-or-later
 #   blndr  schollz/blndr  MIT
 #   bloom  schollz/bloom  MIT  [sc_home_we, port_10111, sc_bus0, sc_server_group]
@@ -70,6 +76,7 @@
 #   Eastwind  junklight/eastwind  MIT
 #   esper  cachilders/esper  MIT  (engine of mx.synths)
 #   eterna  etsuko-fm/eterna  GPL-3.0-or-later  [port_10111]
+#   faeng  ryleelyman/faeng  GPL-3.0-or-later  [plugin_copy]
 #   fall  ambalek/fall  MIT
 #   fiahod  northern-information/fiahod  GPL-3.0-or-later  [sc_bus0]
 #   fm7  lazzarello/fm7  GPL-3.0-or-later
@@ -80,6 +87,7 @@
 #   granchild  schollz/granchild  MIT
 #   gridstep  Quixotic7/gridstep  GPL-3.0-or-later  (engine of molly_the_poly)  [port_10111]
 #   grurder  icco/grurder  MIT
+#   hachi  pangrus/hachi  CC0-1.0  [sc_bus0]
 #   haven  tai-studio/haven  GPL-2.0-or-later
 #   haze  szymonkaliski/haze  MIT
 #   icarus  schollz/icarus  MIT  [port_10111, osc_no_slash, sc_bus0]
@@ -93,6 +101,7 @@
 #   lissadron  tai-studio/lissadron  GPL-3.0-or-later  [sc_open_comment]
 #   loom  markwheeler/loom  GPL-3.0-or-later  (engine of molly_the_poly)
 #   lorenzos-drums  schollz/lorenzos-drums  MIT  [sc_home_we, port_10111, osc_no_slash, sc_server_group]
+#   luck  isabelgk/luck  Unlicense
 #   magnetar  rync/magnetar  MIT
 #   magpie  cachilders/magpie  MIT
 #   makebreakbeat  schollz/makebreakbeat  MIT
@@ -120,7 +129,7 @@
 #   pitfalls  robmckinnon/pitfalls  GPL-3.0-or-later
 #   piwip  schollz/piwip  MIT
 #   pixels  distropolis/pixels  MIT  [sc_bus0]
-#   plonky  schollz/plonky  MIT
+#   plonky  schollz/plonky  MIT  (engine of molly_the_poly, mx.samples, thebangs)
 #   ppm_norns  loudnumbers/ppm_norns  GPL-3.0-or-later
 #   qfwfq  cachilders/qfwfq  MIT
 #   quence  millxing/QUENCE  MIT  (engine of molly_the_poly)
@@ -130,10 +139,11 @@
 #   repl-looper  awwaiid/repl-looper  GPL-3.0-or-later  [port_10111, home_we_sh]
 #   rpmate  p3r7/rpmate  MIT  [port_10111]
 #   sampswap  schollz/sampswap  MIT  [home_we_sh]
+#   schicksalslied  williamthazard/schicksalslied  MIT  [sc_bus0, plugin_copy]
 #   scholastic  adamstaff/scholastic  GPL-3.0-or-later
 #   seaflex  lylepmills/seaflex  GPL-3.0-or-later
 #   serialism  xmacex/serialism  GPL-3.0-or-later
-#   shnthsalslied  williamthazard/shnthsalslied  MIT
+#   shnthsalslied  williamthazard/shnthsalslied  MIT  (engine of schicksalslied)  [plugin_copy]
 #   sines  aidanreilly/sines  Apache-2.0
 #   sonde  moapacha/sonde  MIT
 #   splnkr  jaseknighter/splnkr  GPL-3.0-or-later  [jack_names, sc_bus0]
@@ -142,6 +152,7 @@
 #   synthy  schollz/synthy  MIT  [port_10111, osc_no_slash]
 #   tambla  ngwese/tambla  MIT
 #   tapedeck  schollz/tapedeck  MIT  [sc_bus0, sc_server_group]
+#   thebangs  catfact/thebangs  Unlicense  [sc_bus0]
 #   Tidbit  markijzerman/tidbit  GPL-3.0-or-later
 #   timber  markwheeler/timber  GPL-3.0-or-later  [port_10111]
 #   tmi  schollz/tmi  MIT
@@ -154,13 +165,13 @@
 #   Ygg  spgarbet/Ygg  GPL-3.0-or-later
 #   yggdrasil  northern-information/yggdrasil  GPL-3.0-or-later
 pkgname=norns-community-scripts
-pkgver=260819_p20261229020330
+pkgver=260819_p20261229032004
 pkgrel=1
-_manifest=a8bb90d587ae27a68a02b351a542d8b3a6c6762e
-pkgdesc="norns community scripts: 118 MIT/GPL scripts from the norns community catalog"
+_manifest=b496657659ba39c6512783f5e82d157db7a62fd9
+pkgdesc="norns community scripts: 125 MIT/GPL scripts from the norns community catalog"
 arch=('any')
 url="https://github.com/monome/norns-community"
-license=('MIT AND GPL-3.0-or-later AND GPL-2.0-or-later AND Apache-2.0')
+license=('MIT AND GPL-3.0-or-later AND GPL-2.0-or-later AND Apache-2.0 AND Unlicense AND CC0-1.0')
 depends=('norns')
 checkdepends=('norns' 'supercollider' 'sc3-plugins' 'supercollider-portedplugins' 'mi-ugens')
 # data: nothing to strip; purge would drop *.pod files anywhere
@@ -169,35 +180,38 @@ source=("3d-b8b9dc8a10b48d15ada9a9926b04e1bdf4ef516f.tar.gz::https://github.com/
         "4-big-knobs-e6b41f7248bff4d16bde8a9ef64e1f2bac8a8164.tar.gz::https://github.com/21echoes/4-big-knobs/archive/e6b41f7248bff4d16bde8a9ef64e1f2bac8a8164.tar.gz"
         "abacus-f4e5eb93886b45c7de30bee61ad086c1c121ec6e.tar.gz::https://github.com/schollz/abacus/archive/f4e5eb93886b45c7de30bee61ad086c1c121ec6e.tar.gz"
         "acid-test-ad3e2f9ef5202c52cb262d11620c240bb7a89a92.tar.gz::https://github.com/schollz/acid-test/archive/ad3e2f9ef5202c52cb262d11620c240bb7a89a92.tar.gz"
-        "acid-test-01-sc_bus0.patch::https://raw.githubusercontent.com/hjanetzek/norns-ease/a8bb90d587ae27a68a02b351a542d8b3a6c6762e/linux/community/patches/acid-test/01-sc_bus0.patch"
+        "acid-test-01-sc_bus0.patch::https://raw.githubusercontent.com/hjanetzek/norns-ease/b496657659ba39c6512783f5e82d157db7a62fd9/linux/community/patches/acid-test/01-sc_bus0.patch"
         "acrostic-d3aee8c0937e566df41146835ccb58d0f0cea721.tar.gz::https://github.com/schollz/acrostic/archive/d3aee8c0937e566df41146835ccb58d0f0cea721.tar.gz"
-        "acrostic-01-osc_no_slash.patch::https://raw.githubusercontent.com/hjanetzek/norns-ease/a8bb90d587ae27a68a02b351a542d8b3a6c6762e/linux/community/patches/acrostic/01-osc_no_slash.patch"
-        "acrostic-02-port_10111.patch::https://raw.githubusercontent.com/hjanetzek/norns-ease/a8bb90d587ae27a68a02b351a542d8b3a6c6762e/linux/community/patches/acrostic/02-port_10111.patch"
-        "acrostic-03-sc_bus0.patch::https://raw.githubusercontent.com/hjanetzek/norns-ease/a8bb90d587ae27a68a02b351a542d8b3a6c6762e/linux/community/patches/acrostic/03-sc_bus0.patch"
+        "acrostic-01-osc_no_slash.patch::https://raw.githubusercontent.com/hjanetzek/norns-ease/b496657659ba39c6512783f5e82d157db7a62fd9/linux/community/patches/acrostic/01-osc_no_slash.patch"
+        "acrostic-02-port_10111.patch::https://raw.githubusercontent.com/hjanetzek/norns-ease/b496657659ba39c6512783f5e82d157db7a62fd9/linux/community/patches/acrostic/02-port_10111.patch"
+        "acrostic-03-sc_bus0.patch::https://raw.githubusercontent.com/hjanetzek/norns-ease/b496657659ba39c6512783f5e82d157db7a62fd9/linux/community/patches/acrostic/03-sc_bus0.patch"
         "amen-630bf8c0a275236353e64a3b106d6d56ffdb77b3.tar.gz::https://github.com/schollz/amen/archive/630bf8c0a275236353e64a3b106d6d56ffdb77b3.tar.gz"
-        "amen-01-osc_no_slash.patch::https://raw.githubusercontent.com/hjanetzek/norns-ease/a8bb90d587ae27a68a02b351a542d8b3a6c6762e/linux/community/patches/amen/01-osc_no_slash.patch"
-        "amen-02-port_10111.patch::https://raw.githubusercontent.com/hjanetzek/norns-ease/a8bb90d587ae27a68a02b351a542d8b3a6c6762e/linux/community/patches/amen/02-port_10111.patch"
-        "amen-03-sc_home_we.patch::https://raw.githubusercontent.com/hjanetzek/norns-ease/a8bb90d587ae27a68a02b351a542d8b3a6c6762e/linux/community/patches/amen/03-sc_home_we.patch"
-        "amen-04-sc_bus0.patch::https://raw.githubusercontent.com/hjanetzek/norns-ease/a8bb90d587ae27a68a02b351a542d8b3a6c6762e/linux/community/patches/amen/04-sc_bus0.patch"
+        "amen-01-osc_no_slash.patch::https://raw.githubusercontent.com/hjanetzek/norns-ease/b496657659ba39c6512783f5e82d157db7a62fd9/linux/community/patches/amen/01-osc_no_slash.patch"
+        "amen-02-port_10111.patch::https://raw.githubusercontent.com/hjanetzek/norns-ease/b496657659ba39c6512783f5e82d157db7a62fd9/linux/community/patches/amen/02-port_10111.patch"
+        "amen-03-sc_home_we.patch::https://raw.githubusercontent.com/hjanetzek/norns-ease/b496657659ba39c6512783f5e82d157db7a62fd9/linux/community/patches/amen/03-sc_home_we.patch"
+        "amen-04-sc_bus0.patch::https://raw.githubusercontent.com/hjanetzek/norns-ease/b496657659ba39c6512783f5e82d157db7a62fd9/linux/community/patches/amen/04-sc_bus0.patch"
         "arp_index-5bd7bddc4067769bae16504954c06ecc86b42855.tar.gz::https://github.com/markwheeler/arp_index/archive/5bd7bddc4067769bae16504954c06ecc86b42855.tar.gz"
         "ashsynth-de6f8edb2809568bd3156576d5b719bdc93bde33.tar.gz::https://github.com/nunosmash/ashsynth/archive/de6f8edb2809568bd3156576d5b719bdc93bde33.tar.gz"
         "asterion-e9fb465469aa17e4254009a43585d0e9f0cd66b0.tar.gz::https://github.com/cachilders/asterion/archive/e9fb465469aa17e4254009a43585d0e9f0cd66b0.tar.gz"
-        "asterion-01-sc_bus0.patch::https://raw.githubusercontent.com/hjanetzek/norns-ease/a8bb90d587ae27a68a02b351a542d8b3a6c6762e/linux/community/patches/asterion/01-sc_bus0.patch"
+        "asterion-01-sc_bus0.patch::https://raw.githubusercontent.com/hjanetzek/norns-ease/b496657659ba39c6512783f5e82d157db7a62fd9/linux/community/patches/asterion/01-sc_bus0.patch"
+        "automs70-8fecaed28a75346ce7049b8f2c77c696eca26e51.tar.gz::https://github.com/pangrus/automs70/archive/8fecaed28a75346ce7049b8f2c77c696eca26e51.tar.gz"
         "awake-ashsynth-3149ede10d4096b7be90d9f2134219fff3a39bba.tar.gz::https://github.com/nunosmash/awake-ashsynth/archive/3149ede10d4096b7be90d9f2134219fff3a39bba.tar.gz"
         "awed-5ad85d90cca4422c25c1449b0a1692d9a8a09ecd.tar.gz::https://github.com/melocoi/_awed/archive/5ad85d90cca4422c25c1449b0a1692d9a8a09ecd.tar.gz"
         "bakeneko-c06b368a0aaf6abffbbe52a290f45c86d195774f.tar.gz::https://github.com/northern-information/bakeneko/archive/c06b368a0aaf6abffbbe52a290f45c86d195774f.tar.gz"
-        "bakeneko-01-sc_bus0.patch::https://raw.githubusercontent.com/hjanetzek/norns-ease/a8bb90d587ae27a68a02b351a542d8b3a6c6762e/linux/community/patches/bakeneko/01-sc_bus0.patch"
+        "bakeneko-01-sc_bus0.patch::https://raw.githubusercontent.com/hjanetzek/norns-ease/b496657659ba39c6512783f5e82d157db7a62fd9/linux/community/patches/bakeneko/01-sc_bus0.patch"
         "barcode-8287bfec137f1bdb7b06090d0ef0b1b6c2245fa7.tar.gz::https://github.com/schollz/barcode/archive/8287bfec137f1bdb7b06090d0ef0b1b6c2245fa7.tar.gz"
         "barycenter-6b0a126a58a4d077689f3b24c308f1a7b148f6d6.tar.gz::https://github.com/echophon/barycenter/archive/6b0a126a58a4d077689f3b24c308f1a7b148f6d6.tar.gz"
         "beets-226c2b892658bf7418555677a6a5aeab6fb3cfc6.tar.gz::https://github.com/mattb/beets/archive/226c2b892658bf7418555677a6a5aeab6fb3cfc6.tar.gz"
         "bitebeet-6ff322e760b45ab3651b35606fc9eeafdf7befec.tar.gz::https://github.com/midouest/bitebeet/archive/6ff322e760b45ab3651b35606fc9eeafdf7befec.tar.gz"
+        "bitters-e94dca0217429177fff3b9959f0f304578df26a2.tar.gz::https://github.com/ryleelyman/bitters/archive/e94dca0217429177fff3b9959f0f304578df26a2.tar.gz"
+        "bitters-01-plugin_copy.patch::https://raw.githubusercontent.com/hjanetzek/norns-ease/b496657659ba39c6512783f5e82d157db7a62fd9/linux/community/patches/bitters/01-plugin_copy.patch"
         "bline-3482894d88a84962c8a8f39a881ec82db43360de.tar.gz::https://github.com/toneburst/bline/archive/3482894d88a84962c8a8f39a881ec82db43360de.tar.gz"
         "blndr-4fc7c01fe78e0face3a314225a14e76831e26c9f.tar.gz::https://github.com/schollz/blndr/archive/4fc7c01fe78e0face3a314225a14e76831e26c9f.tar.gz"
         "bloom-7dae4dccfbc8c4efe58d11976b53ad9a041d6deb.tar.gz::https://github.com/schollz/bloom/archive/7dae4dccfbc8c4efe58d11976b53ad9a041d6deb.tar.gz"
-        "bloom-01-port_10111.patch::https://raw.githubusercontent.com/hjanetzek/norns-ease/a8bb90d587ae27a68a02b351a542d8b3a6c6762e/linux/community/patches/bloom/01-port_10111.patch"
-        "bloom-02-sc_home_we.patch::https://raw.githubusercontent.com/hjanetzek/norns-ease/a8bb90d587ae27a68a02b351a542d8b3a6c6762e/linux/community/patches/bloom/02-sc_home_we.patch"
-        "bloom-03-sc_bus0.patch::https://raw.githubusercontent.com/hjanetzek/norns-ease/a8bb90d587ae27a68a02b351a542d8b3a6c6762e/linux/community/patches/bloom/03-sc_bus0.patch"
-        "bloom-04-sc_server_group.patch::https://raw.githubusercontent.com/hjanetzek/norns-ease/a8bb90d587ae27a68a02b351a542d8b3a6c6762e/linux/community/patches/bloom/04-sc_server_group.patch"
+        "bloom-01-port_10111.patch::https://raw.githubusercontent.com/hjanetzek/norns-ease/b496657659ba39c6512783f5e82d157db7a62fd9/linux/community/patches/bloom/01-port_10111.patch"
+        "bloom-02-sc_home_we.patch::https://raw.githubusercontent.com/hjanetzek/norns-ease/b496657659ba39c6512783f5e82d157db7a62fd9/linux/community/patches/bloom/02-sc_home_we.patch"
+        "bloom-03-sc_bus0.patch::https://raw.githubusercontent.com/hjanetzek/norns-ease/b496657659ba39c6512783f5e82d157db7a62fd9/linux/community/patches/bloom/03-sc_bus0.patch"
+        "bloom-04-sc_server_group.patch::https://raw.githubusercontent.com/hjanetzek/norns-ease/b496657659ba39c6512783f5e82d157db7a62fd9/linux/community/patches/bloom/04-sc_server_group.patch"
         "buoys-c2450a0a28ea5d7d7c0c81ecce8ac2543234212a.tar.gz::https://github.com/lylepmills/buoys/archive/c2450a0a28ea5d7d7c0c81ecce8ac2543234212a.tar.gz"
         "cc-canvas-b49cd7500cd3139833111989749367d7229aff53.tar.gz::https://github.com/monome/cc-canvas/archive/b49cd7500cd3139833111989749367d7229aff53.tar.gz"
         "changes-3b6fe7611904dc9e7629187d2fefaee409676279.tar.gz::https://github.com/markwheeler/changes/archive/3b6fe7611904dc9e7629187d2fefaee409676279.tar.gz"
@@ -207,70 +221,74 @@ source=("3d-b8b9dc8a10b48d15ada9a9926b04e1bdf4ef516f.tar.gz::https://github.com/
         "delinquencer-3b6f66732e00d3488f6e99da8e23947fe1161b4b.tar.gz::https://github.com/kevinlindley/delinquencer/archive/3b6f66732e00d3488f6e99da8e23947fe1161b4b.tar.gz"
         "descartes-1b56336e5626add1cd12f4f736a7d274d05f3389.tar.gz::https://github.com/keenanmcdonald/descartes/archive/1b56336e5626add1cd12f4f736a7d274d05f3389.tar.gz"
         "downtown-f995734abf106f6967b848408f09615ac33034c7.tar.gz::https://github.com/schollz/downtown/archive/f995734abf106f6967b848408f09615ac33034c7.tar.gz"
-        "downtown-01-sc_home_we.patch::https://raw.githubusercontent.com/hjanetzek/norns-ease/a8bb90d587ae27a68a02b351a542d8b3a6c6762e/linux/community/patches/downtown/01-sc_home_we.patch"
+        "downtown-01-sc_home_we.patch::https://raw.githubusercontent.com/hjanetzek/norns-ease/b496657659ba39c6512783f5e82d157db7a62fd9/linux/community/patches/downtown/01-sc_home_we.patch"
         "drift-ad7150de808362d91e9f0b6ee5b18704512ed743.tar.gz::https://github.com/echophon/drift/archive/ad7150de808362d91e9f0b6ee5b18704512ed743.tar.gz"
         "dronecaster-b33edd1793e060e0bc156502cae3aab623cb06e7.tar.gz::https://github.com/northern-information/dronecaster/archive/b33edd1793e060e0bc156502cae3aab623cb06e7.tar.gz"
-        "dronecaster-01-port_10111.patch::https://raw.githubusercontent.com/hjanetzek/norns-ease/a8bb90d587ae27a68a02b351a542d8b3a6c6762e/linux/community/patches/dronecaster/01-port_10111.patch"
-        "dronecaster-02-sc_home_we.patch::https://raw.githubusercontent.com/hjanetzek/norns-ease/a8bb90d587ae27a68a02b351a542d8b3a6c6762e/linux/community/patches/dronecaster/02-sc_home_we.patch"
+        "dronecaster-01-port_10111.patch::https://raw.githubusercontent.com/hjanetzek/norns-ease/b496657659ba39c6512783f5e82d157db7a62fd9/linux/community/patches/dronecaster/01-port_10111.patch"
+        "dronecaster-02-sc_home_we.patch::https://raw.githubusercontent.com/hjanetzek/norns-ease/b496657659ba39c6512783f5e82d157db7a62fd9/linux/community/patches/dronecaster/02-sc_home_we.patch"
         "drum_room-59a8300caa1b1b75548274a4452cfed3436bda4e.tar.gz::https://github.com/markwheeler/drum_room/archive/59a8300caa1b1b75548274a4452cfed3436bda4e.tar.gz"
         "duatone-271ffde0f4dbccf8fcf359be849d64fd43fd04ba.tar.gz::https://github.com/roiyaru-bokujin/Duatone/archive/271ffde0f4dbccf8fcf359be849d64fd43fd04ba.tar.gz"
-        "duatone-01-sc_bus0.patch::https://raw.githubusercontent.com/hjanetzek/norns-ease/a8bb90d587ae27a68a02b351a542d8b3a6c6762e/linux/community/patches/duatone/01-sc_bus0.patch"
+        "duatone-01-sc_bus0.patch::https://raw.githubusercontent.com/hjanetzek/norns-ease/b496657659ba39c6512783f5e82d157db7a62fd9/linux/community/patches/duatone/01-sc_bus0.patch"
         "Eastwind-87812e1820da55e9fb346db025958c5c2b8070a6.tar.gz::https://github.com/junklight/eastwind/archive/87812e1820da55e9fb346db025958c5c2b8070a6.tar.gz"
         "esper-44cf0530a4d2f86ad514ca6ad8e86d060b3f7b69.tar.gz::https://github.com/cachilders/esper/archive/44cf0530a4d2f86ad514ca6ad8e86d060b3f7b69.tar.gz"
         "eterna-7ce0d835c27fc08e2d47dbb9ad3d295a9f7600a3.tar.gz::https://github.com/etsuko-fm/eterna/archive/7ce0d835c27fc08e2d47dbb9ad3d295a9f7600a3.tar.gz"
-        "eterna-01-port_10111.patch::https://raw.githubusercontent.com/hjanetzek/norns-ease/a8bb90d587ae27a68a02b351a542d8b3a6c6762e/linux/community/patches/eterna/01-port_10111.patch"
+        "eterna-01-port_10111.patch::https://raw.githubusercontent.com/hjanetzek/norns-ease/b496657659ba39c6512783f5e82d157db7a62fd9/linux/community/patches/eterna/01-port_10111.patch"
+        "faeng-2882d4e2fbabe4a02a7d2df34ef4d3d0fe3ee262.tar.gz::https://github.com/ryleelyman/faeng/archive/2882d4e2fbabe4a02a7d2df34ef4d3d0fe3ee262.tar.gz"
+        "faeng-01-plugin_copy.patch::https://raw.githubusercontent.com/hjanetzek/norns-ease/b496657659ba39c6512783f5e82d157db7a62fd9/linux/community/patches/faeng/01-plugin_copy.patch"
         "fall-3cdbbf7133bcac91c61a39558b89b6743e86151a.tar.gz::https://github.com/ambalek/fall/archive/3cdbbf7133bcac91c61a39558b89b6743e86151a.tar.gz"
         "fiahod-0e790e5805e448ee5a7243e8dcf3e69e0aa5c376.tar.gz::https://github.com/northern-information/fiahod/archive/0e790e5805e448ee5a7243e8dcf3e69e0aa5c376.tar.gz"
-        "fiahod-01-sc_bus0.patch::https://raw.githubusercontent.com/hjanetzek/norns-ease/a8bb90d587ae27a68a02b351a542d8b3a6c6762e/linux/community/patches/fiahod/01-sc_bus0.patch"
+        "fiahod-01-sc_bus0.patch::https://raw.githubusercontent.com/hjanetzek/norns-ease/b496657659ba39c6512783f5e82d157db7a62fd9/linux/community/patches/fiahod/01-sc_bus0.patch"
         "fm7-21b690f07bc9d6ce3a1ca828fa5fbfffc44082bd.tar.gz::https://github.com/lazzarello/fm7/archive/21b690f07bc9d6ce3a1ca828fa5fbfffc44082bd.tar.gz"
         "giro-22c20a6d79a286b4a4f6bd474a46a2951a08d7c9.tar.gz::https://github.com/juhavaaraniemi/giro/archive/22c20a6d79a286b4a4f6bd474a46a2951a08d7c9.tar.gz"
         "glitchlets-ffd13cd8cadb1965b89b11b31da6689f6031bc93.tar.gz::https://github.com/schollz/glitchlets/archive/ffd13cd8cadb1965b89b11b31da6689f6031bc93.tar.gz"
-        "glitchlets-01-osc_no_slash.patch::https://raw.githubusercontent.com/hjanetzek/norns-ease/a8bb90d587ae27a68a02b351a542d8b3a6c6762e/linux/community/patches/glitchlets/01-osc_no_slash.patch"
-        "glitchlets-02-port_10111.patch::https://raw.githubusercontent.com/hjanetzek/norns-ease/a8bb90d587ae27a68a02b351a542d8b3a6c6762e/linux/community/patches/glitchlets/02-port_10111.patch"
+        "glitchlets-01-osc_no_slash.patch::https://raw.githubusercontent.com/hjanetzek/norns-ease/b496657659ba39c6512783f5e82d157db7a62fd9/linux/community/patches/glitchlets/01-osc_no_slash.patch"
+        "glitchlets-02-port_10111.patch::https://raw.githubusercontent.com/hjanetzek/norns-ease/b496657659ba39c6512783f5e82d157db7a62fd9/linux/community/patches/glitchlets/02-port_10111.patch"
         "glitchlooper-140ad7a1bd13482c074122d0e51de37818d78398.tar.gz::https://github.com/carltesta/glitchlooper/archive/140ad7a1bd13482c074122d0e51de37818d78398.tar.gz"
         "graintopia-2c7efd88adf1b847cdff00cfdb166fdeb8b6953c.tar.gz::https://github.com/schollz/graintopia/archive/2c7efd88adf1b847cdff00cfdb166fdeb8b6953c.tar.gz"
         "scinstaller-985a56beb978aaab30dadee6e422db30a708f1d4.tar.gz::https://github.com/schollz/scinstaller/archive/985a56beb978aaab30dadee6e422db30a708f1d4.tar.gz"
-        "graintopia-01-home_we_sh.patch::https://raw.githubusercontent.com/hjanetzek/norns-ease/a8bb90d587ae27a68a02b351a542d8b3a6c6762e/linux/community/patches/graintopia/01-home_we_sh.patch"
-        "graintopia-02-osc_no_slash.patch::https://raw.githubusercontent.com/hjanetzek/norns-ease/a8bb90d587ae27a68a02b351a542d8b3a6c6762e/linux/community/patches/graintopia/02-osc_no_slash.patch"
-        "graintopia-03-port_10111.patch::https://raw.githubusercontent.com/hjanetzek/norns-ease/a8bb90d587ae27a68a02b351a542d8b3a6c6762e/linux/community/patches/graintopia/03-port_10111.patch"
-        "graintopia-04-sc_bus0.patch::https://raw.githubusercontent.com/hjanetzek/norns-ease/a8bb90d587ae27a68a02b351a542d8b3a6c6762e/linux/community/patches/graintopia/04-sc_bus0.patch"
-        "graintopia-05-sc_server_group.patch::https://raw.githubusercontent.com/hjanetzek/norns-ease/a8bb90d587ae27a68a02b351a542d8b3a6c6762e/linux/community/patches/graintopia/05-sc_server_group.patch"
+        "graintopia-01-home_we_sh.patch::https://raw.githubusercontent.com/hjanetzek/norns-ease/b496657659ba39c6512783f5e82d157db7a62fd9/linux/community/patches/graintopia/01-home_we_sh.patch"
+        "graintopia-02-osc_no_slash.patch::https://raw.githubusercontent.com/hjanetzek/norns-ease/b496657659ba39c6512783f5e82d157db7a62fd9/linux/community/patches/graintopia/02-osc_no_slash.patch"
+        "graintopia-03-port_10111.patch::https://raw.githubusercontent.com/hjanetzek/norns-ease/b496657659ba39c6512783f5e82d157db7a62fd9/linux/community/patches/graintopia/03-port_10111.patch"
+        "graintopia-04-sc_bus0.patch::https://raw.githubusercontent.com/hjanetzek/norns-ease/b496657659ba39c6512783f5e82d157db7a62fd9/linux/community/patches/graintopia/04-sc_bus0.patch"
+        "graintopia-05-sc_server_group.patch::https://raw.githubusercontent.com/hjanetzek/norns-ease/b496657659ba39c6512783f5e82d157db7a62fd9/linux/community/patches/graintopia/05-sc_server_group.patch"
         "granchild-124adb1c96d3c59a15d03f5c070610456405d7fb.tar.gz::https://github.com/schollz/granchild/archive/124adb1c96d3c59a15d03f5c070610456405d7fb.tar.gz"
         "gridstep-f6a960b442d93db9d7e02bc368db99f1e5c139a3.tar.gz::https://github.com/Quixotic7/gridstep/archive/f6a960b442d93db9d7e02bc368db99f1e5c139a3.tar.gz"
-        "gridstep-01-port_10111.patch::https://raw.githubusercontent.com/hjanetzek/norns-ease/a8bb90d587ae27a68a02b351a542d8b3a6c6762e/linux/community/patches/gridstep/01-port_10111.patch"
+        "gridstep-01-port_10111.patch::https://raw.githubusercontent.com/hjanetzek/norns-ease/b496657659ba39c6512783f5e82d157db7a62fd9/linux/community/patches/gridstep/01-port_10111.patch"
         "grurder-daf044e3db0c3f456d36facbe9714eebd1e38014.tar.gz::https://github.com/icco/grurder/archive/daf044e3db0c3f456d36facbe9714eebd1e38014.tar.gz"
+        "hachi-e9d807a0a2f501d2dd62f920b615a77fa1ce309b.tar.gz::https://github.com/pangrus/hachi/archive/e9d807a0a2f501d2dd62f920b615a77fa1ce309b.tar.gz"
         "haven-f8d859f3bb19f60f78dfe2adbbdae1cc5bd5f177.tar.gz::https://github.com/tai-studio/haven/archive/f8d859f3bb19f60f78dfe2adbbdae1cc5bd5f177.tar.gz"
         "haze-1d91f35d6dc3dcee814919cee1fbf076a62c9036.tar.gz::https://github.com/szymonkaliski/haze/archive/1d91f35d6dc3dcee814919cee1fbf076a62c9036.tar.gz"
         "icarus-c60ed10bb8f5ae68eeac038e6608cf44c942da51.tar.gz::https://github.com/schollz/icarus/archive/c60ed10bb8f5ae68eeac038e6608cf44c942da51.tar.gz"
-        "icarus-01-osc_no_slash.patch::https://raw.githubusercontent.com/hjanetzek/norns-ease/a8bb90d587ae27a68a02b351a542d8b3a6c6762e/linux/community/patches/icarus/01-osc_no_slash.patch"
-        "icarus-02-port_10111.patch::https://raw.githubusercontent.com/hjanetzek/norns-ease/a8bb90d587ae27a68a02b351a542d8b3a6c6762e/linux/community/patches/icarus/02-port_10111.patch"
-        "icarus-03-sc_bus0.patch::https://raw.githubusercontent.com/hjanetzek/norns-ease/a8bb90d587ae27a68a02b351a542d8b3a6c6762e/linux/community/patches/icarus/03-sc_bus0.patch"
+        "icarus-01-osc_no_slash.patch::https://raw.githubusercontent.com/hjanetzek/norns-ease/b496657659ba39c6512783f5e82d157db7a62fd9/linux/community/patches/icarus/01-osc_no_slash.patch"
+        "icarus-02-port_10111.patch::https://raw.githubusercontent.com/hjanetzek/norns-ease/b496657659ba39c6512783f5e82d157db7a62fd9/linux/community/patches/icarus/02-port_10111.patch"
+        "icarus-03-sc_bus0.patch::https://raw.githubusercontent.com/hjanetzek/norns-ease/b496657659ba39c6512783f5e82d157db7a62fd9/linux/community/patches/icarus/03-sc_bus0.patch"
         "internorns-e1eaa29589d7b104286fe6b79e0e24a0e9432462.tar.gz::https://github.com/schollz/internorns/archive/e1eaa29589d7b104286fe6b79e0e24a0e9432462.tar.gz"
-        "internorns-01-osc_no_slash.patch::https://raw.githubusercontent.com/hjanetzek/norns-ease/a8bb90d587ae27a68a02b351a542d8b3a6c6762e/linux/community/patches/internorns/01-osc_no_slash.patch"
-        "internorns-02-port_10111.patch::https://raw.githubusercontent.com/hjanetzek/norns-ease/a8bb90d587ae27a68a02b351a542d8b3a6c6762e/linux/community/patches/internorns/02-port_10111.patch"
-        "internorns-03-sc_bus0.patch::https://raw.githubusercontent.com/hjanetzek/norns-ease/a8bb90d587ae27a68a02b351a542d8b3a6c6762e/linux/community/patches/internorns/03-sc_bus0.patch"
+        "internorns-01-osc_no_slash.patch::https://raw.githubusercontent.com/hjanetzek/norns-ease/b496657659ba39c6512783f5e82d157db7a62fd9/linux/community/patches/internorns/01-osc_no_slash.patch"
+        "internorns-02-port_10111.patch::https://raw.githubusercontent.com/hjanetzek/norns-ease/b496657659ba39c6512783f5e82d157db7a62fd9/linux/community/patches/internorns/02-port_10111.patch"
+        "internorns-03-sc_bus0.patch::https://raw.githubusercontent.com/hjanetzek/norns-ease/b496657659ba39c6512783f5e82d157db7a62fd9/linux/community/patches/internorns/03-sc_bus0.patch"
         "islands-5c84d6736656175afbe77efe839e4ee580f1229a.tar.gz::https://github.com/junklight/islands/archive/5c84d6736656175afbe77efe839e4ee580f1229a.tar.gz"
         "kolor-b46f170c9dbd20a1487c257bea5a50ab57a6ef7b.tar.gz::https://github.com/schollz/kolor/archive/b46f170c9dbd20a1487c257bea5a50ab57a6ef7b.tar.gz"
-        "kolor-01-sc_home_we.patch::https://raw.githubusercontent.com/hjanetzek/norns-ease/a8bb90d587ae27a68a02b351a542d8b3a6c6762e/linux/community/patches/kolor/01-sc_home_we.patch"
-        "kolor-02-sc_bus0.patch::https://raw.githubusercontent.com/hjanetzek/norns-ease/a8bb90d587ae27a68a02b351a542d8b3a6c6762e/linux/community/patches/kolor/02-sc_bus0.patch"
+        "kolor-01-sc_home_we.patch::https://raw.githubusercontent.com/hjanetzek/norns-ease/b496657659ba39c6512783f5e82d157db7a62fd9/linux/community/patches/kolor/01-sc_home_we.patch"
+        "kolor-02-sc_bus0.patch::https://raw.githubusercontent.com/hjanetzek/norns-ease/b496657659ba39c6512783f5e82d157db7a62fd9/linux/community/patches/kolor/02-sc_bus0.patch"
         "l_ll__l-18ac17b8f28ebfc73947bc9904e4845ccda09d33.tar.gz::https://github.com/schollz/l_ll__l_/archive/18ac17b8f28ebfc73947bc9904e4845ccda09d33.tar.gz"
-        "l_ll__l-01-osc_no_slash.patch::https://raw.githubusercontent.com/hjanetzek/norns-ease/a8bb90d587ae27a68a02b351a542d8b3a6c6762e/linux/community/patches/l_ll__l/01-osc_no_slash.patch"
-        "l_ll__l-02-port_10111.patch::https://raw.githubusercontent.com/hjanetzek/norns-ease/a8bb90d587ae27a68a02b351a542d8b3a6c6762e/linux/community/patches/l_ll__l/02-port_10111.patch"
-        "l_ll__l-03-sc_home_we.patch::https://raw.githubusercontent.com/hjanetzek/norns-ease/a8bb90d587ae27a68a02b351a542d8b3a6c6762e/linux/community/patches/l_ll__l/03-sc_home_we.patch"
-        "l_ll__l-04-sc_server_group.patch::https://raw.githubusercontent.com/hjanetzek/norns-ease/a8bb90d587ae27a68a02b351a542d8b3a6c6762e/linux/community/patches/l_ll__l/04-sc_server_group.patch"
+        "l_ll__l-01-osc_no_slash.patch::https://raw.githubusercontent.com/hjanetzek/norns-ease/b496657659ba39c6512783f5e82d157db7a62fd9/linux/community/patches/l_ll__l/01-osc_no_slash.patch"
+        "l_ll__l-02-port_10111.patch::https://raw.githubusercontent.com/hjanetzek/norns-ease/b496657659ba39c6512783f5e82d157db7a62fd9/linux/community/patches/l_ll__l/02-port_10111.patch"
+        "l_ll__l-03-sc_home_we.patch::https://raw.githubusercontent.com/hjanetzek/norns-ease/b496657659ba39c6512783f5e82d157db7a62fd9/linux/community/patches/l_ll__l/03-sc_home_we.patch"
+        "l_ll__l-04-sc_server_group.patch::https://raw.githubusercontent.com/hjanetzek/norns-ease/b496657659ba39c6512783f5e82d157db7a62fd9/linux/community/patches/l_ll__l/04-sc_server_group.patch"
         "lamellae-8aeb6aac101663f60cd3decc1871ff5456b99cb6.tar.gz::https://github.com/Not-A-Creative/lamellae/archive/8aeb6aac101663f60cd3decc1871ff5456b99cb6.tar.gz"
         "lemniscate-0fae84352aac04109e1c2ba24287b48eefeb7d6b.tar.gz::https://github.com/cachilders/lemniscate/archive/0fae84352aac04109e1c2ba24287b48eefeb7d6b.tar.gz"
-        "lemniscate-01-sc_home_we.patch::https://raw.githubusercontent.com/hjanetzek/norns-ease/a8bb90d587ae27a68a02b351a542d8b3a6c6762e/linux/community/patches/lemniscate/01-sc_home_we.patch"
-        "lemniscate-02-sc_bus0.patch::https://raw.githubusercontent.com/hjanetzek/norns-ease/a8bb90d587ae27a68a02b351a542d8b3a6c6762e/linux/community/patches/lemniscate/02-sc_bus0.patch"
+        "lemniscate-01-sc_home_we.patch::https://raw.githubusercontent.com/hjanetzek/norns-ease/b496657659ba39c6512783f5e82d157db7a62fd9/linux/community/patches/lemniscate/01-sc_home_we.patch"
+        "lemniscate-02-sc_bus0.patch::https://raw.githubusercontent.com/hjanetzek/norns-ease/b496657659ba39c6512783f5e82d157db7a62fd9/linux/community/patches/lemniscate/02-sc_bus0.patch"
         "leslie-23c33c7e1da95a165f7d0819903020725b166cb8.tar.gz::https://github.com/moapacha/leslie/archive/23c33c7e1da95a165f7d0819903020725b166cb8.tar.gz"
         "lissadron-0d65009f76c275b8969fa8780c8bf0db48b0de98.tar.gz::https://github.com/tai-studio/lissadron/archive/0d65009f76c275b8969fa8780c8bf0db48b0de98.tar.gz"
-        "lissadron-01-sc_open_comment.patch::https://raw.githubusercontent.com/hjanetzek/norns-ease/a8bb90d587ae27a68a02b351a542d8b3a6c6762e/linux/community/patches/lissadron/01-sc_open_comment.patch"
+        "lissadron-01-sc_open_comment.patch::https://raw.githubusercontent.com/hjanetzek/norns-ease/b496657659ba39c6512783f5e82d157db7a62fd9/linux/community/patches/lissadron/01-sc_open_comment.patch"
         "loom-25a6459995c3f180cfd12fa75353033a97952115.tar.gz::https://github.com/markwheeler/loom/archive/25a6459995c3f180cfd12fa75353033a97952115.tar.gz"
         "lorenzos-drums-f45001518f627e7ffbe33b1996266026b2f4167b.tar.gz::https://github.com/schollz/lorenzos-drums/archive/f45001518f627e7ffbe33b1996266026b2f4167b.tar.gz"
-        "lorenzos-drums-01-osc_no_slash.patch::https://raw.githubusercontent.com/hjanetzek/norns-ease/a8bb90d587ae27a68a02b351a542d8b3a6c6762e/linux/community/patches/lorenzos-drums/01-osc_no_slash.patch"
-        "lorenzos-drums-02-port_10111.patch::https://raw.githubusercontent.com/hjanetzek/norns-ease/a8bb90d587ae27a68a02b351a542d8b3a6c6762e/linux/community/patches/lorenzos-drums/02-port_10111.patch"
-        "lorenzos-drums-03-sc_home_we.patch::https://raw.githubusercontent.com/hjanetzek/norns-ease/a8bb90d587ae27a68a02b351a542d8b3a6c6762e/linux/community/patches/lorenzos-drums/03-sc_home_we.patch"
-        "lorenzos-drums-04-sc_server_group.patch::https://raw.githubusercontent.com/hjanetzek/norns-ease/a8bb90d587ae27a68a02b351a542d8b3a6c6762e/linux/community/patches/lorenzos-drums/04-sc_server_group.patch"
+        "lorenzos-drums-01-osc_no_slash.patch::https://raw.githubusercontent.com/hjanetzek/norns-ease/b496657659ba39c6512783f5e82d157db7a62fd9/linux/community/patches/lorenzos-drums/01-osc_no_slash.patch"
+        "lorenzos-drums-02-port_10111.patch::https://raw.githubusercontent.com/hjanetzek/norns-ease/b496657659ba39c6512783f5e82d157db7a62fd9/linux/community/patches/lorenzos-drums/02-port_10111.patch"
+        "lorenzos-drums-03-sc_home_we.patch::https://raw.githubusercontent.com/hjanetzek/norns-ease/b496657659ba39c6512783f5e82d157db7a62fd9/linux/community/patches/lorenzos-drums/03-sc_home_we.patch"
+        "lorenzos-drums-04-sc_server_group.patch::https://raw.githubusercontent.com/hjanetzek/norns-ease/b496657659ba39c6512783f5e82d157db7a62fd9/linux/community/patches/lorenzos-drums/04-sc_server_group.patch"
+        "luck-d469280a4315a6224d17d2e7e0136b304b239caa.tar.gz::https://github.com/isabelgk/luck/archive/d469280a4315a6224d17d2e7e0136b304b239caa.tar.gz"
         "magnetar-83a0895fb2363155ae02132bdc2dbd6292f54099.tar.gz::https://github.com/rync/magnetar/archive/83a0895fb2363155ae02132bdc2dbd6292f54099.tar.gz"
         "magpie-7569e0933c089ce38a55206d8b8131499839bfb8.tar.gz::https://github.com/cachilders/magpie/archive/7569e0933c089ce38a55206d8b8131499839bfb8.tar.gz"
         "makebreakbeat-f709bafd02dd6b44dc72d31794feeb9d3bae0348.tar.gz::https://github.com/schollz/makebreakbeat/archive/f709bafd02dd6b44dc72d31794feeb9d3bae0348.tar.gz"
@@ -278,27 +296,27 @@ source=("3d-b8b9dc8a10b48d15ada9a9926b04e1bdf4ef516f.tar.gz::https://github.com/
         "midarto-09f1de502f53811747613bcff820b45e1b7375ce.tar.gz::https://github.com/mrglennjones/midarto/archive/09f1de502f53811747613bcff820b45e1b7375ce.tar.gz"
         "molly_the_poly-76cd4dc86f043546e3525c58e09eba688696172c.tar.gz::https://github.com/markwheeler/molly_the_poly/archive/76cd4dc86f043546e3525c58e09eba688696172c.tar.gz"
         "moonraker-02e9278de742a1cc5b59554a718416d4dc118792.tar.gz::https://github.com/schollz/moonraker/archive/02e9278de742a1cc5b59554a718416d4dc118792.tar.gz"
-        "moonraker-01-osc_no_slash.patch::https://raw.githubusercontent.com/hjanetzek/norns-ease/a8bb90d587ae27a68a02b351a542d8b3a6c6762e/linux/community/patches/moonraker/01-osc_no_slash.patch"
-        "moonraker-02-port_10111.patch::https://raw.githubusercontent.com/hjanetzek/norns-ease/a8bb90d587ae27a68a02b351a542d8b3a6c6762e/linux/community/patches/moonraker/02-port_10111.patch"
-        "moonraker-03-sc_bus0.patch::https://raw.githubusercontent.com/hjanetzek/norns-ease/a8bb90d587ae27a68a02b351a542d8b3a6c6762e/linux/community/patches/moonraker/03-sc_bus0.patch"
+        "moonraker-01-osc_no_slash.patch::https://raw.githubusercontent.com/hjanetzek/norns-ease/b496657659ba39c6512783f5e82d157db7a62fd9/linux/community/patches/moonraker/01-osc_no_slash.patch"
+        "moonraker-02-port_10111.patch::https://raw.githubusercontent.com/hjanetzek/norns-ease/b496657659ba39c6512783f5e82d157db7a62fd9/linux/community/patches/moonraker/02-port_10111.patch"
+        "moonraker-03-sc_bus0.patch::https://raw.githubusercontent.com/hjanetzek/norns-ease/b496657659ba39c6512783f5e82d157db7a62fd9/linux/community/patches/moonraker/03-sc_bus0.patch"
         "mx.samples-7ec2007aeeea20e8922e94b0b39402302faaaf7b.tar.gz::https://github.com/schollz/mx.samples/archive/7ec2007aeeea20e8922e94b0b39402302faaaf7b.tar.gz"
-        "mx.samples-01-osc_no_slash.patch::https://raw.githubusercontent.com/hjanetzek/norns-ease/a8bb90d587ae27a68a02b351a542d8b3a6c6762e/linux/community/patches/mx.samples/01-osc_no_slash.patch"
-        "mx.samples-02-port_10111.patch::https://raw.githubusercontent.com/hjanetzek/norns-ease/a8bb90d587ae27a68a02b351a542d8b3a6c6762e/linux/community/patches/mx.samples/02-port_10111.patch"
-        "mx.samples-03-sc_bus0.patch::https://raw.githubusercontent.com/hjanetzek/norns-ease/a8bb90d587ae27a68a02b351a542d8b3a6c6762e/linux/community/patches/mx.samples/03-sc_bus0.patch"
+        "mx.samples-01-osc_no_slash.patch::https://raw.githubusercontent.com/hjanetzek/norns-ease/b496657659ba39c6512783f5e82d157db7a62fd9/linux/community/patches/mx.samples/01-osc_no_slash.patch"
+        "mx.samples-02-port_10111.patch::https://raw.githubusercontent.com/hjanetzek/norns-ease/b496657659ba39c6512783f5e82d157db7a62fd9/linux/community/patches/mx.samples/02-port_10111.patch"
+        "mx.samples-03-sc_bus0.patch::https://raw.githubusercontent.com/hjanetzek/norns-ease/b496657659ba39c6512783f5e82d157db7a62fd9/linux/community/patches/mx.samples/03-sc_bus0.patch"
         "mx.synths-ada23b839db5cda0cc36110b588a999c79a2cef3.tar.gz::https://github.com/schollz/mx.synths/archive/ada23b839db5cda0cc36110b588a999c79a2cef3.tar.gz"
         "narf-eb7c1a28e98f8797b314eed9edb0f12c8a0fbd4b.tar.gz::https://github.com/rync/NARF/archive/eb7c1a28e98f8797b314eed9edb0f12c8a0fbd4b.tar.gz"
         "nompler-33973b308364298f9f4be4805a9b3e1cfbfaef6a.tar.gz::https://github.com/rync/nompler/archive/33973b308364298f9f4be4805a9b3e1cfbfaef6a.tar.gz"
         "nornsfetch-196becfa63bdf32b4b8f023cad58ed963606c725.tar.gz::https://github.com/tapecanvas/nornsfetch/archive/196becfa63bdf32b4b8f023cad58ed963606c725.tar.gz"
         "o-o-o-c96d644c5b4c75d1b62528609fcdce5e8b9f914f.tar.gz::https://github.com/schollz/o-o-o/archive/c96d644c5b4c75d1b62528609fcdce5e8b9f914f.tar.gz"
-        "o-o-o-01-osc_no_slash.patch::https://raw.githubusercontent.com/hjanetzek/norns-ease/a8bb90d587ae27a68a02b351a542d8b3a6c6762e/linux/community/patches/o-o-o/01-osc_no_slash.patch"
-        "o-o-o-02-port_10111.patch::https://raw.githubusercontent.com/hjanetzek/norns-ease/a8bb90d587ae27a68a02b351a542d8b3a6c6762e/linux/community/patches/o-o-o/02-port_10111.patch"
+        "o-o-o-01-osc_no_slash.patch::https://raw.githubusercontent.com/hjanetzek/norns-ease/b496657659ba39c6512783f5e82d157db7a62fd9/linux/community/patches/o-o-o/01-osc_no_slash.patch"
+        "o-o-o-02-port_10111.patch::https://raw.githubusercontent.com/hjanetzek/norns-ease/b496657659ba39c6512783f5e82d157db7a62fd9/linux/community/patches/o-o-o/02-port_10111.patch"
         "ong-12b23b3c9d7bc68ea45aa51f2eb51170131e13c2.tar.gz::https://github.com/dst78/ong/archive/12b23b3c9d7bc68ea45aa51f2eb51170131e13c2.tar.gz"
-        "ong-01-sc_bus0.patch::https://raw.githubusercontent.com/hjanetzek/norns-ease/a8bb90d587ae27a68a02b351a542d8b3a6c6762e/linux/community/patches/ong/01-sc_bus0.patch"
+        "ong-01-sc_bus0.patch::https://raw.githubusercontent.com/hjanetzek/norns-ease/b496657659ba39c6512783f5e82d157db7a62fd9/linux/community/patches/ong/01-sc_bus0.patch"
         "oooooo-67c29d3a3d8eb53e95fe47a20c00b954df2e0023.tar.gz::https://github.com/schollz/oooooo/archive/67c29d3a3d8eb53e95fe47a20c00b954df2e0023.tar.gz"
-        "oooooo-01-osc_no_slash.patch::https://raw.githubusercontent.com/hjanetzek/norns-ease/a8bb90d587ae27a68a02b351a542d8b3a6c6762e/linux/community/patches/oooooo/01-osc_no_slash.patch"
-        "oooooo-02-port_10111.patch::https://raw.githubusercontent.com/hjanetzek/norns-ease/a8bb90d587ae27a68a02b351a542d8b3a6c6762e/linux/community/patches/oooooo/02-port_10111.patch"
-        "oooooo-03-sc_home_we.patch::https://raw.githubusercontent.com/hjanetzek/norns-ease/a8bb90d587ae27a68a02b351a542d8b3a6c6762e/linux/community/patches/oooooo/03-sc_home_we.patch"
-        "oooooo-04-sc_bus0.patch::https://raw.githubusercontent.com/hjanetzek/norns-ease/a8bb90d587ae27a68a02b351a542d8b3a6c6762e/linux/community/patches/oooooo/04-sc_bus0.patch"
+        "oooooo-01-osc_no_slash.patch::https://raw.githubusercontent.com/hjanetzek/norns-ease/b496657659ba39c6512783f5e82d157db7a62fd9/linux/community/patches/oooooo/01-osc_no_slash.patch"
+        "oooooo-02-port_10111.patch::https://raw.githubusercontent.com/hjanetzek/norns-ease/b496657659ba39c6512783f5e82d157db7a62fd9/linux/community/patches/oooooo/02-port_10111.patch"
+        "oooooo-03-sc_home_we.patch::https://raw.githubusercontent.com/hjanetzek/norns-ease/b496657659ba39c6512783f5e82d157db7a62fd9/linux/community/patches/oooooo/03-sc_home_we.patch"
+        "oooooo-04-sc_bus0.patch::https://raw.githubusercontent.com/hjanetzek/norns-ease/b496657659ba39c6512783f5e82d157db7a62fd9/linux/community/patches/oooooo/04-sc_bus0.patch"
         "orbital-f2747a04306be66efa9181f3040f3693e5163129.tar.gz::https://github.com/P1505/orbital/archive/f2747a04306be66efa9181f3040f3693e5163129.tar.gz"
         "ortf-2de4e5d7089098c58e0509cbebab4b80833bff3f.tar.gz::https://github.com/felart/ORTF/archive/2de4e5d7089098c58e0509cbebab4b80833bff3f.tar.gz"
         "p8-57f604030cb03f599fd9c77570f64425e5c964c6.tar.gz::https://github.com/p3r7/p8/archive/57f604030cb03f599fd9c77570f64425e5c964c6.tar.gz"
@@ -307,65 +325,71 @@ source=("3d-b8b9dc8a10b48d15ada9a9926b04e1bdf4ef516f.tar.gz::https://github.com/
         "passersby-0869e1473774c0acbcdcac5920bd362145e07a8d.tar.gz::https://github.com/markwheeler/passersby/archive/0869e1473774c0acbcdcac5920bd362145e07a8d.tar.gz"
         "pedalboard-81f572cd32f72ed01d352b6970de004dc1197a79.tar.gz::https://github.com/21echoes/pedalboard/archive/81f572cd32f72ed01d352b6970de004dc1197a79.tar.gz"
         "phonotype-b7cb9f48c691fcaa2944d74f605efb432679e899.tar.gz::https://github.com/sixolet/phonotype/archive/b7cb9f48c691fcaa2944d74f605efb432679e899.tar.gz"
-        "phonotype-01-port_10111.patch::https://raw.githubusercontent.com/hjanetzek/norns-ease/a8bb90d587ae27a68a02b351a542d8b3a6c6762e/linux/community/patches/phonotype/01-port_10111.patch"
+        "phonotype-01-port_10111.patch::https://raw.githubusercontent.com/hjanetzek/norns-ease/b496657659ba39c6512783f5e82d157db7a62fd9/linux/community/patches/phonotype/01-port_10111.patch"
         "pirate-radio-febf00e7524fdf25d11806aadb4e62bb00563ea1.tar.gz::https://github.com/norns-study-group/pirate-radio/archive/febf00e7524fdf25d11806aadb4e62bb00563ea1.tar.gz"
-        "pirate-radio-01-jack_names.patch::https://raw.githubusercontent.com/hjanetzek/norns-ease/a8bb90d587ae27a68a02b351a542d8b3a6c6762e/linux/community/patches/pirate-radio/01-jack_names.patch"
-        "pirate-radio-02-osc_no_slash.patch::https://raw.githubusercontent.com/hjanetzek/norns-ease/a8bb90d587ae27a68a02b351a542d8b3a6c6762e/linux/community/patches/pirate-radio/02-osc_no_slash.patch"
-        "pirate-radio-03-sc_home_we.patch::https://raw.githubusercontent.com/hjanetzek/norns-ease/a8bb90d587ae27a68a02b351a542d8b3a6c6762e/linux/community/patches/pirate-radio/03-sc_home_we.patch"
-        "pirate-radio-04-sc_bus0.patch::https://raw.githubusercontent.com/hjanetzek/norns-ease/a8bb90d587ae27a68a02b351a542d8b3a6c6762e/linux/community/patches/pirate-radio/04-sc_bus0.patch"
+        "pirate-radio-01-jack_names.patch::https://raw.githubusercontent.com/hjanetzek/norns-ease/b496657659ba39c6512783f5e82d157db7a62fd9/linux/community/patches/pirate-radio/01-jack_names.patch"
+        "pirate-radio-02-osc_no_slash.patch::https://raw.githubusercontent.com/hjanetzek/norns-ease/b496657659ba39c6512783f5e82d157db7a62fd9/linux/community/patches/pirate-radio/02-osc_no_slash.patch"
+        "pirate-radio-03-sc_home_we.patch::https://raw.githubusercontent.com/hjanetzek/norns-ease/b496657659ba39c6512783f5e82d157db7a62fd9/linux/community/patches/pirate-radio/03-sc_home_we.patch"
+        "pirate-radio-04-sc_bus0.patch::https://raw.githubusercontent.com/hjanetzek/norns-ease/b496657659ba39c6512783f5e82d157db7a62fd9/linux/community/patches/pirate-radio/04-sc_bus0.patch"
         "pitfalls-c5e4074ea91e800806320b8e5db4e9ba040a8ee7.tar.gz::https://github.com/robmckinnon/pitfalls/archive/c5e4074ea91e800806320b8e5db4e9ba040a8ee7.tar.gz"
         "piwip-5d30b4c14b46d4ebb55cc01d74d805e31fffdb64.tar.gz::https://github.com/schollz/piwip/archive/5d30b4c14b46d4ebb55cc01d74d805e31fffdb64.tar.gz"
         "pixels-eb211ede0ee531c216ca5ded9ab62b7aa03d26ec.tar.gz::https://github.com/distropolis/pixels/archive/eb211ede0ee531c216ca5ded9ab62b7aa03d26ec.tar.gz"
-        "pixels-01-sc_bus0.patch::https://raw.githubusercontent.com/hjanetzek/norns-ease/a8bb90d587ae27a68a02b351a542d8b3a6c6762e/linux/community/patches/pixels/01-sc_bus0.patch"
+        "pixels-01-sc_bus0.patch::https://raw.githubusercontent.com/hjanetzek/norns-ease/b496657659ba39c6512783f5e82d157db7a62fd9/linux/community/patches/pixels/01-sc_bus0.patch"
         "plonky-2a7234f4c98c3959bb933e5a86da941fd4816f99.tar.gz::https://github.com/schollz/plonky/archive/2a7234f4c98c3959bb933e5a86da941fd4816f99.tar.gz"
         "ppm_norns-36bf522e366a23487829e321c1ad67131ae240ee.tar.gz::https://github.com/loudnumbers/ppm_norns/archive/36bf522e366a23487829e321c1ad67131ae240ee.tar.gz"
         "qfwfq-15b58334d4d8403ca74b062d998ea8f39e1f4782.tar.gz::https://github.com/cachilders/qfwfq/archive/15b58334d4d8403ca74b062d998ea8f39e1f4782.tar.gz"
         "quence-0dd3224c3af8798807a29f9ce325c52406decc41.tar.gz::https://github.com/millxing/QUENCE/archive/0dd3224c3af8798807a29f9ce325c52406decc41.tar.gz"
         "rachim-2f70ad47551109846f6b9b66f6eb496c43c78b96.tar.gz::https://github.com/schollz/rachim/archive/2f70ad47551109846f6b9b66f6eb496c43c78b96.tar.gz"
-        "rachim-01-sc_bus0.patch::https://raw.githubusercontent.com/hjanetzek/norns-ease/a8bb90d587ae27a68a02b351a542d8b3a6c6762e/linux/community/patches/rachim/01-sc_bus0.patch"
-        "rachim-02-sc_server_group.patch::https://raw.githubusercontent.com/hjanetzek/norns-ease/a8bb90d587ae27a68a02b351a542d8b3a6c6762e/linux/community/patches/rachim/02-sc_server_group.patch"
+        "rachim-01-sc_bus0.patch::https://raw.githubusercontent.com/hjanetzek/norns-ease/b496657659ba39c6512783f5e82d157db7a62fd9/linux/community/patches/rachim/01-sc_bus0.patch"
+        "rachim-02-sc_server_group.patch::https://raw.githubusercontent.com/hjanetzek/norns-ease/b496657659ba39c6512783f5e82d157db7a62fd9/linux/community/patches/rachim/02-sc_server_group.patch"
         "randomizer_typhon-332222020b011885a224ff34f6a2964e235da416.tar.gz::https://github.com/danut007ro/randomizer_typhon/archive/332222020b011885a224ff34f6a2964e235da416.tar.gz"
         "repeater-1b4375743fb3fcc5d432f49ea5919479624c2973.tar.gz::https://github.com/spoitras/repeater/archive/1b4375743fb3fcc5d432f49ea5919479624c2973.tar.gz"
-        "repeater-01-sc_bus0.patch::https://raw.githubusercontent.com/hjanetzek/norns-ease/a8bb90d587ae27a68a02b351a542d8b3a6c6762e/linux/community/patches/repeater/01-sc_bus0.patch"
+        "repeater-01-sc_bus0.patch::https://raw.githubusercontent.com/hjanetzek/norns-ease/b496657659ba39c6512783f5e82d157db7a62fd9/linux/community/patches/repeater/01-sc_bus0.patch"
         "repl-looper-cb9b42ac71085009f4efbd840c9b449acc671bd6.tar.gz::https://github.com/awwaiid/repl-looper/archive/cb9b42ac71085009f4efbd840c9b449acc671bd6.tar.gz"
-        "repl-looper-01-port_10111.patch::https://raw.githubusercontent.com/hjanetzek/norns-ease/a8bb90d587ae27a68a02b351a542d8b3a6c6762e/linux/community/patches/repl-looper/01-port_10111.patch"
+        "repl-looper-01-port_10111.patch::https://raw.githubusercontent.com/hjanetzek/norns-ease/b496657659ba39c6512783f5e82d157db7a62fd9/linux/community/patches/repl-looper/01-port_10111.patch"
         "rpmate-a07521b0a9fa417ef370eaf9f47e078f0453a1b1.tar.gz::https://github.com/p3r7/rpmate/archive/a07521b0a9fa417ef370eaf9f47e078f0453a1b1.tar.gz"
-        "rpmate-01-port_10111.patch::https://raw.githubusercontent.com/hjanetzek/norns-ease/a8bb90d587ae27a68a02b351a542d8b3a6c6762e/linux/community/patches/rpmate/01-port_10111.patch"
+        "rpmate-01-port_10111.patch::https://raw.githubusercontent.com/hjanetzek/norns-ease/b496657659ba39c6512783f5e82d157db7a62fd9/linux/community/patches/rpmate/01-port_10111.patch"
         "sampswap-37e3fb3d14bc49bf459c60a677c4265531a8e80e.tar.gz::https://github.com/schollz/sampswap/archive/37e3fb3d14bc49bf459c60a677c4265531a8e80e.tar.gz"
-        "sampswap-01-home_we_sh.patch::https://raw.githubusercontent.com/hjanetzek/norns-ease/a8bb90d587ae27a68a02b351a542d8b3a6c6762e/linux/community/patches/sampswap/01-home_we_sh.patch"
+        "sampswap-01-home_we_sh.patch::https://raw.githubusercontent.com/hjanetzek/norns-ease/b496657659ba39c6512783f5e82d157db7a62fd9/linux/community/patches/sampswap/01-home_we_sh.patch"
+        "schicksalslied-fe974108fb1a8d2fd5b6c94709ef7b3e72a13af3.tar.gz::https://github.com/williamthazard/schicksalslied/archive/fe974108fb1a8d2fd5b6c94709ef7b3e72a13af3.tar.gz"
+        "schicksalslied-01-sc_bus0.patch::https://raw.githubusercontent.com/hjanetzek/norns-ease/b496657659ba39c6512783f5e82d157db7a62fd9/linux/community/patches/schicksalslied/01-sc_bus0.patch"
+        "schicksalslied-02-plugin_copy.patch::https://raw.githubusercontent.com/hjanetzek/norns-ease/b496657659ba39c6512783f5e82d157db7a62fd9/linux/community/patches/schicksalslied/02-plugin_copy.patch"
         "scholastic-69f2a5ff2ef7a33f917cc640132e019104ecce5e.tar.gz::https://github.com/adamstaff/scholastic/archive/69f2a5ff2ef7a33f917cc640132e019104ecce5e.tar.gz"
         "seaflex-5882bc6bf190c612f064d2ff2f5d84798eab21b2.tar.gz::https://github.com/lylepmills/seaflex/archive/5882bc6bf190c612f064d2ff2f5d84798eab21b2.tar.gz"
         "serialism-b6cbcc2888332d9135539e164ff3e4018a3b64c3.tar.gz::https://github.com/xmacex/serialism/archive/b6cbcc2888332d9135539e164ff3e4018a3b64c3.tar.gz"
         "shnthsalslied-d8247a4741ca300f67ecfb07925e443b5708413b.tar.gz::https://github.com/williamthazard/shnthsalslied/archive/d8247a4741ca300f67ecfb07925e443b5708413b.tar.gz"
+        "shnthsalslied-01-plugin_copy.patch::https://raw.githubusercontent.com/hjanetzek/norns-ease/b496657659ba39c6512783f5e82d157db7a62fd9/linux/community/patches/shnthsalslied/01-plugin_copy.patch"
         "sines-1bed5f0935256a75da51a4f013140e5b04cb8971.tar.gz::https://github.com/aidanreilly/sines/archive/1bed5f0935256a75da51a4f013140e5b04cb8971.tar.gz"
         "sonde-4a220ab8d9f9eb5ec3980b4a6be7c371a1023af2.tar.gz::https://github.com/moapacha/sonde/archive/4a220ab8d9f9eb5ec3980b4a6be7c371a1023af2.tar.gz"
         "splnkr-b75e4cb4817cb5134982a99be0fb8a4c10e4768e.tar.gz::https://github.com/jaseknighter/splnkr/archive/b75e4cb4817cb5134982a99be0fb8a4c10e4768e.tar.gz"
-        "splnkr-01-jack_names.patch::https://raw.githubusercontent.com/hjanetzek/norns-ease/a8bb90d587ae27a68a02b351a542d8b3a6c6762e/linux/community/patches/splnkr/01-jack_names.patch"
-        "splnkr-02-sc_bus0.patch::https://raw.githubusercontent.com/hjanetzek/norns-ease/a8bb90d587ae27a68a02b351a542d8b3a6c6762e/linux/community/patches/splnkr/02-sc_bus0.patch"
+        "splnkr-01-jack_names.patch::https://raw.githubusercontent.com/hjanetzek/norns-ease/b496657659ba39c6512783f5e82d157db7a62fd9/linux/community/patches/splnkr/01-jack_names.patch"
+        "splnkr-02-sc_bus0.patch::https://raw.githubusercontent.com/hjanetzek/norns-ease/b496657659ba39c6512783f5e82d157db7a62fd9/linux/community/patches/splnkr/02-sc_bus0.patch"
         "SuperBrain-6e6a66b2cb79dfc104a8bc401bbe3056157ffdf9.tar.gz::https://github.com/BeatRossmy/SuperBrain/archive/6e6a66b2cb79dfc104a8bc401bbe3056157ffdf9.tar.gz"
         "supertonic-c6fff47d08c2dfeb7d49d7c5abdff5bf56e8e57d.tar.gz::https://github.com/schollz/supertonic/archive/c6fff47d08c2dfeb7d49d7c5abdff5bf56e8e57d.tar.gz"
-        "supertonic-01-sc_bus0.patch::https://raw.githubusercontent.com/hjanetzek/norns-ease/a8bb90d587ae27a68a02b351a542d8b3a6c6762e/linux/community/patches/supertonic/01-sc_bus0.patch"
+        "supertonic-01-sc_bus0.patch::https://raw.githubusercontent.com/hjanetzek/norns-ease/b496657659ba39c6512783f5e82d157db7a62fd9/linux/community/patches/supertonic/01-sc_bus0.patch"
         "synthy-43b92d4d64ddf141b618bbbff0f476c37d74234f.tar.gz::https://github.com/schollz/synthy/archive/43b92d4d64ddf141b618bbbff0f476c37d74234f.tar.gz"
-        "synthy-01-osc_no_slash.patch::https://raw.githubusercontent.com/hjanetzek/norns-ease/a8bb90d587ae27a68a02b351a542d8b3a6c6762e/linux/community/patches/synthy/01-osc_no_slash.patch"
-        "synthy-02-port_10111.patch::https://raw.githubusercontent.com/hjanetzek/norns-ease/a8bb90d587ae27a68a02b351a542d8b3a6c6762e/linux/community/patches/synthy/02-port_10111.patch"
+        "synthy-01-osc_no_slash.patch::https://raw.githubusercontent.com/hjanetzek/norns-ease/b496657659ba39c6512783f5e82d157db7a62fd9/linux/community/patches/synthy/01-osc_no_slash.patch"
+        "synthy-02-port_10111.patch::https://raw.githubusercontent.com/hjanetzek/norns-ease/b496657659ba39c6512783f5e82d157db7a62fd9/linux/community/patches/synthy/02-port_10111.patch"
         "tambla-381a0fe603934217631f670995004ccaccc3e1d1.tar.gz::https://github.com/ngwese/tambla/archive/381a0fe603934217631f670995004ccaccc3e1d1.tar.gz"
         "json.lua-ee6abdecb2b35251551027fe71cefbe56e3176da.tar.gz::https://github.com/rxi/json.lua/archive/ee6abdecb2b35251551027fe71cefbe56e3176da.tar.gz"
         "tapedeck-7430f65451c831a8d563b6b9ed52986707d03072.tar.gz::https://github.com/schollz/tapedeck/archive/7430f65451c831a8d563b6b9ed52986707d03072.tar.gz"
-        "tapedeck-01-sc_bus0.patch::https://raw.githubusercontent.com/hjanetzek/norns-ease/a8bb90d587ae27a68a02b351a542d8b3a6c6762e/linux/community/patches/tapedeck/01-sc_bus0.patch"
-        "tapedeck-02-sc_server_group.patch::https://raw.githubusercontent.com/hjanetzek/norns-ease/a8bb90d587ae27a68a02b351a542d8b3a6c6762e/linux/community/patches/tapedeck/02-sc_server_group.patch"
+        "tapedeck-01-sc_bus0.patch::https://raw.githubusercontent.com/hjanetzek/norns-ease/b496657659ba39c6512783f5e82d157db7a62fd9/linux/community/patches/tapedeck/01-sc_bus0.patch"
+        "tapedeck-02-sc_server_group.patch::https://raw.githubusercontent.com/hjanetzek/norns-ease/b496657659ba39c6512783f5e82d157db7a62fd9/linux/community/patches/tapedeck/02-sc_server_group.patch"
+        "thebangs-d027e9f30598e7541b2e78c2891e1a5219c0b8b5.tar.gz::https://github.com/catfact/thebangs/archive/d027e9f30598e7541b2e78c2891e1a5219c0b8b5.tar.gz"
+        "thebangs-01-sc_bus0.patch::https://raw.githubusercontent.com/hjanetzek/norns-ease/b496657659ba39c6512783f5e82d157db7a62fd9/linux/community/patches/thebangs/01-sc_bus0.patch"
         "Tidbit-3647720a8f46a7e5c353fabaa4020766ab737c9f.tar.gz::https://github.com/markijzerman/tidbit/archive/3647720a8f46a7e5c353fabaa4020766ab737c9f.tar.gz"
         "timber-84c98b9e38024f0466f0e56a74704b4fbcad8969.tar.gz::https://github.com/markwheeler/timber/archive/84c98b9e38024f0466f0e56a74704b4fbcad8969.tar.gz"
-        "timber-01-port_10111.patch::https://raw.githubusercontent.com/hjanetzek/norns-ease/a8bb90d587ae27a68a02b351a542d8b3a6c6762e/linux/community/patches/timber/01-port_10111.patch"
+        "timber-01-port_10111.patch::https://raw.githubusercontent.com/hjanetzek/norns-ease/b496657659ba39c6512783f5e82d157db7a62fd9/linux/community/patches/timber/01-port_10111.patch"
         "tmi-c8e5587b1d4725fe8d6a1ced063e073e74d73fd7.tar.gz::https://github.com/schollz/tmi/archive/c8e5587b1d4725fe8d6a1ced063e073e74d73fd7.tar.gz"
         "triangles-99a1b541a42373c36aa87df92e135f509dcf060a.tar.gz::https://github.com/chrislo/triangles/archive/99a1b541a42373c36aa87df92e135f509dcf060a.tar.gz"
-        "triangles-01-sc_bus0.patch::https://raw.githubusercontent.com/hjanetzek/norns-ease/a8bb90d587ae27a68a02b351a542d8b3a6c6762e/linux/community/patches/triangles/01-sc_bus0.patch"
+        "triangles-01-sc_bus0.patch::https://raw.githubusercontent.com/hjanetzek/norns-ease/b496657659ba39c6512783f5e82d157db7a62fd9/linux/community/patches/triangles/01-sc_bus0.patch"
         "tulpamancer-709cd372ff9eb00f56e6c41f208a1076d06d9da3.tar.gz::https://github.com/northern-information/tulpamancer/archive/709cd372ff9eb00f56e6c41f208a1076d06d9da3.tar.gz"
         "tuner-b016059c14bf24677416550151942e4c64d6b813.tar.gz::https://github.com/markwheeler/tuner/archive/b016059c14bf24677416550151942e4c64d6b813.tar.gz"
         "u-41c99fa68ad4ead8f067a9ab6dbb5fec1505e57f.tar.gz::https://github.com/northern-information/u/archive/41c99fa68ad4ead8f067a9ab6dbb5fec1505e57f.tar.gz"
         "window-crowparator-1a02f84cdb8e6141f01ba6e0d71680799b9481b3.tar.gz::https://github.com/xmacex/window-crowparator/archive/1a02f84cdb8e6141f01ba6e0d71680799b9481b3.tar.gz"
         "wobblewobble-46291711266311c083b075a1d05080bdd9ae7bcb.tar.gz::https://github.com/schollz/wobblewobble/archive/46291711266311c083b075a1d05080bdd9ae7bcb.tar.gz"
-        "wobblewobble-01-osc_no_slash.patch::https://raw.githubusercontent.com/hjanetzek/norns-ease/a8bb90d587ae27a68a02b351a542d8b3a6c6762e/linux/community/patches/wobblewobble/01-osc_no_slash.patch"
-        "wobblewobble-02-port_10111.patch::https://raw.githubusercontent.com/hjanetzek/norns-ease/a8bb90d587ae27a68a02b351a542d8b3a6c6762e/linux/community/patches/wobblewobble/02-port_10111.patch"
+        "wobblewobble-01-osc_no_slash.patch::https://raw.githubusercontent.com/hjanetzek/norns-ease/b496657659ba39c6512783f5e82d157db7a62fd9/linux/community/patches/wobblewobble/01-osc_no_slash.patch"
+        "wobblewobble-02-port_10111.patch::https://raw.githubusercontent.com/hjanetzek/norns-ease/b496657659ba39c6512783f5e82d157db7a62fd9/linux/community/patches/wobblewobble/02-port_10111.patch"
         "Ygg-7c0ef3c123145d6fb6829d64fc3752e04d4b7dc0.tar.gz::https://github.com/spgarbet/Ygg/archive/7c0ef3c123145d6fb6829d64fc3752e04d4b7dc0.tar.gz"
         "yggdrasil-0991adfd46c77886e82a85056f41b03815a01f97.tar.gz::https://github.com/northern-information/yggdrasil/archive/0991adfd46c77886e82a85056f41b03815a01f97.tar.gz")
 sha512sums=('3d01ae1e1630fed24f26c0a7bfa87563d8287c6acd75f7f41c357203c837b27618127013f5e034e0eeec80d25516c208a98d69d7fc60ed5e798aabe74a3409e7'
@@ -386,6 +410,7 @@ sha512sums=('3d01ae1e1630fed24f26c0a7bfa87563d8287c6acd75f7f41c357203c837b276181
             'fec0b99e80a7c07618fff028c58a2477d7d57e31ace2ee3ae399a88149914612c426d49429dcf8fe930fb51c0555d506639b22b66e9d632511f280b0d92182c2'
             'a405a77a4aec9aabd71a0f8039c8f7dc4505c1b3a3c6b217e86d0541ddd362168cbf58ec14073996d2c7a3fb286c27cbb7c79c6c174d213a69095bc311ddd44c'
             '38ec47d460a9f821c08a5913799db02c89ffb58123c51f0b298ec69aa322dd289f2e179de7e121346ead83f2c8226ea777f7a5f643c794589525c3572590879f'
+            '94b214d94d73637876b469a7ffc750122a10a1a68e0f966aa204a1cdd48d58e77bfc3a89aa2335f4a1142b495631db42834046cf5b5fe3dfd24af8d0e2711a55'
             '9fa393014a144c673476133e4110a0d60734e6f19a91f992e252490473c5c50940a692cab92a64d596ced73e4ce7f46b8cdf963154f9a84a94d3c5209ba2ebb7'
             '2a3e079c42df05f1dfcc27afa9dbda58e9ad626bd685cd0de08777a22bbb024c82c690515246a68f5f22872242e52b0970a7f0afbc9aa76576072c1edfc603b9'
             '9f44f817e172402c9a05233a963b6c12a9842edb1625ae80aca3b6e4a880e608f2ed326bcb75cd039ce58360e8296038df94f48274b0e84e5a07578247137ed8'
@@ -394,6 +419,8 @@ sha512sums=('3d01ae1e1630fed24f26c0a7bfa87563d8287c6acd75f7f41c357203c837b276181
             '41a8c890d65e57e0fe551512ffdb1ae3f3d7e4bc127fb1fd55381812b94cb0e7ea1023dad9848a9128bb0c66581576849d6d9efd0d339136af99ea7b9afe702f'
             'fae6982679e0bfcd994d990c200dc017954e49c83d41a055d2d6da6899dbd64906b9dd3e6d02266045e82035821bc3aa6e1a1685d5b23c32791677eef1b84943'
             'de886a1777d8b48abb7175d837291bc4b7d0fe6464ef34a840d4997b338b92a502d79dbc0c14128da2c3c38a41d5b9dbf2a37fbae59b25804b59b0f36538ca8a'
+            'ffe36d4d711fcad8583e86890d2c3422a5bf790d3c1d8704fc65ef92f5a60de2a279ff474a16cb84e2ed1b2ea934cde4711e09077c2bf33443e72778816e98ea'
+            '94ac84c503a20463414da3659e7169e30814a93a50625dfae17d32299a258e2e775cc588abfe38da8f0916dcdd861904f97120cf5d04127f5dde758f62b030db'
             'c70526d343af0a735b33de257e6c410892e25a31087bff9a205f80a01e2b5fec4a87119b75c8ccea219eb2fb163364a82bb6f74dd56d545c400167f472eda2d5'
             '78b4c1d5a643de93a056f7d2c7731e32894a66a451b326dbef82c5085b33735664d5acf40cc0a991f9c557ecfb57fcd9201d3bc5e6fdbb537f102541ab2c5fe2'
             'bd8e54ee27663d7e9140711e272e87a6d519f7ffba0e762db8896913d8e1a7a35c8a5fb3e4d43ad143b3ea61c7b227699eddf4539ebc443c8deee595d61685c8'
@@ -422,6 +449,8 @@ sha512sums=('3d01ae1e1630fed24f26c0a7bfa87563d8287c6acd75f7f41c357203c837b276181
             '72fa1865d4d1738b20238882823b049d8ef730ce4606f86d39b23757f491a3bdb35b1c03ec08998fb4ac8e4a8339a461741ab263caac9c4193d146003673718d'
             '710337c85fcfebaf86cd4d163c047a131cdeffe40f469c0070abd607baff0fcecae22d87282f807f10f0f8b29ceaf54ae5efaccbf77230e48eeef287bd125c97'
             'ce8772db53f26d24cf3f17ce47fbc26f142b763be9027f53fb8feae5b744b9ce4816225ac8aaf1993e2e38b8151543fe57272759f2db307d89ee3d00019c1b59'
+            '544e886a093754eed09104ff8d1adb23a40691479da7d51d8ab34fa34c6b7dc12e0b08487b1f7c90082c33020a925b43ad21d92a20cdacaf0f3c78cf221f5bdd'
+            'dcf68162bb6bbd0198142d69f0ae3ef7e7b8ad318b5b5ba47ac3e712a1038624f4b3bc6d0148c0264ceada62390ea561897de309a0b52911fd796fc4c6cc105c'
             '7d81458fc264c638ac388f674a03d41778de26c1480c10e392ca4aff8c4a887a03fa9cc05cb20c978505bd75b7904372aecbe0ca97e6814e26f4fbae85e53b79'
             '5aebb3e31fe4dbe8c7f5c3b04bd0374a1ab97e8c50e061c8f8ae052e70b8e65c27aae970f9c8752d57934bfc22a651502bff33d5f7090d02ddf17abd86e109e2'
             '9e25b7d58bc4a5a0cb9d615f4ea5f3b01c66c54f4d40d0ea62b1affdb1479a73eec0fabde2b6d61ccd1bcbd43780d6a1f57c44271b047eb3049bbbd804423947'
@@ -442,6 +471,7 @@ sha512sums=('3d01ae1e1630fed24f26c0a7bfa87563d8287c6acd75f7f41c357203c837b276181
             '53a2a41aad84c496ab4939c72ed34efe29dbcc3146a57484acb4e83e44df3718c55cc969edb2ea11ebc3041c071e5d26e06f67d58f5d1b36f2ba5b02acc0cf5b'
             '5850d79cb75744ccdcdd6c86efa71d655036c5fd29b969f4ea004d6086642752b01a6af56059e27f1d19f551c4e436200d2451831df545e943d0e354dc973fa4'
             'a4616c6108d3dd2269ee0e52d11b109d6cf1167bc7b5967980a33fefff852c5ba87666513b09cad6e9a5d7e21fea7383d880c75c4f045d895390e77085b31330'
+            '342fcb11bf747e011059ff7766ac66725a9312237be0a2e3b45658ffb90cc5a80f394e7c8c6e8c4a09a2977cf97e1792a0ce2998ddf495b1e11e64506fd07f59'
             '4060ead9bff981391e378cd80ccaddd4eb3e7d520819b0e6e301eee8ef0d1dbb7cb373b4c16e3436361d06b5fcb073b9a4c7195c3f41e6f1a401af139699aa99'
             '4e76d14ac320d9519f34ebcc60d3b9611d1baa13fe37ec456f42b31052ffa84d9a4e1bd2daf3079a0d18195d49a5806887cb007228c90004630fd570f855085a'
             '00c070fbfe180169de0495a1ead64159ce402325e9149f3217319b8ef47c2484de63745baf43501d8efa35dc1558a5d167695cb59ff57d8e9983e36e291501d2'
@@ -474,6 +504,7 @@ sha512sums=('3d01ae1e1630fed24f26c0a7bfa87563d8287c6acd75f7f41c357203c837b276181
             '4578a6d319ede2bef3f5258d8182ef04f67db0df4a823e972f397814901ced6d0e0c3e8e3c444cc84923b2af810feab89bd4e16f7bac61c84265749164d86860'
             '6e7406efa7059ffba64faa40219a22de6b28a314bb90eaf69becabb32145a9d97a12f1f66138787c38a9b443aaafdbde7e714d68ff9902cd7f5a5b141bed621d'
             '86330f8ce8f87ddf727e581b302b80495dc9316b6f1e1b08dba672ac040156b8964ad9f68e61697ea350f645eab4b308c63feca34ca39bceb8420bcdb5e66a46'
+            '9717ae4ce8e1f8897e002bcee1e56edde267a448297dce5e59046b0cf61c926d110a8a7667dd1c0bab4d9391034195a902486bfa7be7bd8cfa62c8f1e23da7bf'
             '8135aebd6d57fc68a1dbe8f8772e934a13ef0ac5508cffeef669f3212f581a3d7358378b7d1edf7d775b29d271d5bc9cd288a9822d83cff95f3597910c134231'
             'c17817924d68ed87d2ed33425fd22972fa8e0acf3c9b28dc6de6943ca8bf2ef6b7ada5ffaa4ff3cb44d2251b235ff491fd6321ee80af4ddbf0ca59538fcd605f'
             'c59e7ba12de521e4fbe0f38454276fde356c92842e3ba7b75dfdd397d47b5ad96c48cd6dbba3a6dd41ab73dc61ead939f62d0d121e9f232dc174d141bf466504'
@@ -536,10 +567,14 @@ sha512sums=('3d01ae1e1630fed24f26c0a7bfa87563d8287c6acd75f7f41c357203c837b276181
             '96b8953ce67ef12e9ea36066fcb2dbb3f86a0f5356dad992684713169b33cab5f286c6abe60465c1fa6034fc69306ad14ac62b759352503921192e2792810829'
             '56fbf3938de7ab1fd420fe5bdf697f659dace016d605ee4cbb43d40132e19fe5494f31048f6c54cf576afd0ec3cb50118eeffbfd9061a852f1199f9f63c069ba'
             'bf93f6d3f8aea4fce3bf1121738f2d93146e8b264e4bac25cc06428da1ec3094aa2ebbccffb5ac6b787a71ee404ef0625b5ed06e48b9c8d5f39c9f1e98781f1c'
+            'c36e830e97216ec073125f385f1e5aef66a0bead895f902f439012be94669e43913d382fe2f133ba3af871c9584f74bca1c9ca308d6da3a1348b85b09a26680d'
+            '8079554952e577e33c3a5bf40acc9e3d569e2400623ecc6679223d5dc0d0116f4a947a53694f18f1191a552e237c66907ee2f411ab5e7270850e8d34b8ec3283'
+            'eda09b0e40aae466536b9805e69d576e9e6e6894313dc51951adc8ab65907348358602ef388ec267635370efde67099d82a1160219136fcb1e6d943bffd1365e'
             'e57ce35b68005419d367666a5bbbe87ba3d19314846b22d1af0de25b2f3cb016a12b23673eb13646ee6517521b450a192536790276e716aa188a7f2263473e1f'
             '36a492425decb3362add5612ccf46a0242907682590ba779d4f9cf24401cee840be9bdd02e5729ce32f40a5cb0a423f90b40f05cb05375d24f809816acbcd5bb'
             '80574ce57c7abe3f3882d6df0a3875bacfc83c67e788dd93502064f058a5b08ac00c2f059d41bda61992ffbf7d235bad6434a457ec784cecc558f271de884b3f'
             '2eb1ab5be091b1b09b1a51395a96bf18b9303d3ae179551b9373a6c72ed332a21ca10673aaeedf0cebaf5895372a110539ad093c71c44c55ad4da832ed3dc7e4'
+            'dc999e07d0fd4bee9c9f7a8f88dc0dcd59623a9e50396f0ad08186470542c03ab643f2625cf0aaa943666e27b1330ba405265d7e60933133e32cf3ae0cdb396c'
             '9c1d024d98937ded516e444869b3e68e628030082c0a82ad90abdc7be314f561485beb4ea01a5962bff61f566cc7119f4140f4d80da7e7b5abb0045eefa97b53'
             '0b72ab90230946c88037d4b8cee650646507692460f1b6a6b7f7ac1f908c7b0338d706bdc9625787ba1c6c856846763a4b717d8e2b5bdead0712be25813e99c8'
             'c5ca61f8c61b8ea6f93007569c2a540def6586add1ad21b18d9246176273636ccdca886e6fff4cf3fcc78f8bedfca15aa370aaa0083b85dd0faaab82fe8317e2'
@@ -556,6 +591,8 @@ sha512sums=('3d01ae1e1630fed24f26c0a7bfa87563d8287c6acd75f7f41c357203c837b276181
             '9efdceda95d66fda07c69c41fc8575a5c9a2b51a8c2e97377844edfafb06d63482e51526b421f2459d5b08d4a480dc08d49889b434da030a577022925ec854d9'
             '31eef4b7e682173dbbeacaa21df016724a3928927f8aaaf09e3beb62b79eb50e0172cbb4d5786444a003261a32bd25d3cce669d75802e9ab49b9d4c8dff9034d'
             '1f597442bde662f12170f6ed481a88bc2d3a71b020f97513cabae813b9b2f7599622f0e151df427a41acf0ddf32295ca9079623d867be88d0265ae4f54581068'
+            '31855bbeb66f23b3dbc84638729a14f64657c2911a96b2570132982283de7ec252ebe37763ea0811d198233cb8f4e58402cc5cb09801da8d5a1aff26b167e31c'
+            '4eb03854e85c1fabbb861f97b3f544f5886940b75ae232830e4d70da711201cc7c5ab5ce31b2bd781ea91ff53ed0a7fbf1cf6ae96e168452f2216e753ced21ef'
             '49b80708dd2e1be5e603084e3522a8ae7a2f53b15ed7028719f2cacef31dcc851c66163238c6d58d1e061c3bb64897a324ac93726503e5fbc48c2a5d2106c4c9'
             '54a420ce0203c7813deb9e68dc979fe8b05d4e01be8f99a084f87070d297da9a8518c78024fc062b75509faaf31bc2f3bd9e92b3ab25048e22f2daaa28cce751'
             '00fd78ffcda1c1c05f4398b8810eaadcda757cc75a27f88fd939ab018e4e0d249718b0618f0a8518d088ab5fe64005d902cb9f3586f630c1d0701d3f67878691'
@@ -605,6 +642,9 @@ prepare() {
 	patch -d amen-630bf8c0a275236353e64a3b106d6d56ffdb77b3 -p1 -i "$srcdir"/amen-04-sc_bus0.patch
 	patch -d asterion-e9fb465469aa17e4254009a43585d0e9f0cd66b0 -p1 -i "$srcdir"/asterion-01-sc_bus0.patch
 	patch -d bakeneko-c06b368a0aaf6abffbbe52a290f45c86d195774f -p1 -i "$srcdir"/bakeneko-01-sc_bus0.patch
+	rm bitters-e94dca0217429177fff3b9959f0f304578df26a2/ignore/PulsePTR_scsynth.so
+	rm bitters-e94dca0217429177fff3b9959f0f304578df26a2/ignore/TrianglePTR_scsynth.so
+	patch -d bitters-e94dca0217429177fff3b9959f0f304578df26a2 -p1 -i "$srcdir"/bitters-01-plugin_copy.patch
 	patch -d bloom-7dae4dccfbc8c4efe58d11976b53ad9a041d6deb -p1 -i "$srcdir"/bloom-01-port_10111.patch
 	patch -d bloom-7dae4dccfbc8c4efe58d11976b53ad9a041d6deb -p1 -i "$srcdir"/bloom-02-sc_home_we.patch
 	patch -d bloom-7dae4dccfbc8c4efe58d11976b53ad9a041d6deb -p1 -i "$srcdir"/bloom-03-sc_bus0.patch
@@ -614,6 +654,9 @@ prepare() {
 	patch -d dronecaster-b33edd1793e060e0bc156502cae3aab623cb06e7 -p1 -i "$srcdir"/dronecaster-02-sc_home_we.patch
 	patch -d Duatone-271ffde0f4dbccf8fcf359be849d64fd43fd04ba -p1 -i "$srcdir"/duatone-01-sc_bus0.patch
 	patch -d eterna-7ce0d835c27fc08e2d47dbb9ad3d295a9f7600a3 -p1 -i "$srcdir"/eterna-01-port_10111.patch
+	rm faeng-2882d4e2fbabe4a02a7d2df34ef4d3d0fe3ee262/lib/ignore/FormantTriPTR_scsynth.so
+	rm faeng-2882d4e2fbabe4a02a7d2df34ef4d3d0fe3ee262/lib/ignore/PulsePTR_scsynth.so
+	patch -d faeng-2882d4e2fbabe4a02a7d2df34ef4d3d0fe3ee262 -p1 -i "$srcdir"/faeng-01-plugin_copy.patch
 	patch -d fiahod-0e790e5805e448ee5a7243e8dcf3e69e0aa5c376 -p1 -i "$srcdir"/fiahod-01-sc_bus0.patch
 	patch -d glitchlets-ffd13cd8cadb1965b89b11b31da6689f6031bc93 -p1 -i "$srcdir"/glitchlets-01-osc_no_slash.patch
 	patch -d glitchlets-ffd13cd8cadb1965b89b11b31da6689f6031bc93 -p1 -i "$srcdir"/glitchlets-02-port_10111.patch
@@ -676,6 +719,10 @@ prepare() {
 	patch -d rpmate-a07521b0a9fa417ef370eaf9f47e078f0453a1b1 -p1 -i "$srcdir"/rpmate-01-port_10111.patch
 	rm sampswap-37e3fb3d14bc49bf459c60a677c4265531a8e80e/lib/cjson.so
 	patch -d sampswap-37e3fb3d14bc49bf459c60a677c4265531a8e80e -p1 -i "$srcdir"/sampswap-01-home_we_sh.patch
+	rm schicksalslied-fe974108fb1a8d2fd5b6c94709ef7b3e72a13af3/ignore/FormantTriPTR_scsynth.so
+	patch -d schicksalslied-fe974108fb1a8d2fd5b6c94709ef7b3e72a13af3 -p1 -i "$srcdir"/schicksalslied-01-sc_bus0.patch
+	patch -d schicksalslied-fe974108fb1a8d2fd5b6c94709ef7b3e72a13af3 -p1 -i "$srcdir"/schicksalslied-02-plugin_copy.patch
+	patch -d shnthsalslied-d8247a4741ca300f67ecfb07925e443b5708413b -p1 -i "$srcdir"/shnthsalslied-01-plugin_copy.patch
 	patch -d splnkr-b75e4cb4817cb5134982a99be0fb8a4c10e4768e -p1 -i "$srcdir"/splnkr-01-jack_names.patch
 	patch -d splnkr-b75e4cb4817cb5134982a99be0fb8a4c10e4768e -p1 -i "$srcdir"/splnkr-02-sc_bus0.patch
 	rm supertonic-c6fff47d08c2dfeb7d49d7c5abdff5bf56e8e57d/lib/cjson.so
@@ -686,6 +733,7 @@ prepare() {
 	_sub tapedeck-7430f65451c831a8d563b6b9ed52986707d03072 lib/scinstaller scinstaller-985a56beb978aaab30dadee6e422db30a708f1d4
 	patch -d tapedeck-7430f65451c831a8d563b6b9ed52986707d03072 -p1 -i "$srcdir"/tapedeck-01-sc_bus0.patch
 	patch -d tapedeck-7430f65451c831a8d563b6b9ed52986707d03072 -p1 -i "$srcdir"/tapedeck-02-sc_server_group.patch
+	patch -d thebangs-d027e9f30598e7541b2e78c2891e1a5219c0b8b5 -p1 -i "$srcdir"/thebangs-01-sc_bus0.patch
 	patch -d timber-84c98b9e38024f0466f0e56a74704b4fbcad8969 -p1 -i "$srcdir"/timber-01-port_10111.patch
 	patch -d triangles-99a1b541a42373c36aa87df92e135f509dcf060a -p1 -i "$srcdir"/triangles-01-sc_bus0.patch
 	patch -d wobblewobble-46291711266311c083b075a1d05080bdd9ae7bcb -p1 -i "$srcdir"/wobblewobble-01-osc_no_slash.patch
@@ -721,6 +769,7 @@ check() {
 			arp_index-5bd7bddc4067769bae16504954c06ecc86b42855 \
 			ashsynth-de6f8edb2809568bd3156576d5b719bdc93bde33 \
 			asterion-e9fb465469aa17e4254009a43585d0e9f0cd66b0 \
+			automs70-8fecaed28a75346ce7049b8f2c77c696eca26e51 \
 			awake-ashsynth-3149ede10d4096b7be90d9f2134219fff3a39bba \
 			_awed-5ad85d90cca4422c25c1449b0a1692d9a8a09ecd \
 			bakeneko-c06b368a0aaf6abffbbe52a290f45c86d195774f \
@@ -728,6 +777,7 @@ check() {
 			barycenter-6b0a126a58a4d077689f3b24c308f1a7b148f6d6 \
 			beets-226c2b892658bf7418555677a6a5aeab6fb3cfc6 \
 			bitebeet-6ff322e760b45ab3651b35606fc9eeafdf7befec \
+			bitters-e94dca0217429177fff3b9959f0f304578df26a2 \
 			bline-3482894d88a84962c8a8f39a881ec82db43360de \
 			blndr-4fc7c01fe78e0face3a314225a14e76831e26c9f \
 			bloom-7dae4dccfbc8c4efe58d11976b53ad9a041d6deb \
@@ -747,6 +797,7 @@ check() {
 			eastwind-87812e1820da55e9fb346db025958c5c2b8070a6 \
 			esper-44cf0530a4d2f86ad514ca6ad8e86d060b3f7b69 \
 			eterna-7ce0d835c27fc08e2d47dbb9ad3d295a9f7600a3 \
+			faeng-2882d4e2fbabe4a02a7d2df34ef4d3d0fe3ee262 \
 			fall-3cdbbf7133bcac91c61a39558b89b6743e86151a \
 			fiahod-0e790e5805e448ee5a7243e8dcf3e69e0aa5c376 \
 			fm7-21b690f07bc9d6ce3a1ca828fa5fbfffc44082bd \
@@ -757,6 +808,7 @@ check() {
 			granchild-124adb1c96d3c59a15d03f5c070610456405d7fb \
 			gridstep-f6a960b442d93db9d7e02bc368db99f1e5c139a3 \
 			grurder-daf044e3db0c3f456d36facbe9714eebd1e38014 \
+			hachi-e9d807a0a2f501d2dd62f920b615a77fa1ce309b \
 			haven-f8d859f3bb19f60f78dfe2adbbdae1cc5bd5f177 \
 			haze-1d91f35d6dc3dcee814919cee1fbf076a62c9036 \
 			icarus-c60ed10bb8f5ae68eeac038e6608cf44c942da51 \
@@ -770,6 +822,7 @@ check() {
 			lissadron-0d65009f76c275b8969fa8780c8bf0db48b0de98 \
 			loom-25a6459995c3f180cfd12fa75353033a97952115 \
 			lorenzos-drums-f45001518f627e7ffbe33b1996266026b2f4167b \
+			luck-d469280a4315a6224d17d2e7e0136b304b239caa \
 			magnetar-83a0895fb2363155ae02132bdc2dbd6292f54099 \
 			magpie-7569e0933c089ce38a55206d8b8131499839bfb8 \
 			makebreakbeat-f709bafd02dd6b44dc72d31794feeb9d3bae0348 \
@@ -807,6 +860,7 @@ check() {
 			repl-looper-cb9b42ac71085009f4efbd840c9b449acc671bd6 \
 			rpmate-a07521b0a9fa417ef370eaf9f47e078f0453a1b1 \
 			sampswap-37e3fb3d14bc49bf459c60a677c4265531a8e80e \
+			schicksalslied-fe974108fb1a8d2fd5b6c94709ef7b3e72a13af3 \
 			scholastic-69f2a5ff2ef7a33f917cc640132e019104ecce5e \
 			seaflex-5882bc6bf190c612f064d2ff2f5d84798eab21b2 \
 			serialism-b6cbcc2888332d9135539e164ff3e4018a3b64c3 \
@@ -819,6 +873,7 @@ check() {
 			synthy-43b92d4d64ddf141b618bbbff0f476c37d74234f \
 			tambla-381a0fe603934217631f670995004ccaccc3e1d1 \
 			tapedeck-7430f65451c831a8d563b6b9ed52986707d03072 \
+			thebangs-d027e9f30598e7541b2e78c2891e1a5219c0b8b5 \
 			tidbit-3647720a8f46a7e5c353fabaa4020766ab737c9f \
 			timber-84c98b9e38024f0466f0e56a74704b4fbcad8969 \
 			tmi-c8e5587b1d4725fe8d6a1ced063e073e74d73fd7 \
@@ -873,6 +928,7 @@ package() {
 	_put arp_index arp_index-5bd7bddc4067769bae16504954c06ecc86b42855 LICENSE.md
 	_put ashsynth ashsynth-de6f8edb2809568bd3156576d5b719bdc93bde33 LICENSE
 	_put asterion asterion-e9fb465469aa17e4254009a43585d0e9f0cd66b0 LICENSE
+	_put automs70 automs70-8fecaed28a75346ce7049b8f2c77c696eca26e51 LICENSE
 	_put awake-ashsynth awake-ashsynth-3149ede10d4096b7be90d9f2134219fff3a39bba LICENSE
 	_put awed _awed-5ad85d90cca4422c25c1449b0a1692d9a8a09ecd LICENSE
 	_put bakeneko bakeneko-c06b368a0aaf6abffbbe52a290f45c86d195774f LICENSE
@@ -880,6 +936,7 @@ package() {
 	_put barycenter barycenter-6b0a126a58a4d077689f3b24c308f1a7b148f6d6 LICENSE
 	_put beets beets-226c2b892658bf7418555677a6a5aeab6fb3cfc6 LICENSE
 	_put bitebeet bitebeet-6ff322e760b45ab3651b35606fc9eeafdf7befec LICENSE
+	_put bitters bitters-e94dca0217429177fff3b9959f0f304578df26a2 LICENSE
 	_put bline bline-3482894d88a84962c8a8f39a881ec82db43360de LICENSE.md
 	_put blndr blndr-4fc7c01fe78e0face3a314225a14e76831e26c9f LICENSE
 	_put bloom bloom-7dae4dccfbc8c4efe58d11976b53ad9a041d6deb LICENSE
@@ -899,6 +956,7 @@ package() {
 	_put Eastwind eastwind-87812e1820da55e9fb346db025958c5c2b8070a6 LICENSE
 	_put esper esper-44cf0530a4d2f86ad514ca6ad8e86d060b3f7b69 LICENSE
 	_put eterna eterna-7ce0d835c27fc08e2d47dbb9ad3d295a9f7600a3 LICENSE
+	_put faeng faeng-2882d4e2fbabe4a02a7d2df34ef4d3d0fe3ee262 License
 	_put fall fall-3cdbbf7133bcac91c61a39558b89b6743e86151a LICENSE
 	_put fiahod fiahod-0e790e5805e448ee5a7243e8dcf3e69e0aa5c376 LICENSE
 	_put fm7 fm7-21b690f07bc9d6ce3a1ca828fa5fbfffc44082bd LICENSE
@@ -909,6 +967,7 @@ package() {
 	_put granchild granchild-124adb1c96d3c59a15d03f5c070610456405d7fb LICENSE
 	_put gridstep gridstep-f6a960b442d93db9d7e02bc368db99f1e5c139a3 LICENSE
 	_put grurder grurder-daf044e3db0c3f456d36facbe9714eebd1e38014 LICENSE
+	_put hachi hachi-e9d807a0a2f501d2dd62f920b615a77fa1ce309b LICENSE
 	_put haven haven-f8d859f3bb19f60f78dfe2adbbdae1cc5bd5f177 LICENSE
 	_put haze haze-1d91f35d6dc3dcee814919cee1fbf076a62c9036 LICENSE.md
 	_put icarus icarus-c60ed10bb8f5ae68eeac038e6608cf44c942da51 LICENSE
@@ -922,6 +981,7 @@ package() {
 	_put lissadron lissadron-0d65009f76c275b8969fa8780c8bf0db48b0de98 LICENSE
 	_put loom loom-25a6459995c3f180cfd12fa75353033a97952115 LICENSE.md
 	_put lorenzos-drums lorenzos-drums-f45001518f627e7ffbe33b1996266026b2f4167b LICENSE
+	_put luck luck-d469280a4315a6224d17d2e7e0136b304b239caa LICENSE.md
 	_put magnetar magnetar-83a0895fb2363155ae02132bdc2dbd6292f54099 LICENSE
 	_put magpie magpie-7569e0933c089ce38a55206d8b8131499839bfb8 LICENSE
 	_put makebreakbeat makebreakbeat-f709bafd02dd6b44dc72d31794feeb9d3bae0348 LICENSE
@@ -959,6 +1019,7 @@ package() {
 	_put repl-looper repl-looper-cb9b42ac71085009f4efbd840c9b449acc671bd6 LICENSE.md
 	_put rpmate rpmate-a07521b0a9fa417ef370eaf9f47e078f0453a1b1 LICENSE
 	_put sampswap sampswap-37e3fb3d14bc49bf459c60a677c4265531a8e80e LICENSE
+	_put schicksalslied schicksalslied-fe974108fb1a8d2fd5b6c94709ef7b3e72a13af3 LICENSE
 	_put scholastic scholastic-69f2a5ff2ef7a33f917cc640132e019104ecce5e LICENSE
 	_put seaflex seaflex-5882bc6bf190c612f064d2ff2f5d84798eab21b2 LICENSE
 	_put serialism serialism-b6cbcc2888332d9135539e164ff3e4018a3b64c3 LICENSE
@@ -971,6 +1032,7 @@ package() {
 	_put synthy synthy-43b92d4d64ddf141b618bbbff0f476c37d74234f LICENSE
 	_put tambla tambla-381a0fe603934217631f670995004ccaccc3e1d1 LICENSE
 	_put tapedeck tapedeck-7430f65451c831a8d563b6b9ed52986707d03072 LICENSE
+	_put thebangs thebangs-d027e9f30598e7541b2e78c2891e1a5219c0b8b5 LICENSE
 	_put Tidbit tidbit-3647720a8f46a7e5c353fabaa4020766ab737c9f LICENSE.txt
 	_put timber timber-84c98b9e38024f0466f0e56a74704b4fbcad8969 LICENSE.md
 	_put tmi tmi-c8e5587b1d4725fe8d6a1ced063e073e74d73fd7 LICENSE

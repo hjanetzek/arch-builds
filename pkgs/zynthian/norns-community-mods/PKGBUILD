@@ -30,11 +30,15 @@
 #   sc_home_we: the engine opens files at /home/we/... in SuperCollider (samples): the virtual
 #     /home/we exists only in norns' Lua. patch: the real path, e.g. from Platform.userHomeDir or
 #     an argument the Lua side passes
+#   plugin_copy: at its first start the script copies a SuperCollider plugin it ships (32-bit ARM)
+#     into ~/.local/share/SuperCollider/Extensions and asks for a restart; the plugin comes as a
+#     package (supercollider-ptr-plugins). patch: accept the system's plugin
+#     (/usr/share/SuperCollider/Extensions) and don't copy
 #   sc_open_comment: a .sc file ends inside a /* comment, which SuperCollider 3.14 rejects (and
 #     with it the class library of every norns): append */
 # Update: tools/norns-community-recipes.py --commit [--ref <norns-ease commit>]
 # (norns-release.yml runs it with --if-moved for each norns-ease commit it gets).
-# 14 mods:
+# 16 mods:
 #   combiner  dstroud/combiner  GPL-3.0-or-later
 #   cybermidi  dstroud/cybermidi  GPL-3.0-or-later
 #   midigrid  jaggednz/midigrid  GPL-3.0-or-later
@@ -47,16 +51,18 @@
 #   nb_sidFM  sonocircuit/nb_sidFM  GPL-3.0-or-later
 #   nb_smpKit  sonocircuit/nb_smpKit  MIT
 #   nb_tonic  sonocircuit/nb_tonic  MIT
+#   nice-tapes  MentalSandal/nice-tapes  CC0-1.0
+#   oblique  stvnrlly/oblique  CC0-1.0
 #   passthrough  nattog/passthrough  GPL-2.0-or-later
 #   warmreload  schollz/warmreload  MIT  [home_we_sh]
 pkgname=norns-community-mods
-pkgver=260819_p20261229020330
+pkgver=260819_p20261229032004
 pkgrel=1
-_manifest=a8bb90d587ae27a68a02b351a542d8b3a6c6762e
-pkgdesc="norns community mods: 14 MIT/GPL mods from the norns community catalog"
+_manifest=b496657659ba39c6512783f5e82d157db7a62fd9
+pkgdesc="norns community mods: 16 MIT/GPL mods from the norns community catalog"
 arch=('any')
 url="https://github.com/monome/norns-community"
-license=('MIT AND GPL-3.0-or-later AND GPL-2.0-or-later')
+license=('MIT AND GPL-3.0-or-later AND GPL-2.0-or-later AND CC0-1.0')
 depends=('norns')
 checkdepends=('norns' 'supercollider' 'sc3-plugins' 'supercollider-portedplugins' 'mi-ugens')
 # data: nothing to strip; purge would drop *.pod files anywhere
@@ -65,20 +71,22 @@ source=("combiner-3cbfb8aee132d80de42ff895683a91f3d1384af6.tar.gz::https://githu
         "cybermidi-5d8bc681e65d0849bc5e69e2894c5435eece7892.tar.gz::https://github.com/dstroud/cybermidi/archive/5d8bc681e65d0849bc5e69e2894c5435eece7892.tar.gz"
         "midigrid-beb75e82ce6421c2fd60398e14a26c5bcf5a33b7.tar.gz::https://github.com/jaggednz/midigrid/archive/beb75e82ce6421c2fd60398e14a26c5bcf5a33b7.tar.gz"
         "monomaniac-9157479aa35406ea130f2ec144f776dd06f9c644.tar.gz::https://github.com/xmacex/monomaniac/archive/9157479aa35406ea130f2ec144f776dd06f9c644.tar.gz"
-        "monomaniac-01-jack_names.patch::https://raw.githubusercontent.com/hjanetzek/norns-ease/a8bb90d587ae27a68a02b351a542d8b3a6c6762e/linux/community/patches/monomaniac/01-jack_names.patch"
+        "monomaniac-01-jack_names.patch::https://raw.githubusercontent.com/hjanetzek/norns-ease/b496657659ba39c6512783f5e82d157db7a62fd9/linux/community/patches/monomaniac/01-jack_names.patch"
         "nb_fluid-97f6cbb8d73eb670b873443ec47772c839b67682.tar.gz::https://github.com/vehka/nb_fluid/archive/97f6cbb8d73eb670b873443ec47772c839b67682.tar.gz"
-        "nb_fluid-01-jack_names.patch::https://raw.githubusercontent.com/hjanetzek/norns-ease/a8bb90d587ae27a68a02b351a542d8b3a6c6762e/linux/community/patches/nb_fluid/01-jack_names.patch"
+        "nb_fluid-01-jack_names.patch::https://raw.githubusercontent.com/hjanetzek/norns-ease/b496657659ba39c6512783f5e82d157db7a62fd9/linux/community/patches/nb_fluid/01-jack_names.patch"
         "nb_monamie-c0824a613f6194b75925d732320941d6af1d3e8c.tar.gz::https://github.com/sonocircuit/nb_monamie/archive/c0824a613f6194b75925d732320941d6af1d3e8c.tar.gz"
         "nb_mxsynths-89d45cb87e3f6361b0e827cd276b129fddd7d233.tar.gz::https://github.com/sonocircuit/nb_mxsynths/archive/89d45cb87e3f6361b0e827cd276b129fddd7d233.tar.gz"
         "nb_plak-d14f4184fd94beeceb2fe71ef2a97bd206ab88ee.tar.gz::https://github.com/sonocircuit/nb_plak/archive/d14f4184fd94beeceb2fe71ef2a97bd206ab88ee.tar.gz"
         "nb_rudiments-d14ed8a20b21672375067f964ae59548e50dd718.tar.gz::https://github.com/entzmingerc/nb_rudiments/archive/d14ed8a20b21672375067f964ae59548e50dd718.tar.gz"
-        "nb_rudiments-01-sc_bus0.patch::https://raw.githubusercontent.com/hjanetzek/norns-ease/a8bb90d587ae27a68a02b351a542d8b3a6c6762e/linux/community/patches/nb_rudiments/01-sc_bus0.patch"
+        "nb_rudiments-01-sc_bus0.patch::https://raw.githubusercontent.com/hjanetzek/norns-ease/b496657659ba39c6512783f5e82d157db7a62fd9/linux/community/patches/nb_rudiments/01-sc_bus0.patch"
         "nb_sidFM-c374fca255478b3e6d59b8506376470653ce9bb1.tar.gz::https://github.com/sonocircuit/nb_sidFM/archive/c374fca255478b3e6d59b8506376470653ce9bb1.tar.gz"
         "nb_smpKit-22cd2375b01366834b8160551f935cc3481463c1.tar.gz::https://github.com/sonocircuit/nb_smpKit/archive/22cd2375b01366834b8160551f935cc3481463c1.tar.gz"
         "nb_tonic-7d400d651e782f98ca46f1fa845bf0ed0e20a1d4.tar.gz::https://github.com/sonocircuit/nb_tonic/archive/7d400d651e782f98ca46f1fa845bf0ed0e20a1d4.tar.gz"
+        "nice-tapes-ee8eff72bea95e8c1188a6596d9264cb81a91053.tar.gz::https://github.com/MentalSandal/nice-tapes/archive/ee8eff72bea95e8c1188a6596d9264cb81a91053.tar.gz"
+        "oblique-dd1c6b599aa96b5b3d3a5869382e84017d7db600.tar.gz::https://github.com/stvnrlly/oblique/archive/dd1c6b599aa96b5b3d3a5869382e84017d7db600.tar.gz"
         "passthrough-3ddfdcd852cca9c562e88f7028f4c95392d27248.tar.gz::https://github.com/nattog/passthrough/archive/3ddfdcd852cca9c562e88f7028f4c95392d27248.tar.gz"
         "warmreload-2623fb313dfd3e276d878d25ab0589c2594db65b.tar.gz::https://github.com/schollz/warmreload/archive/2623fb313dfd3e276d878d25ab0589c2594db65b.tar.gz"
-        "warmreload-01-home_we_sh.patch::https://raw.githubusercontent.com/hjanetzek/norns-ease/a8bb90d587ae27a68a02b351a542d8b3a6c6762e/linux/community/patches/warmreload/01-home_we_sh.patch")
+        "warmreload-01-home_we_sh.patch::https://raw.githubusercontent.com/hjanetzek/norns-ease/b496657659ba39c6512783f5e82d157db7a62fd9/linux/community/patches/warmreload/01-home_we_sh.patch")
 sha512sums=('27f1f9031faefd7e52970fa78bfac26b9a5557a9a62b135e156a582f63b34d27979b298cc9be73303861c5e5c38a77455c6af320b3eab049081fd07f8658ba4c'
             'a747a94ece1a4f4a636976e0fe20ad2ae589a06995a1889a9291f84112e198cf1a07d1afc93fb8630b9d5c08394e4c27a316b8e8d067b4e66d3f54e524accc29'
             '3bd619d1ef96c2756f212ce928fe52b2238357ebcfdce98cc86c20fc85afb40bc67d1296b3520a9d25b2987194a65cb64abe6fe36a74ac87b6116b0b4096803b'
@@ -94,6 +102,8 @@ sha512sums=('27f1f9031faefd7e52970fa78bfac26b9a5557a9a62b135e156a582f63b34d27979
             'f2b9d8fd7b1cce2b3a69ef97b31c2053964e0907000c1a528dcf5a9abd22f864d3afab262daa4d3c84fbdbe861db9da0efe831bed7f7f10b59baa1e8243e5d52'
             'dbda98ce5a7725ca4990f721b3ec6b65a72db19928bb6aaec5d118166f06c7a90d635f157f864b9bbd439a957fbc516e72ccc986aa1dae04509ec8fed09ff7d6'
             '2bdbe0ecf97644e8be16ca8a7c97b5e1790cc1a8619799ac7776326fcdc2e1cd0e58ca5e638e9cc78f460e3747d460d6e7b66698066734baa0d14027ec24784b'
+            'f68150980a6a41338e339601ee60c3d5e7b429c1b85427181dfc8699f39634ad303277ec368a3ff734f3b46db01b271d6cdf579836503307b49095673f86649d'
+            '1953db4c7492a6b61615f22adb685e3157829d6cfca2e9dc789e4ea052117802faf4af9a61e2e84b74377fd2c7e8576da00986490dea1f29c64368469864393e'
             '023c20cfc134ad9de5c17b2f9d80f7dd4a9fd8bd9f84019eaceeb2cf1d23ac0706a4b16bf7980799a64d03455046b8b77ab4c64aff5469f8438c3b6b9c21b78b'
             '6f1469948f0109579ba92019a71da3592374f70414c6ec7ad3ef4ec42cbe14396ef6aa8284feac59654c980514eca2cf3a3096d528c7f626fac2f6b2243a5033'
             '0a5a50e2e1cbe7f084e746043f6f6932d0c4958ac0cecb3a216244258450a767ead88a4b0c6b326cb3878c7292387d1f5896b0c3f3a01249b32fce5a08ea9823')
@@ -157,6 +167,8 @@ check() {
 			nb_sidFM-c374fca255478b3e6d59b8506376470653ce9bb1 \
 			nb_smpKit-22cd2375b01366834b8160551f935cc3481463c1 \
 			nb_tonic-7d400d651e782f98ca46f1fa845bf0ed0e20a1d4 \
+			nice-tapes-ee8eff72bea95e8c1188a6596d9264cb81a91053 \
+			oblique-dd1c6b599aa96b5b3d3a5869382e84017d7db600 \
 			passthrough-3ddfdcd852cca9c562e88f7028f4c95392d27248 \
 			warmreload-2623fb313dfd3e276d878d25ab0589c2594db65b \
 			; do
@@ -205,6 +217,8 @@ package() {
 	_put nb_sidFM nb_sidFM-c374fca255478b3e6d59b8506376470653ce9bb1 LICENSE
 	_put nb_smpKit nb_smpKit-22cd2375b01366834b8160551f935cc3481463c1 LICENSE
 	_put nb_tonic nb_tonic-7d400d651e782f98ca46f1fa845bf0ed0e20a1d4 LICENSE
+	_put nice-tapes nice-tapes-ee8eff72bea95e8c1188a6596d9264cb81a91053 LICENSE
+	_put oblique oblique-dd1c6b599aa96b5b3d3a5869382e84017d7db600 LICENSE
 	_put passthrough passthrough-3ddfdcd852cca9c562e88f7028f4c95392d27248 LICENSE
 	_put warmreload warmreload-2623fb313dfd3e276d878d25ab0589c2594db65b LICENSE
 	# the archives' modes as they are, readable for all
