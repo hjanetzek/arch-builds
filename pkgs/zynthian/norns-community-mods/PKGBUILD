@@ -40,6 +40,10 @@
 #     include its own
 #   sc_open_comment: a .sc file ends inside a /* comment, which SuperCollider 3.14 rejects (and
 #     with it the class library of every norns): append */
+#   sc_rate: a SynthDef gives Clip, Fold, Wrap, InRange or Schmidt at audio rate (.ar) a control-
+#     rate or constant first input, which SuperCollider 3.14 rejects ("first input is not audio
+#     rate", the SynthDef isn't built). patch: .kr where the result is a control, K2A.ar around
+#     the input where it must be audio
 # Update: tools/norns-community-recipes.py --commit [--ref <norns-ease commit>]
 # (norns-release.yml runs it with --if-moved for each norns-ease commit it gets).
 # 16 mods:
@@ -49,7 +53,7 @@
 #   monomaniac  xmacex/monomaniac  GPL-3.0-or-later  [jack_names]
 #   nb_fluid  vehka/nb_fluid  MIT  [jack_names]
 #   nb_monamie  sonocircuit/nb_monamie  GPL-3.0-or-later
-#   nb_mxsynths  sonocircuit/nb_mxsynths  MIT
+#   nb_mxsynths  sonocircuit/nb_mxsynths  MIT  [sc_rate]
 #   nb_plak  sonocircuit/nb_plak  GPL-3.0-or-later
 #   nb_rudiments  entzmingerc/nb_rudiments  MIT  [sc_bus0]
 #   nb_sidFM  sonocircuit/nb_sidFM  GPL-3.0-or-later
@@ -60,9 +64,9 @@
 #   passthrough  nattog/passthrough  GPL-2.0-or-later
 #   warmreload  schollz/warmreload  MIT  [home_we_sh]
 pkgname=norns-community-mods
-pkgver=260819_p20261229034609
-pkgrel=2
-_manifest=bae9e421fc01992f022717e8ae758ebc83c49daf
+pkgver=260819_p20261229154320
+pkgrel=1
+_manifest=7c0d16e1583f81a67abdad0ebd096d9e3855159b
 pkgdesc="norns community mods: 16 MIT/GPL mods from the norns community catalog"
 arch=('any')
 url="https://github.com/monome/norns-community"
@@ -87,7 +91,7 @@ source=("combiner-3cbfb8aee132d80de42ff895683a91f3d1384af6.tar.gz::https://githu
         "oblique-dd1c6b599aa96b5b3d3a5869382e84017d7db600.tar.gz::https://github.com/stvnrlly/oblique/archive/dd1c6b599aa96b5b3d3a5869382e84017d7db600.tar.gz"
         "passthrough-3ddfdcd852cca9c562e88f7028f4c95392d27248.tar.gz::https://github.com/nattog/passthrough/archive/3ddfdcd852cca9c562e88f7028f4c95392d27248.tar.gz"
         "warmreload-2623fb313dfd3e276d878d25ab0589c2594db65b.tar.gz::https://github.com/schollz/warmreload/archive/2623fb313dfd3e276d878d25ab0589c2594db65b.tar.gz"
-        "norns-ease-bae9e421fc01992f022717e8ae758ebc83c49daf.tar.gz::https://github.com/hjanetzek/norns-ease/archive/bae9e421fc01992f022717e8ae758ebc83c49daf.tar.gz")
+        "norns-ease-7c0d16e1583f81a67abdad0ebd096d9e3855159b.tar.gz::https://github.com/hjanetzek/norns-ease/archive/7c0d16e1583f81a67abdad0ebd096d9e3855159b.tar.gz")
 sha512sums=('27f1f9031faefd7e52970fa78bfac26b9a5557a9a62b135e156a582f63b34d27979b298cc9be73303861c5e5c38a77455c6af320b3eab049081fd07f8658ba4c'
             'a747a94ece1a4f4a636976e0fe20ad2ae589a06995a1889a9291f84112e198cf1a07d1afc93fb8630b9d5c08394e4c27a316b8e8d067b4e66d3f54e524accc29'
             '3bd619d1ef96c2756f212ce928fe52b2238357ebcfdce98cc86c20fc85afb40bc67d1296b3520a9d25b2987194a65cb64abe6fe36a74ac87b6116b0b4096803b'
@@ -104,7 +108,7 @@ sha512sums=('27f1f9031faefd7e52970fa78bfac26b9a5557a9a62b135e156a582f63b34d27979
             '1953db4c7492a6b61615f22adb685e3157829d6cfca2e9dc789e4ea052117802faf4af9a61e2e84b74377fd2c7e8576da00986490dea1f29c64368469864393e'
             '023c20cfc134ad9de5c17b2f9d80f7dd4a9fd8bd9f84019eaceeb2cf1d23ac0706a4b16bf7980799a64d03455046b8b77ab4c64aff5469f8438c3b6b9c21b78b'
             '6f1469948f0109579ba92019a71da3592374f70414c6ec7ad3ef4ec42cbe14396ef6aa8284feac59654c980514eca2cf3a3096d528c7f626fac2f6b2243a5033'
-            '3ea0d141c5eb8f63cc9bc0b06030b852df7051a2545a74ae387739893ff9cb89abe84bb4e16ad0b43386c5e6322c3fe0c3aea2a8d85a3e5e7f24159819edd1ea')
+            '6556002eabec0010134bb2d166e40a84a378f6befdd8ea08b68c5160157e56d357427cc8bc081320709571633520803003df1348d3890a2c751f4e26ce761483')
 
 # _sub TREE PATH FROM: a git submodule's archive into its place (copied: archives may be shared)
 _sub() {
@@ -127,9 +131,10 @@ _put() {
 
 prepare() {
 	cd "$srcdir"
-	local p="$srcdir"/norns-ease-bae9e421fc01992f022717e8ae758ebc83c49daf/linux/community
+	local p="$srcdir"/norns-ease-7c0d16e1583f81a67abdad0ebd096d9e3855159b/linux/community
 	patch -d monomaniac-9157479aa35406ea130f2ec144f776dd06f9c644 -p1 -i "$p"/patches/monomaniac/01-jack_names.patch
 	patch -d nb_fluid-97f6cbb8d73eb670b873443ec47772c839b67682 -p1 -i "$p"/patches/nb_fluid/01-jack_names.patch
+	patch -d nb_mxsynths-89d45cb87e3f6361b0e827cd276b129fddd7d233 -p1 -i "$p"/patches/nb_mxsynths/01-sc_rate.patch
 	patch -d nb_rudiments-d14ed8a20b21672375067f964ae59548e50dd718 -p1 -i "$p"/patches/nb_rudiments/01-sc_bus0.patch
 	patch -d warmreload-2623fb313dfd3e276d878d25ab0589c2594db65b -p1 -i "$p"/patches/warmreload/01-home_we_sh.patch
 }

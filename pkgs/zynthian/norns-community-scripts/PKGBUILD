@@ -40,6 +40,10 @@
 #     include its own
 #   sc_open_comment: a .sc file ends inside a /* comment, which SuperCollider 3.14 rejects (and
 #     with it the class library of every norns): append */
+#   sc_rate: a SynthDef gives Clip, Fold, Wrap, InRange or Schmidt at audio rate (.ar) a control-
+#     rate or constant first input, which SuperCollider 3.14 rejects ("first input is not audio
+#     rate", the SynthDef isn't built). patch: .kr where the result is a control, K2A.ar around
+#     the input where it must be audio
 # Update: tools/norns-community-recipes.py --commit [--ref <norns-ease commit>]
 # (norns-release.yml runs it with --if-moved for each norns-ease commit it gets).
 # 125 scripts:
@@ -150,7 +154,7 @@
 #   shnthsalslied  williamthazard/shnthsalslied  MIT  (engine of schicksalslied)  [plugin_copy]
 #   sines  aidanreilly/sines  Apache-2.0
 #   sonde  moapacha/sonde  MIT
-#   splnkr  jaseknighter/splnkr  GPL-3.0-or-later  [jack_names, sc_bus0]
+#   splnkr  jaseknighter/splnkr  GPL-3.0-or-later  [jack_names, sc_bus0, sc_rate]
 #   SuperBrain  BeatRossmy/SuperBrain  MIT
 #   supertonic  schollz/supertonic  MIT  [sc_bus0]
 #   synthy  schollz/synthy  MIT  [port_10111, osc_no_slash]
@@ -169,9 +173,9 @@
 #   Ygg  spgarbet/Ygg  GPL-3.0-or-later
 #   yggdrasil  northern-information/yggdrasil  GPL-3.0-or-later
 pkgname=norns-community-scripts
-pkgver=260819_p20261229034609
-pkgrel=2
-_manifest=bae9e421fc01992f022717e8ae758ebc83c49daf
+pkgver=260819_p20261229154320
+pkgrel=1
+_manifest=7c0d16e1583f81a67abdad0ebd096d9e3855159b
 pkgdesc="norns community scripts: 125 MIT/GPL scripts from the norns community catalog"
 arch=('any')
 url="https://github.com/monome/norns-community"
@@ -307,7 +311,7 @@ source=("3d-b8b9dc8a10b48d15ada9a9926b04e1bdf4ef516f.tar.gz::https://github.com/
         "wobblewobble-46291711266311c083b075a1d05080bdd9ae7bcb.tar.gz::https://github.com/schollz/wobblewobble/archive/46291711266311c083b075a1d05080bdd9ae7bcb.tar.gz"
         "Ygg-7c0ef3c123145d6fb6829d64fc3752e04d4b7dc0.tar.gz::https://github.com/spgarbet/Ygg/archive/7c0ef3c123145d6fb6829d64fc3752e04d4b7dc0.tar.gz"
         "yggdrasil-0991adfd46c77886e82a85056f41b03815a01f97.tar.gz::https://github.com/northern-information/yggdrasil/archive/0991adfd46c77886e82a85056f41b03815a01f97.tar.gz"
-        "norns-ease-bae9e421fc01992f022717e8ae758ebc83c49daf.tar.gz::https://github.com/hjanetzek/norns-ease/archive/bae9e421fc01992f022717e8ae758ebc83c49daf.tar.gz")
+        "norns-ease-7c0d16e1583f81a67abdad0ebd096d9e3855159b.tar.gz::https://github.com/hjanetzek/norns-ease/archive/7c0d16e1583f81a67abdad0ebd096d9e3855159b.tar.gz")
 sha512sums=('3d01ae1e1630fed24f26c0a7bfa87563d8287c6acd75f7f41c357203c837b27618127013f5e034e0eeec80d25516c208a98d69d7fc60ed5e798aabe74a3409e7'
             '0727093769e00cd012c4910276b5295400704b7e0cadb98aff36565c8d767e685fd51d617c596633c6d381e08faab9fd74ca5796ac5f7fc91d5aa6a57e517cfc'
             '529da00a1927816e17d9cea0274b490d83cf326fef75617f0dda7ffa714d231da2a4396a13edd7f9a16a5e72e5d47d980c43041751a247289ef77e67ad369e04'
@@ -435,7 +439,7 @@ sha512sums=('3d01ae1e1630fed24f26c0a7bfa87563d8287c6acd75f7f41c357203c837b276181
             '2c3e2e92e1c6320bf0f1ca5abc2a828db95f6abf65da20cf6ee1aa0281f5a14451b38934fe8caa3da12c902ef765a025fddb7a892ded2c3fb79931b071b1892c'
             'abbf0ee4943e9809e7f424cdfe789c1516a23fae03d4977eeeffe52de44a8b762db98c5afa8c901642adc60619681b65430fa8b8d5a19b826d80ae63dc2c7e22'
             '5c0d2cfac612833c6f6dde36c9af150df49b210af1ccc9779bb436e28458d16589f74d487b8b5cf14ba2e15299b5f073596c7866c33b9959b64d63c8ef55fc86'
-            '3ea0d141c5eb8f63cc9bc0b06030b852df7051a2545a74ae387739893ff9cb89abe84bb4e16ad0b43386c5e6322c3fe0c3aea2a8d85a3e5e7f24159819edd1ea')
+            '6556002eabec0010134bb2d166e40a84a378f6befdd8ea08b68c5160157e56d357427cc8bc081320709571633520803003df1348d3890a2c751f4e26ce761483')
 
 # _sub TREE PATH FROM: a git submodule's archive into its place (copied: archives may be shared)
 _sub() {
@@ -458,7 +462,7 @@ _put() {
 
 prepare() {
 	cd "$srcdir"
-	local p="$srcdir"/norns-ease-bae9e421fc01992f022717e8ae758ebc83c49daf/linux/community
+	local p="$srcdir"/norns-ease-7c0d16e1583f81a67abdad0ebd096d9e3855159b/linux/community
 	rm acid-test-ad3e2f9ef5202c52cb262d11620c240bb7a89a92/lib/cjson.so
 	patch -d acid-test-ad3e2f9ef5202c52cb262d11620c240bb7a89a92 -p1 -i "$p"/patches/acid-test/01-sc_bus0.patch
 	rm acrostic-d3aee8c0937e566df41146835ccb58d0f0cea721/lib/cjson.so
@@ -555,6 +559,7 @@ prepare() {
 	patch -d shnthsalslied-d8247a4741ca300f67ecfb07925e443b5708413b -p1 -i "$p"/patches/shnthsalslied/01-plugin_copy.patch
 	patch -d splnkr-b75e4cb4817cb5134982a99be0fb8a4c10e4768e -p1 -i "$p"/patches/splnkr/01-jack_names.patch
 	patch -d splnkr-b75e4cb4817cb5134982a99be0fb8a4c10e4768e -p1 -i "$p"/patches/splnkr/02-sc_bus0.patch
+	patch -d splnkr-b75e4cb4817cb5134982a99be0fb8a4c10e4768e -p1 -i "$p"/patches/splnkr/03-sc_rate.patch
 	rm supertonic-c6fff47d08c2dfeb7d49d7c5abdff5bf56e8e57d/lib/cjson.so
 	patch -d supertonic-c6fff47d08c2dfeb7d49d7c5abdff5bf56e8e57d -p1 -i "$p"/patches/supertonic/01-sc_bus0.patch
 	patch -d synthy-43b92d4d64ddf141b618bbbff0f476c37d74234f -p1 -i "$p"/patches/synthy/01-osc_no_slash.patch
