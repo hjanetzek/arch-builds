@@ -39,16 +39,15 @@
 #     network: /home/we there is that norns' home, not this one's
 # Update: tools/norns-community-recipes.py --commit [--ref <norns-ease commit>]
 # (norns-release.yml runs it with --if-moved for each norns-ease commit it gets).
-# 117 scripts:
+# 115 scripts:
 #   3d  p3r7/3d  MIT
 #   4-big-knobs  21echoes/4-big-knobs  GPL-3.0-or-later
 #   abacus  schollz/abacus  MIT
 #   acid-test  schollz/acid-test  MIT
 #   acrostic  schollz/acrostic  MIT
 #   amen  schollz/amen  MIT
-#   arp_index  markwheeler/arp_index  GPL-3.0-or-later
+#   arp_index  markwheeler/arp_index  GPL-3.0-or-later  (engine of molly_the_poly)
 #   asterion  cachilders/asterion  MIT
-#   awake-ashsynth  nunosmash/awake-ashsynth  GPL-3.0-or-later
 #   awed  melocoi/_awed  MIT
 #   bakeneko  northern-information/bakeneko  GPL-3.0-or-later
 #   barcode  schollz/barcode  MIT
@@ -69,10 +68,10 @@
 #   downtown  schollz/downtown  MIT
 #   drift  echophon/drift  MIT
 #   dronecaster  northern-information/dronecaster  GPL-3.0-or-later
-#   drum_room  markwheeler/drum_room  GPL-3.0-or-later
+#   drum_room  markwheeler/drum_room  GPL-3.0-or-later  (engine of timber)
 #   duatone  roiyaru-bokujin/Duatone  GPL-3.0-or-later
 #   Eastwind  junklight/eastwind  MIT
-#   esper  cachilders/esper  MIT
+#   esper  cachilders/esper  MIT  (engine of mx.synths)
 #   eterna  etsuko-fm/eterna  GPL-3.0-or-later
 #   fall  ambalek/fall  MIT
 #   fiahod  northern-information/fiahod  GPL-3.0-or-later
@@ -82,7 +81,7 @@
 #   glitchlooper  carltesta/glitchlooper  GPL-3.0-or-later
 #   graintopia  schollz/graintopia  MIT
 #   granchild  schollz/granchild  MIT
-#   gridstep  Quixotic7/gridstep  GPL-3.0-or-later
+#   gridstep  Quixotic7/gridstep  GPL-3.0-or-later  (engine of molly_the_poly)
 #   grurder  icco/grurder  MIT
 #   haven  tai-studio/haven  GPL-2.0-or-later
 #   haze  szymonkaliski/haze  MIT
@@ -95,12 +94,12 @@
 #   lemniscate  cachilders/lemniscate  MIT
 #   leslie  moapacha/leslie  MIT
 #   lissadron  tai-studio/lissadron  GPL-3.0-or-later
-#   loom  markwheeler/loom  GPL-3.0-or-later
+#   loom  markwheeler/loom  GPL-3.0-or-later  (engine of molly_the_poly)
 #   lorenzos-drums  schollz/lorenzos-drums  MIT
 #   magnetar  rync/magnetar  MIT
 #   magpie  cachilders/magpie  MIT
 #   makebreakbeat  schollz/makebreakbeat  MIT
-#   marcovaldo  cachilders/marcovaldo  MIT
+#   marcovaldo  cachilders/marcovaldo  MIT  (engine of mx.synths)
 #   midarto  mrglennjones/midarto  MIT
 #   molly_the_poly  markwheeler/molly_the_poly  GPL-3.0-or-later
 #   moonraker  schollz/moonraker  MIT
@@ -127,7 +126,7 @@
 #   plonky  schollz/plonky  MIT
 #   ppm_norns  loudnumbers/ppm_norns  GPL-3.0-or-later
 #   qfwfq  cachilders/qfwfq  MIT
-#   quence  millxing/QUENCE  MIT
+#   quence  millxing/QUENCE  MIT  (engine of molly_the_poly)
 #   rachim  schollz/rachim  MIT
 #   randomizer_typhon  danut007ro/randomizer_typhon  GPL-3.0-or-later
 #   repeater  spoitras/repeater  MIT
@@ -145,7 +144,6 @@
 #   synthy  schollz/synthy  MIT
 #   tambla  ngwese/tambla  MIT
 #   tapedeck  schollz/tapedeck  MIT
-#   taweeet  skibu/taweeet  MIT
 #   Tidbit  markijzerman/tidbit  GPL-3.0-or-later
 #   timber  markwheeler/timber  GPL-3.0-or-later
 #   tmi  schollz/tmi  MIT
@@ -158,10 +156,10 @@
 #   Ygg  spgarbet/Ygg  GPL-3.0-or-later
 #   yggdrasil  northern-information/yggdrasil  GPL-3.0-or-later
 pkgname=norns-community-scripts
-pkgver=260819_p20261229003939
-pkgrel=2
-_manifest=0fb07f21b9d9dd2605ce5a5d5c4d4f7aa18f4849
-pkgdesc="norns community scripts: 117 MIT/GPL scripts from the norns community catalog"
+pkgver=260819_p20261229005504
+pkgrel=1
+_manifest=13900a25af726ac20f9139d8b8aaa8d3ccc0ccd2
+pkgdesc="norns community scripts: 115 MIT/GPL scripts from the norns community catalog"
 arch=('any')
 url="https://github.com/monome/norns-community"
 license=('MIT AND GPL-3.0-or-later AND GPL-2.0-or-later')
@@ -185,7 +183,6 @@ source=("3d-b8b9dc8a10b48d15ada9a9926b04e1bdf4ef516f.tar.gz::https://github.com/
         "arp_index-5bd7bddc4067769bae16504954c06ecc86b42855.tar.gz::https://github.com/markwheeler/arp_index/archive/5bd7bddc4067769bae16504954c06ecc86b42855.tar.gz"
         "asterion-e9fb465469aa17e4254009a43585d0e9f0cd66b0.tar.gz::https://github.com/cachilders/asterion/archive/e9fb465469aa17e4254009a43585d0e9f0cd66b0.tar.gz"
         "asterion-sc_bus0.patch"
-        "awake-ashsynth-3149ede10d4096b7be90d9f2134219fff3a39bba.tar.gz::https://github.com/nunosmash/awake-ashsynth/archive/3149ede10d4096b7be90d9f2134219fff3a39bba.tar.gz"
         "awed-5ad85d90cca4422c25c1449b0a1692d9a8a09ecd.tar.gz::https://github.com/melocoi/_awed/archive/5ad85d90cca4422c25c1449b0a1692d9a8a09ecd.tar.gz"
         "bakeneko-c06b368a0aaf6abffbbe52a290f45c86d195774f.tar.gz::https://github.com/northern-information/bakeneko/archive/c06b368a0aaf6abffbbe52a290f45c86d195774f.tar.gz"
         "bakeneko-sc_bus0.patch"
@@ -353,7 +350,6 @@ source=("3d-b8b9dc8a10b48d15ada9a9926b04e1bdf4ef516f.tar.gz::https://github.com/
         "tapedeck-7430f65451c831a8d563b6b9ed52986707d03072.tar.gz::https://github.com/schollz/tapedeck/archive/7430f65451c831a8d563b6b9ed52986707d03072.tar.gz"
         "tapedeck-sc_bus0.patch"
         "tapedeck-sc_server_group.patch"
-        "taweeet-2d6a81eb997dc00a2ae0db51b996cef6fa921d0e.tar.gz::https://github.com/skibu/taweeet/archive/2d6a81eb997dc00a2ae0db51b996cef6fa921d0e.tar.gz"
         "Tidbit-3647720a8f46a7e5c353fabaa4020766ab737c9f.tar.gz::https://github.com/markijzerman/tidbit/archive/3647720a8f46a7e5c353fabaa4020766ab737c9f.tar.gz"
         "timber-84c98b9e38024f0466f0e56a74704b4fbcad8969.tar.gz::https://github.com/markwheeler/timber/archive/84c98b9e38024f0466f0e56a74704b4fbcad8969.tar.gz"
         "timber-port_10111.patch"
@@ -384,7 +380,6 @@ sha512sums=('3d01ae1e1630fed24f26c0a7bfa87563d8287c6acd75f7f41c357203c837b276181
             '1d23f2990ee65156c3ab5404e41258e1cdfa550c66d1f2aa1df151376f4a56a8263732b84066a26722736843eb69dd430133c1bd61cb2aceb61b5adad94e27ea'
             'a405a77a4aec9aabd71a0f8039c8f7dc4505c1b3a3c6b217e86d0541ddd362168cbf58ec14073996d2c7a3fb286c27cbb7c79c6c174d213a69095bc311ddd44c'
             '38ec47d460a9f821c08a5913799db02c89ffb58123c51f0b298ec69aa322dd289f2e179de7e121346ead83f2c8226ea777f7a5f643c794589525c3572590879f'
-            '9fa393014a144c673476133e4110a0d60734e6f19a91f992e252490473c5c50940a692cab92a64d596ced73e4ce7f46b8cdf963154f9a84a94d3c5209ba2ebb7'
             '2a3e079c42df05f1dfcc27afa9dbda58e9ad626bd685cd0de08777a22bbb024c82c690515246a68f5f22872242e52b0970a7f0afbc9aa76576072c1edfc603b9'
             '9f44f817e172402c9a05233a963b6c12a9842edb1625ae80aca3b6e4a880e608f2ed326bcb75cd039ce58360e8296038df94f48274b0e84e5a07578247137ed8'
             'e6987470676ac77cb0514855b26af3a5c70d0f42eb03949143290d27535fcdbd2f05e4796ac04518192769572ebb3ee5eec4d20941de776d25f7d614f1eb4448'
@@ -552,7 +547,6 @@ sha512sums=('3d01ae1e1630fed24f26c0a7bfa87563d8287c6acd75f7f41c357203c837b276181
             '9efdceda95d66fda07c69c41fc8575a5c9a2b51a8c2e97377844edfafb06d63482e51526b421f2459d5b08d4a480dc08d49889b434da030a577022925ec854d9'
             '31eef4b7e682173dbbeacaa21df016724a3928927f8aaaf09e3beb62b79eb50e0172cbb4d5786444a003261a32bd25d3cce669d75802e9ab49b9d4c8dff9034d'
             '1f597442bde662f12170f6ed481a88bc2d3a71b020f97513cabae813b9b2f7599622f0e151df427a41acf0ddf32295ca9079623d867be88d0265ae4f54581068'
-            '913b919720ebb3921f4889af4e1b1dc01695076df7c395b2067a8bcf37a4017d574a66419f726c7cf4ecf0fa991e4ffad5ddfb0c798351e6540227f5a316a47d'
             '49b80708dd2e1be5e603084e3522a8ae7a2f53b15ed7028719f2cacef31dcc851c66163238c6d58d1e061c3bb64897a324ac93726503e5fbc48c2a5d2106c4c9'
             '54a420ce0203c7813deb9e68dc979fe8b05d4e01be8f99a084f87070d297da9a8518c78024fc062b75509faaf31bc2f3bd9e92b3ab25048e22f2daaa28cce751'
             '00fd78ffcda1c1c05f4398b8810eaadcda757cc75a27f88fd939ab018e4e0d249718b0618f0a8518d088ab5fe64005d902cb9f3586f630c1d0701d3f67878691'
@@ -713,7 +707,6 @@ check() {
 			amen-630bf8c0a275236353e64a3b106d6d56ffdb77b3 \
 			arp_index-5bd7bddc4067769bae16504954c06ecc86b42855 \
 			asterion-e9fb465469aa17e4254009a43585d0e9f0cd66b0 \
-			awake-ashsynth-3149ede10d4096b7be90d9f2134219fff3a39bba \
 			_awed-5ad85d90cca4422c25c1449b0a1692d9a8a09ecd \
 			bakeneko-c06b368a0aaf6abffbbe52a290f45c86d195774f \
 			barcode-8287bfec137f1bdb7b06090d0ef0b1b6c2245fa7 \
@@ -810,7 +803,6 @@ check() {
 			synthy-43b92d4d64ddf141b618bbbff0f476c37d74234f \
 			tambla-381a0fe603934217631f670995004ccaccc3e1d1 \
 			tapedeck-7430f65451c831a8d563b6b9ed52986707d03072 \
-			taweeet-2d6a81eb997dc00a2ae0db51b996cef6fa921d0e \
 			tidbit-3647720a8f46a7e5c353fabaa4020766ab737c9f \
 			timber-84c98b9e38024f0466f0e56a74704b4fbcad8969 \
 			tmi-c8e5587b1d4725fe8d6a1ced063e073e74d73fd7 \
@@ -864,7 +856,6 @@ package() {
 	_put amen amen-630bf8c0a275236353e64a3b106d6d56ffdb77b3 LICENSE
 	_put arp_index arp_index-5bd7bddc4067769bae16504954c06ecc86b42855 LICENSE.md
 	_put asterion asterion-e9fb465469aa17e4254009a43585d0e9f0cd66b0 LICENSE
-	_put awake-ashsynth awake-ashsynth-3149ede10d4096b7be90d9f2134219fff3a39bba LICENSE
 	_put awed _awed-5ad85d90cca4422c25c1449b0a1692d9a8a09ecd LICENSE
 	_put bakeneko bakeneko-c06b368a0aaf6abffbbe52a290f45c86d195774f LICENSE
 	_put barcode barcode-8287bfec137f1bdb7b06090d0ef0b1b6c2245fa7 LICENSE
@@ -961,7 +952,6 @@ package() {
 	_put synthy synthy-43b92d4d64ddf141b618bbbff0f476c37d74234f LICENSE
 	_put tambla tambla-381a0fe603934217631f670995004ccaccc3e1d1 LICENSE
 	_put tapedeck tapedeck-7430f65451c831a8d563b6b9ed52986707d03072 LICENSE
-	_put taweeet taweeet-2d6a81eb997dc00a2ae0db51b996cef6fa921d0e LICENSE
 	_put Tidbit tidbit-3647720a8f46a7e5c353fabaa4020766ab737c9f LICENSE.txt
 	_put timber timber-84c98b9e38024f0466f0e56a74704b4fbcad8969 LICENSE.md
 	_put tmi tmi-c8e5587b1d4725fe8d6a1ced063e073e74d73fd7 LICENSE

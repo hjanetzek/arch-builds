@@ -33,10 +33,9 @@
 #     with it the class library of every norns): append */
 # Update: tools/norns-community-recipes.py --commit [--ref <norns-ease commit>]
 # (norns-release.yml runs it with --if-moved for each norns-ease commit it gets).
-# 15 mods:
+# 14 mods:
 #   combiner  dstroud/combiner  GPL-3.0-or-later
 #   cybermidi  dstroud/cybermidi  GPL-3.0-or-later
-#   cyrene  21echoes/cyrene  GPL-3.0-or-later
 #   midigrid  jaggednz/midigrid  GPL-3.0-or-later
 #   monomaniac  xmacex/monomaniac  GPL-3.0-or-later
 #   nb_fluid  vehka/nb_fluid  MIT
@@ -50,10 +49,10 @@
 #   passthrough  nattog/passthrough  GPL-2.0-or-later
 #   warmreload  schollz/warmreload  MIT
 pkgname=norns-community-mods
-pkgver=260819_p20261229003939
-pkgrel=2
-_manifest=0fb07f21b9d9dd2605ce5a5d5c4d4f7aa18f4849
-pkgdesc="norns community mods: 15 MIT/GPL mods from the norns community catalog"
+pkgver=260819_p20261229005504
+pkgrel=1
+_manifest=13900a25af726ac20f9139d8b8aaa8d3ccc0ccd2
+pkgdesc="norns community mods: 14 MIT/GPL mods from the norns community catalog"
 arch=('any')
 url="https://github.com/monome/norns-community"
 license=('MIT AND GPL-3.0-or-later AND GPL-2.0-or-later')
@@ -63,7 +62,6 @@ checkdepends=('norns' 'supercollider' 'sc3-plugins' 'supercollider-portedplugins
 options=('!strip' '!debug' '!purge')
 source=("combiner-3cbfb8aee132d80de42ff895683a91f3d1384af6.tar.gz::https://github.com/dstroud/combiner/archive/3cbfb8aee132d80de42ff895683a91f3d1384af6.tar.gz"
         "cybermidi-5d8bc681e65d0849bc5e69e2894c5435eece7892.tar.gz::https://github.com/dstroud/cybermidi/archive/5d8bc681e65d0849bc5e69e2894c5435eece7892.tar.gz"
-        "cyrene-cc99a6d5f0a7f678375e1b0ec30d2cf1c1121f81.tar.gz::https://github.com/21echoes/cyrene/archive/cc99a6d5f0a7f678375e1b0ec30d2cf1c1121f81.tar.gz"
         "midigrid-beb75e82ce6421c2fd60398e14a26c5bcf5a33b7.tar.gz::https://github.com/jaggednz/midigrid/archive/beb75e82ce6421c2fd60398e14a26c5bcf5a33b7.tar.gz"
         "monomaniac-9157479aa35406ea130f2ec144f776dd06f9c644.tar.gz::https://github.com/xmacex/monomaniac/archive/9157479aa35406ea130f2ec144f776dd06f9c644.tar.gz"
         "monomaniac-jack_names.patch"
@@ -82,7 +80,6 @@ source=("combiner-3cbfb8aee132d80de42ff895683a91f3d1384af6.tar.gz::https://githu
         "warmreload-home_we_sh.patch")
 sha512sums=('27f1f9031faefd7e52970fa78bfac26b9a5557a9a62b135e156a582f63b34d27979b298cc9be73303861c5e5c38a77455c6af320b3eab049081fd07f8658ba4c'
             'a747a94ece1a4f4a636976e0fe20ad2ae589a06995a1889a9291f84112e198cf1a07d1afc93fb8630b9d5c08394e4c27a316b8e8d067b4e66d3f54e524accc29'
-            '624809416bcada6d93f7c6308faa511b3d4861b3459c48e276d7d5a661530116514f03324055138e50ac80ee9480f6cd3beebf6a3896d13dd62623176bc93f12'
             '3bd619d1ef96c2756f212ce928fe52b2238357ebcfdce98cc86c20fc85afb40bc67d1296b3520a9d25b2987194a65cb64abe6fe36a74ac87b6116b0b4096803b'
             '3ef362e791104f56685fae9dcaffe56970f5cf2a8554de2b898d27e7ddc944efdb049ee38a5353e2602ad7823b97bb5f85dad58083675ae1e4d86ee07c25daed'
             '4f143891841ca7e2e8ce16cefed970148b82f030cfde433eac67f230a3d636a7ebf0c87621abf4d05fb4269a7a28f3984bd5d8200d28a9981853fb06b4b0f897'
@@ -149,7 +146,6 @@ check() {
 		for d in \
 			combiner-3cbfb8aee132d80de42ff895683a91f3d1384af6 \
 			cybermidi-5d8bc681e65d0849bc5e69e2894c5435eece7892 \
-			cyrene-cc99a6d5f0a7f678375e1b0ec30d2cf1c1121f81 \
 			midigrid-beb75e82ce6421c2fd60398e14a26c5bcf5a33b7 \
 			monomaniac-9157479aa35406ea130f2ec144f776dd06f9c644 \
 			nb_fluid-97f6cbb8d73eb670b873443ec47772c839b67682 \
@@ -198,7 +194,6 @@ check() {
 package() {
 	_put combiner combiner-3cbfb8aee132d80de42ff895683a91f3d1384af6 LICENSE
 	_put cybermidi cybermidi-5d8bc681e65d0849bc5e69e2894c5435eece7892 LICENSE
-	_put cyrene cyrene-cc99a6d5f0a7f678375e1b0ec30d2cf1c1121f81 LICENSE
 	_put midigrid midigrid-beb75e82ce6421c2fd60398e14a26c5bcf5a33b7 LICENSE
 	_put monomaniac monomaniac-9157479aa35406ea130f2ec144f776dd06f9c644 LICENSE
 	_put nb_fluid nb_fluid-97f6cbb8d73eb670b873443ec47772c839b67682 LICENSE
