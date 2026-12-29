@@ -171,8 +171,11 @@ wasn't found (another USB port or adapter; the image's PARTUUID vs `cgpt show`).
 - **Not booted yet.** Everything above is built and checked in containers only.
 - **Sound:** UCM from alsa-ucm-conf-cros 0.9 as on Nura; the kiosk uses PipeWire (with its JACK),
   not Nura's jack2 zynthian mode (`nura-zynthian.target`, `nura-jackd-alsa` on `hw:0` with UCM
-  device Speaker, period 256): jack2 conflicts with zynthian-kiosk's pipewire-jack. The NetJACK2
-  box modes (nura-box*, nura-jackd-net@) aren't ported. Internal mic levels / headset mic are
+  device Speaker, period 256). Since zynthian-kiosk 1-4 the kiosk takes either JACK: pipewire-jack
+  (the image's, installed by name) or jack2 with a running jackd (the two conflict: switching means
+  `pacman -S jack2`, which replaces pipewire-jack). The NetJACK2 box modes (nura-box*,
+  nura-jackd-net@, the Raspberry Pi 4 or the N2 as master: nura-builds docs/odroid-n2-netjack2.md)
+  aren't ported yet. Internal mic levels / headset mic are
   incomplete upstream (krane has no headphone jack: Speaker and Mic only).
 - **Rotation:** cage gets `--transform 90` from the kiosk (wlr-randr) and the touch a libinput
   calibration matrix (udev). Nura's niri session rotates by the panel orientation instead; if the

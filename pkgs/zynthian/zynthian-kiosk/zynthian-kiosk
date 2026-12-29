@@ -28,8 +28,12 @@ for _ in $(seq 150); do pgrep -u "$(id -u)" -f 'zynthian_qt_main\.py|zynthian_ma
 # has no such script: its launcher sets up the directories itself
 f=/usr/share/zynthian/zynthian-ui/desktop/zynthian_firstrun.sh
 [ ! -x "$f" ] || "$f" || true
-# PipeWire's default sink (WirePlumber sets it up after the login), up to 10 s
-for _ in $(seq 100); do wpctl inspect @DEFAULT_AUDIO_SINK@ >/dev/null 2>&1 && break; sleep 0.1; done
+# PipeWire's default sink (WirePlumber sets it up after the login), up to 10 s; only when JACK is
+# PipeWire's (pipewire-jack): with jack2 the JACK server is jackd's (e.g. the nura box's NetJACK2
+# slave), which zynthian-desktop checks
+if pacman -Qq pipewire-jack >/dev/null 2>&1; then
+	for _ in $(seq 100); do wpctl inspect @DEFAULT_AUDIO_SINK@ >/dev/null 2>&1 && break; sleep 0.1; done
+fi
 
 # The output mode in a VM (as Nura's zynthian-session.sh): QEMU's GTK window reports its first
 # size, the firmware's 640x480, as the preferred mode, so without ZYNTHIAN_OUTPUT_MODE the size

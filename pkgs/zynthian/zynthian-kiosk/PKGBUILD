@@ -23,7 +23,7 @@
 # (tools/zynthian-kiosk.sh, tools/image-qemu/setup.sh, tools/vm-zynthian-setup.sh).
 pkgname=zynthian-kiosk
 pkgver=1
-pkgrel=3
+pkgrel=4
 pkgdesc="zynthian synthesizer platform as a kiosk (greetd, cage, the Qt UI full-screen)"
 arch=('any')
 url="https://github.com/hjanetzek/arch-builds/blob/main/docs/qemu-image.md"
@@ -31,12 +31,15 @@ license=('GPL-3.0-or-later')
 # As postmarketos-ui-zynthian's depends where Arch has them (gigtools, jack_capture: not packaged
 # here; jalv, setbfree, sfizz, linuxsampler, zynaddsubfx, fluidsynth, zynthian-puredata,
 # zynthian-packages, the soundfont: through zynthian-desktop), plus the session's tools, the
-# PipeWire stack (pipewire-jack named: zynthian-desktop's jack would otherwise be offered as jack2)
-# and nura's own engines (enabled by zynthian-sys-config's defaults). No noto-fonts (107 MB: the
+# PipeWire stack and nura's own engines. JACK: either provider of jack, pipewire-jack (the default:
+# the images and VMs install it by name, tools/zynthian-kiosk.sh kiosk_packages,
+# image-chromebook/*.conf; pacman would otherwise pick jack2 for a bare `pacman -S zynthian-kiosk`)
+# or jack2 with a running jackd (the nura box's NetJACK2 slave on the Duet; jack2 and pipewire-jack
+# conflict). The session waits for PipeWire's sink only with pipewire-jack (zynthian-kiosk) (enabled by zynthian-sys-config's defaults). No noto-fonts (107 MB: the
 # public image's size limit): zynthian-ui brings its fonts.
 depends=('bash' 'python' 'procps-ng' 'systemd' 'shadow'
 	'greetd' 'cage' 'xorg-xwayland' 'qt6-wayland' 'mesa' 'wlr-randr' 'grim' 'jq' 'socat'
-	'pipewire' 'pipewire-alsa' 'pipewire-jack' 'wireplumber' 'rtkit' 'alsa-utils'
+	'pipewire' 'pipewire-alsa' 'jack' 'wireplumber' 'rtkit' 'alsa-utils'
 	'realtime-privileges'
 	'zynthian-desktop' 'zynthian-ui' 'zynthian-webconf' 'zynthian-sys-config' 'zynthian-packages'
 	'zynthian-help' 'uniwidgets' 'drivenbymoss' 'zynthian-lv2-plugins' 'anton-ctrl'
@@ -55,7 +58,7 @@ source=(zynthian-cage
 	zynthian-kiosk.default
 	zynthian-cage.example)
 sha512sums=('88d73d56dc62487b787ff2cc593cf1e313bdb1af908267d5a6cd361404b30c314c0cebf4a8a3f3ee7eb7ac939a5c13af22fd2cbc48e4044e1bb7cd360dcc1a80'
-            '2defb7878e0aa373a71e3505e9340c9dbfc1202558ea0665b69938f909b9a825ffc1e43b6194b303bb3e4d02235a9c2c6130464019831ed6bdf93bad5775641e'
+            'a1c3c1a5a0170663ed7e934bec62505e490aedcb69198b624e31924bc0a146c616f9ce1471998324c8903463bdc2a544b54455fb514f9cae78bf7b425e46f1ad'
             '398530832e2cf7886d5a6de0e2c1a04fbd6b0dac784e14a0487707db2ed824b2b189066c0f30785e1155e2213bc86e505738197ac2e8e607fe925ccfe12bf2d9'
             'a62d9735bf83b4d278918e3063e1ef349a42ae1937065d2f13969fefe7452a75b4dcd500251449bed18ddc6b449e38cc5d360b440022a715c4b1576317b0c8c9'
             '93774a1f8b6e5824cdd8ba33569805c1a84671ce7cdee7aff08d22b75e91ab4462d51502645dc633b92202b9eb4c64b8447629abacc6ecb6f188d92e02682bd1'

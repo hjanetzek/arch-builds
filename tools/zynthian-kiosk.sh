@@ -14,8 +14,9 @@
 #     sudo password); no sudo lecture
 #   - the ALSA sequencer on the 1 ms system timer (these are VMs: every HR timer tick is a VM exit)
 
-# The kiosk's packages: zynthian-kiosk depends on the rest (docs/qemu-image.md)
-kiosk_packages=(zynthian-kiosk)
+# The kiosk's packages: zynthian-kiosk depends on the rest (docs/qemu-image.md); pipewire-jack by
+# name: the kiosk takes either provider of jack, and pacman would pick jack2
+kiosk_packages=(zynthian-kiosk pipewire-jack)
 
 arch_builds_key=42B659DCF79126CDDCA7F28A78B1BEB69719E799
 
