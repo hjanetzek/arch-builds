@@ -215,6 +215,18 @@ mark_good() {
 		cgpt add -i "$n" -S 1 -T 0 "$disk"
 		say "$booted booted fine: successful=1"
 	fi
+	# another KERN partition waiting for its try (a kernel written after this boot: tries > 0, not
+	# yet successful): its priority is above ours on purpose; leave every priority as it is
+	# (2026-12-29 on the Duet: this ran again after boot, from pacman's systemd hook, and lifted the
+	# booted fallback KERN-A to 3 next to the waiting KERN-B, so the old kernel would have booted)
+	for p in $(kparts_of "$disk"); do
+		[ "$p" = "$booted" ] && continue
+		read -r -a g <<<"$(flags "$disk" "$(partnum "$p")")"
+		if (( g[1] > 0 )) && [ "${g[2]}" = 0 ]; then
+			say "$p waits for its try (priority ${g[0]}, tries ${g[1]}): priorities left as they are"
+			return 0
+		fi
+	done
 	# depthcharge sets a partition's priority to 0 when it uses up its last try (tries 1 -> 0, not
 	# yet successful), so after a good try the booted one has priority 0: give it the highest again
 	# (3) and the other good one 2, else the next boot falls back to the old kernel

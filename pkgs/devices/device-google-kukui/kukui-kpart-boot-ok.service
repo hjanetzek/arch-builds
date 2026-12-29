@@ -8,6 +8,8 @@ ConditionKernelCommandLine=kern_guid
 
 [Service]
 Type=oneshot
+# once per boot: done stays done, so pacman's systemd hook (daemon reload/reexec) doesn't run it again
+RemainAfterExit=yes
 ExecStart=/usr/bin/kukui-kpart mark-good
 
 [Install]
