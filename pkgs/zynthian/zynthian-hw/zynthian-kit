@@ -15,14 +15,9 @@
 # From zynthian-sys' config/zynthian_envars_<KIT>.sh (zynthian-sys-config) it does what ZynthianOS'
 # kit setup does for the user (nura-builds' zynthian-kit, zynthian-hw):
 # - the kit's hardware settings into the user's zynthian_envars.sh (~/.config/zynthian, written by
-#   zynthian's first run; made here first if missing), replacing the user's lines for them and
-#   keeping every other line: ZYNTHIAN_KIT_VERSION, ZYNTHIAN_WIRING_* (the layout, encoders,
-#   switches, MCP23017 address and INT pins, the custom switch profile), SOUNDCARD_NAME/CONFIG/MIXER,
-#   DISPLAY_*, and the UI settings that depend on the display (ZYNTHIAN_UI_FONT_SIZE,
-#   ZYNTHIAN_UI_TOUCH_NAVIGATION, ZYNTHIAN_UI_ENABLE_CURSOR, ZYNTHIAN_UI_VISIBLE_MIXER_STRIPS).
-#   Never the kit file's system settings: ZYNTHIAN_DIR=/zynthian, ZYNTHIAN_CONFIG_DIR, the other
-#   *_DIR, ZYNTHIAN_SCRIPT_*, LV2_PATH, JACKD_OPTIONS, ... (ZynthianOS' paths, wrong on Arch), nor
-#   a value with /zynthian or /media in it. zyncore.py then loads the layout's build of zyncoder-hw
+#   zynthian's first run; made here first if missing), through zynthian-ui's kit merge
+#   (desktop/zynthian_kit_envars.sh: the hardware keys only, never ZynthianOS' paths; required).
+#   zyncore.py then loads the layout's build of zyncoder-hw
 #   (/usr/lib/zynthian/hw/<ZYNTHIAN_WIRING_LAYOUT>/libzyncore.so);
 # - the user into the groups gpio, i2c, spi (the kit's interfaces, zynthian-hw's udev rules), audio,
 #   realtime (realtime-privileges: JACK's real-time threads), video and input, where they exist;
@@ -35,8 +30,6 @@ sys_config=${ZYNTHIAN_SYS_CONFIG:-/usr/share/zynthian/zynthian-sys/config}
 zdir=${ZYNTHIAN_DIR:-/usr/share/zynthian}
 groups=(gpio i2c spi audio realtime video input)
 
-# The kit's settings that describe the hardware (the rest of its file is ZynthianOS' system)
-hw_vars='^(ZYNTHIAN_KIT_VERSION|ZYNTHIAN_WIRING_[A-Z0-9_]+|SOUNDCARD_(NAME|CONFIG|MIXER)|DISPLAY_[A-Z0-9_]+|ZYNTHIAN_UI_(FONT_SIZE|TOUCH_NAVIGATION|ENABLE_CURSOR|VISIBLE_MIXER_STRIPS))$'
 
 usage() { sed -n '2,/^set -euo/{/^set -euo/d;s/^# \{0,1\}//;p}' "$0"; exit "${1:-0}"; }
 die() { echo "zynthian-kit: $*" >&2; exit 1; }
@@ -128,14 +121,14 @@ if [ ! -f "$envars" ]; then
 	fi
 fi
 
-# zynthian-ui's own kit merge (desktop/zynthian_kit_envars.sh, zynthian-ui dev 80210ce63 on: its
-# HW_KEYS whitelist, removes hardware keys the new kit lacks, backup, atomic) when installed; the
-# merge below only for zynthian-ui versions without it
+# The kit's hardware settings into the user's zynthian_envars.sh: zynthian-ui's own kit merge
+# (desktop/zynthian_kit_envars.sh: its HW_KEYS whitelist, hardware keys the new kit lacks removed,
+# backup, atomic write). Required: no merge of our own for a zynthian-ui without it
 helper=$zdir/zynthian-ui/desktop/zynthian_kit_envars.sh
-if [ -f "$helper" ] && [ -f "$envars" ]; then
+[ -f "$helper" ] || die "zynthian-ui has no kit merge ($helper): update zynthian-ui (zynthian-ui-testing has it first)"
+if [ -f "$envars" ]; then
 	hargs=(--envars "$envars")
 	[ $dry = 0 ] || hargs=(-n "${hargs[@]}")
-	echo "kit $kit: zynthian-ui's merge ($helper)"
 	rc=0
 	if [ "$(id -u)" = 0 ]; then
 		asuser env HOME="$home" USER="$user" LOGNAME="$user" ZYNTHIAN_DIR="$zdir" \
@@ -144,47 +137,7 @@ if [ -f "$helper" ] && [ -f "$envars" ]; then
 		ZYNTHIAN_DIR=$zdir ZYNTHIAN_SYS_CONFIG=$sys_config bash "$helper" "${hargs[@]}" "$kit_file" || rc=$?
 	fi
 	[ $rc = 0 ] || die "zynthian-ui's kit merge failed ($rc)"
-	merged=1
 fi
-
-tmp=$(mktemp -d)
-trap 'rm -rf "$tmp"' EXIT
-# The kit's hardware lines: by name (hw_vars), and never one that points into ZynthianOS' tree
-skipped=()
-while IFS= read -r line; do
-	var=${line#export }
-	var=${var%%=*}
-	[[ $var =~ $hw_vars ]] || continue
-	case ${line#*=} in
-	*/zynthian* | */media*) skipped+=("$var"); continue ;;
-	esac
-	printf '%s\n' "$line"
-done < <(grep -E '^export [A-Za-z0-9_]+=' "$kit_file") >"$tmp/kit"
-[ -s "$tmp/kit" ] || die "$kit_file has no hardware settings"
-grep -q '^export ZYNTHIAN_WIRING_LAYOUT=' "$tmp/kit" || die "$kit_file has no ZYNTHIAN_WIRING_LAYOUT"
-if [ -f "$envars" ] && [ "${merged:-0}" = 0 ]; then
-	# the user's lines for the kit's settings replaced in place (the first one; later duplicates
-	# dropped), the kit's other settings appended; every other line kept as it is
-	awk -v kitfile="$tmp/kit" '
-		BEGIN { while ((getline l < kitfile) > 0) { v = l; sub(/^export /, "", v); sub(/=.*/, "", v); kit[v] = l; order[++n] = v } }
-		/^export [A-Za-z0-9_]+=/ { v = $0; sub(/^export /, "", v); sub(/=.*/, "", v); if (v in kit) { if (!(v in done)) print kit[v]; done[v] = 1; next } }
-		{ print }
-		END {
-			for (i = 1; i <= n; i++) if (!(order[i] in done)) { if (!h++) print "# zynthian kit settings (zynthian-kit)"; print kit[order[i]] }
-		}
-	' "$envars" >"$tmp/new"
-	if [ $dry = 1 ]; then
-		echo "--- $envars (kit $kit: $(wc -l <"$tmp/kit") hardware settings)"
-		diff -u "$envars" "$tmp/new" || true
-	elif cmp -s "$envars" "$tmp/new"; then
-		echo "kit $kit: $envars has its settings already"
-	else
-		# in place (cat, not mv): the file keeps its owner and mode
-		cat "$tmp/new" >"$envars"
-		echo "kit $kit: $(wc -l <"$tmp/kit") hardware settings in $envars"
-	fi
-fi
-((${#skipped[@]} == 0)) || echo "kit $kit: left out (ZynthianOS paths): ${skipped[*]}"
 
 # 2. The groups for the kit's interfaces, audio and real-time scheduling
 if [ $file_only = 0 ]; then

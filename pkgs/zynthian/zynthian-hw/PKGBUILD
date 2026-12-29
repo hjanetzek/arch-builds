@@ -8,7 +8,7 @@
 # image (tools/image-rpi.sh).
 pkgname=zynthian-hw
 pkgver=1
-pkgrel=2
+pkgrel=3
 pkgdesc="zynthian hardware support: kit selection (zynthian-kit), GPIO/I2C/SPI access, zyncoder for the kits"
 arch=('aarch64')
 url="https://github.com/hjanetzek/arch-builds"
@@ -24,7 +24,7 @@ source=("zynthian-kit"
         "60-zynthian-hw.rules"
         "zynthian-hw.sysusers"
         "zynthian-hw-udev.hook")
-sha512sums=('bb312872909c4f95b5e2d4dbccb4c5b45e3f1fe0f58eca885ae69f1bf4170e12a7070201377b1555ec65216de803d58427cc167c1fe294c56e3da48cdc61d9de'
+sha512sums=('88132cca5e70ca52b60bdc4f2d83731effc83a51ba37629276a71dea05704aaf7ed52468ea4e20f5938a71916b3cad47fdc72b4977eb13e43d40effe16d7151a'
             'daa7e8b955c28c8eb1330bc0208eb1162aeb59af094112f8ed1cf9d57cdabdcd908b6c353c5810411b56608f071d71f35ab4b04451bea2ae5af309c986d112e3'
             '448f20ae49e12ced9872badb39c377f0b08dcd54364a07632f489aa41a9b83571fa055f7df9fa1e461e455f5f7c66e43d5309feb0138377691cc73d533fbbf98'
             '99257087c8db8599f7ab4a6b957cee7cbd0de2328c3606831b3923356aac9d6ac14faf097cdbaa5c642737a9bcfa674d70572b45d67cfb68c759f6fe518cf604')
