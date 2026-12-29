@@ -8,7 +8,8 @@
 # files, and the manifest's strip files (the 32-bit ARM lib/cjson.so many ship: norns has cjson
 # built in, and abuild refuses ELF files in a noarch package).
 # Off-norns fixes: norns-ease's linux/community/patches/<folder>/NN-<fix>.patch, the manifest's
-# "patches" per entry (sources at the manifest commit, applied in that order); its fixes:
+# "patches" per entry (from norns-ease's archive at the manifest commit, applied in that order);
+# its fixes:
 #   port_10111: the engine answers matron at port 10111: only norns 0 with several norns
 #     (zynthian). patch: 10111 + (10 * context.instance.index) when context.respondsTo(\instance)
 #   osc_no_slash: the engine sends OSC to matron with a path without '/': liblo >= 0.32 drops it
@@ -169,7 +170,7 @@
 #   yggdrasil  northern-information/yggdrasil  GPL-3.0-or-later
 pkgname=norns-community-scripts
 pkgver=260819_p20261229034609
-pkgrel=1
+pkgrel=2
 _manifest=bae9e421fc01992f022717e8ae758ebc83c49daf
 pkgdesc="norns community scripts: 125 MIT/GPL scripts from the norns community catalog"
 arch=('any')
@@ -183,38 +184,23 @@ source=("3d-b8b9dc8a10b48d15ada9a9926b04e1bdf4ef516f.tar.gz::https://github.com/
         "4-big-knobs-e6b41f7248bff4d16bde8a9ef64e1f2bac8a8164.tar.gz::https://github.com/21echoes/4-big-knobs/archive/e6b41f7248bff4d16bde8a9ef64e1f2bac8a8164.tar.gz"
         "abacus-f4e5eb93886b45c7de30bee61ad086c1c121ec6e.tar.gz::https://github.com/schollz/abacus/archive/f4e5eb93886b45c7de30bee61ad086c1c121ec6e.tar.gz"
         "acid-test-ad3e2f9ef5202c52cb262d11620c240bb7a89a92.tar.gz::https://github.com/schollz/acid-test/archive/ad3e2f9ef5202c52cb262d11620c240bb7a89a92.tar.gz"
-        "acid-test-01-sc_bus0.patch::https://raw.githubusercontent.com/hjanetzek/norns-ease/bae9e421fc01992f022717e8ae758ebc83c49daf/linux/community/patches/acid-test/01-sc_bus0.patch"
         "acrostic-d3aee8c0937e566df41146835ccb58d0f0cea721.tar.gz::https://github.com/schollz/acrostic/archive/d3aee8c0937e566df41146835ccb58d0f0cea721.tar.gz"
-        "acrostic-01-osc_no_slash.patch::https://raw.githubusercontent.com/hjanetzek/norns-ease/bae9e421fc01992f022717e8ae758ebc83c49daf/linux/community/patches/acrostic/01-osc_no_slash.patch"
-        "acrostic-02-port_10111.patch::https://raw.githubusercontent.com/hjanetzek/norns-ease/bae9e421fc01992f022717e8ae758ebc83c49daf/linux/community/patches/acrostic/02-port_10111.patch"
-        "acrostic-03-sc_bus0.patch::https://raw.githubusercontent.com/hjanetzek/norns-ease/bae9e421fc01992f022717e8ae758ebc83c49daf/linux/community/patches/acrostic/03-sc_bus0.patch"
         "amen-630bf8c0a275236353e64a3b106d6d56ffdb77b3.tar.gz::https://github.com/schollz/amen/archive/630bf8c0a275236353e64a3b106d6d56ffdb77b3.tar.gz"
-        "amen-01-osc_no_slash.patch::https://raw.githubusercontent.com/hjanetzek/norns-ease/bae9e421fc01992f022717e8ae758ebc83c49daf/linux/community/patches/amen/01-osc_no_slash.patch"
-        "amen-02-port_10111.patch::https://raw.githubusercontent.com/hjanetzek/norns-ease/bae9e421fc01992f022717e8ae758ebc83c49daf/linux/community/patches/amen/02-port_10111.patch"
-        "amen-03-sc_home_we.patch::https://raw.githubusercontent.com/hjanetzek/norns-ease/bae9e421fc01992f022717e8ae758ebc83c49daf/linux/community/patches/amen/03-sc_home_we.patch"
-        "amen-04-sc_bus0.patch::https://raw.githubusercontent.com/hjanetzek/norns-ease/bae9e421fc01992f022717e8ae758ebc83c49daf/linux/community/patches/amen/04-sc_bus0.patch"
         "arp_index-5bd7bddc4067769bae16504954c06ecc86b42855.tar.gz::https://github.com/markwheeler/arp_index/archive/5bd7bddc4067769bae16504954c06ecc86b42855.tar.gz"
         "ashsynth-de6f8edb2809568bd3156576d5b719bdc93bde33.tar.gz::https://github.com/nunosmash/ashsynth/archive/de6f8edb2809568bd3156576d5b719bdc93bde33.tar.gz"
         "asterion-e9fb465469aa17e4254009a43585d0e9f0cd66b0.tar.gz::https://github.com/cachilders/asterion/archive/e9fb465469aa17e4254009a43585d0e9f0cd66b0.tar.gz"
-        "asterion-01-sc_bus0.patch::https://raw.githubusercontent.com/hjanetzek/norns-ease/bae9e421fc01992f022717e8ae758ebc83c49daf/linux/community/patches/asterion/01-sc_bus0.patch"
         "automs70-8fecaed28a75346ce7049b8f2c77c696eca26e51.tar.gz::https://github.com/pangrus/automs70/archive/8fecaed28a75346ce7049b8f2c77c696eca26e51.tar.gz"
         "awake-ashsynth-3149ede10d4096b7be90d9f2134219fff3a39bba.tar.gz::https://github.com/nunosmash/awake-ashsynth/archive/3149ede10d4096b7be90d9f2134219fff3a39bba.tar.gz"
         "awed-5ad85d90cca4422c25c1449b0a1692d9a8a09ecd.tar.gz::https://github.com/melocoi/_awed/archive/5ad85d90cca4422c25c1449b0a1692d9a8a09ecd.tar.gz"
         "bakeneko-c06b368a0aaf6abffbbe52a290f45c86d195774f.tar.gz::https://github.com/northern-information/bakeneko/archive/c06b368a0aaf6abffbbe52a290f45c86d195774f.tar.gz"
-        "bakeneko-01-sc_bus0.patch::https://raw.githubusercontent.com/hjanetzek/norns-ease/bae9e421fc01992f022717e8ae758ebc83c49daf/linux/community/patches/bakeneko/01-sc_bus0.patch"
         "barcode-8287bfec137f1bdb7b06090d0ef0b1b6c2245fa7.tar.gz::https://github.com/schollz/barcode/archive/8287bfec137f1bdb7b06090d0ef0b1b6c2245fa7.tar.gz"
         "barycenter-6b0a126a58a4d077689f3b24c308f1a7b148f6d6.tar.gz::https://github.com/echophon/barycenter/archive/6b0a126a58a4d077689f3b24c308f1a7b148f6d6.tar.gz"
         "beets-226c2b892658bf7418555677a6a5aeab6fb3cfc6.tar.gz::https://github.com/mattb/beets/archive/226c2b892658bf7418555677a6a5aeab6fb3cfc6.tar.gz"
         "bitebeet-6ff322e760b45ab3651b35606fc9eeafdf7befec.tar.gz::https://github.com/midouest/bitebeet/archive/6ff322e760b45ab3651b35606fc9eeafdf7befec.tar.gz"
         "bitters-e94dca0217429177fff3b9959f0f304578df26a2.tar.gz::https://github.com/ryleelyman/bitters/archive/e94dca0217429177fff3b9959f0f304578df26a2.tar.gz"
-        "bitters-01-plugin_copy.patch::https://raw.githubusercontent.com/hjanetzek/norns-ease/bae9e421fc01992f022717e8ae758ebc83c49daf/linux/community/patches/bitters/01-plugin_copy.patch"
         "bline-3482894d88a84962c8a8f39a881ec82db43360de.tar.gz::https://github.com/toneburst/bline/archive/3482894d88a84962c8a8f39a881ec82db43360de.tar.gz"
         "blndr-4fc7c01fe78e0face3a314225a14e76831e26c9f.tar.gz::https://github.com/schollz/blndr/archive/4fc7c01fe78e0face3a314225a14e76831e26c9f.tar.gz"
         "bloom-7dae4dccfbc8c4efe58d11976b53ad9a041d6deb.tar.gz::https://github.com/schollz/bloom/archive/7dae4dccfbc8c4efe58d11976b53ad9a041d6deb.tar.gz"
-        "bloom-01-port_10111.patch::https://raw.githubusercontent.com/hjanetzek/norns-ease/bae9e421fc01992f022717e8ae758ebc83c49daf/linux/community/patches/bloom/01-port_10111.patch"
-        "bloom-02-sc_home_we.patch::https://raw.githubusercontent.com/hjanetzek/norns-ease/bae9e421fc01992f022717e8ae758ebc83c49daf/linux/community/patches/bloom/02-sc_home_we.patch"
-        "bloom-03-sc_bus0.patch::https://raw.githubusercontent.com/hjanetzek/norns-ease/bae9e421fc01992f022717e8ae758ebc83c49daf/linux/community/patches/bloom/03-sc_bus0.patch"
-        "bloom-04-sc_server_group.patch::https://raw.githubusercontent.com/hjanetzek/norns-ease/bae9e421fc01992f022717e8ae758ebc83c49daf/linux/community/patches/bloom/04-sc_server_group.patch"
         "buoys-c2450a0a28ea5d7d7c0c81ecce8ac2543234212a.tar.gz::https://github.com/lylepmills/buoys/archive/c2450a0a28ea5d7d7c0c81ecce8ac2543234212a.tar.gz"
         "cc-canvas-b49cd7500cd3139833111989749367d7229aff53.tar.gz::https://github.com/monome/cc-canvas/archive/b49cd7500cd3139833111989749367d7229aff53.tar.gz"
         "changes-3b6fe7611904dc9e7629187d2fefaee409676279.tar.gz::https://github.com/markwheeler/changes/archive/3b6fe7611904dc9e7629187d2fefaee409676279.tar.gz"
@@ -224,74 +210,39 @@ source=("3d-b8b9dc8a10b48d15ada9a9926b04e1bdf4ef516f.tar.gz::https://github.com/
         "delinquencer-3b6f66732e00d3488f6e99da8e23947fe1161b4b.tar.gz::https://github.com/kevinlindley/delinquencer/archive/3b6f66732e00d3488f6e99da8e23947fe1161b4b.tar.gz"
         "descartes-1b56336e5626add1cd12f4f736a7d274d05f3389.tar.gz::https://github.com/keenanmcdonald/descartes/archive/1b56336e5626add1cd12f4f736a7d274d05f3389.tar.gz"
         "downtown-f995734abf106f6967b848408f09615ac33034c7.tar.gz::https://github.com/schollz/downtown/archive/f995734abf106f6967b848408f09615ac33034c7.tar.gz"
-        "downtown-01-sc_home_we.patch::https://raw.githubusercontent.com/hjanetzek/norns-ease/bae9e421fc01992f022717e8ae758ebc83c49daf/linux/community/patches/downtown/01-sc_home_we.patch"
         "drift-ad7150de808362d91e9f0b6ee5b18704512ed743.tar.gz::https://github.com/echophon/drift/archive/ad7150de808362d91e9f0b6ee5b18704512ed743.tar.gz"
         "dronecaster-b33edd1793e060e0bc156502cae3aab623cb06e7.tar.gz::https://github.com/northern-information/dronecaster/archive/b33edd1793e060e0bc156502cae3aab623cb06e7.tar.gz"
-        "dronecaster-01-port_10111.patch::https://raw.githubusercontent.com/hjanetzek/norns-ease/bae9e421fc01992f022717e8ae758ebc83c49daf/linux/community/patches/dronecaster/01-port_10111.patch"
-        "dronecaster-02-sc_home_we.patch::https://raw.githubusercontent.com/hjanetzek/norns-ease/bae9e421fc01992f022717e8ae758ebc83c49daf/linux/community/patches/dronecaster/02-sc_home_we.patch"
         "drum_room-59a8300caa1b1b75548274a4452cfed3436bda4e.tar.gz::https://github.com/markwheeler/drum_room/archive/59a8300caa1b1b75548274a4452cfed3436bda4e.tar.gz"
         "duatone-271ffde0f4dbccf8fcf359be849d64fd43fd04ba.tar.gz::https://github.com/roiyaru-bokujin/Duatone/archive/271ffde0f4dbccf8fcf359be849d64fd43fd04ba.tar.gz"
-        "duatone-01-sc_bus0.patch::https://raw.githubusercontent.com/hjanetzek/norns-ease/bae9e421fc01992f022717e8ae758ebc83c49daf/linux/community/patches/duatone/01-sc_bus0.patch"
         "Eastwind-87812e1820da55e9fb346db025958c5c2b8070a6.tar.gz::https://github.com/junklight/eastwind/archive/87812e1820da55e9fb346db025958c5c2b8070a6.tar.gz"
         "esper-44cf0530a4d2f86ad514ca6ad8e86d060b3f7b69.tar.gz::https://github.com/cachilders/esper/archive/44cf0530a4d2f86ad514ca6ad8e86d060b3f7b69.tar.gz"
         "eterna-7ce0d835c27fc08e2d47dbb9ad3d295a9f7600a3.tar.gz::https://github.com/etsuko-fm/eterna/archive/7ce0d835c27fc08e2d47dbb9ad3d295a9f7600a3.tar.gz"
-        "eterna-01-port_10111.patch::https://raw.githubusercontent.com/hjanetzek/norns-ease/bae9e421fc01992f022717e8ae758ebc83c49daf/linux/community/patches/eterna/01-port_10111.patch"
         "faeng-2882d4e2fbabe4a02a7d2df34ef4d3d0fe3ee262.tar.gz::https://github.com/ryleelyman/faeng/archive/2882d4e2fbabe4a02a7d2df34ef4d3d0fe3ee262.tar.gz"
-        "faeng-01-plugin_copy.patch::https://raw.githubusercontent.com/hjanetzek/norns-ease/bae9e421fc01992f022717e8ae758ebc83c49daf/linux/community/patches/faeng/01-plugin_copy.patch"
-        "faeng-02-lattice.patch::https://raw.githubusercontent.com/hjanetzek/norns-ease/bae9e421fc01992f022717e8ae758ebc83c49daf/linux/community/patches/faeng/02-lattice.patch"
         "fall-3cdbbf7133bcac91c61a39558b89b6743e86151a.tar.gz::https://github.com/ambalek/fall/archive/3cdbbf7133bcac91c61a39558b89b6743e86151a.tar.gz"
         "fiahod-0e790e5805e448ee5a7243e8dcf3e69e0aa5c376.tar.gz::https://github.com/northern-information/fiahod/archive/0e790e5805e448ee5a7243e8dcf3e69e0aa5c376.tar.gz"
-        "fiahod-01-sc_bus0.patch::https://raw.githubusercontent.com/hjanetzek/norns-ease/bae9e421fc01992f022717e8ae758ebc83c49daf/linux/community/patches/fiahod/01-sc_bus0.patch"
         "fm7-21b690f07bc9d6ce3a1ca828fa5fbfffc44082bd.tar.gz::https://github.com/lazzarello/fm7/archive/21b690f07bc9d6ce3a1ca828fa5fbfffc44082bd.tar.gz"
         "giro-22c20a6d79a286b4a4f6bd474a46a2951a08d7c9.tar.gz::https://github.com/juhavaaraniemi/giro/archive/22c20a6d79a286b4a4f6bd474a46a2951a08d7c9.tar.gz"
         "glitchlets-ffd13cd8cadb1965b89b11b31da6689f6031bc93.tar.gz::https://github.com/schollz/glitchlets/archive/ffd13cd8cadb1965b89b11b31da6689f6031bc93.tar.gz"
-        "glitchlets-01-osc_no_slash.patch::https://raw.githubusercontent.com/hjanetzek/norns-ease/bae9e421fc01992f022717e8ae758ebc83c49daf/linux/community/patches/glitchlets/01-osc_no_slash.patch"
-        "glitchlets-02-port_10111.patch::https://raw.githubusercontent.com/hjanetzek/norns-ease/bae9e421fc01992f022717e8ae758ebc83c49daf/linux/community/patches/glitchlets/02-port_10111.patch"
         "glitchlooper-140ad7a1bd13482c074122d0e51de37818d78398.tar.gz::https://github.com/carltesta/glitchlooper/archive/140ad7a1bd13482c074122d0e51de37818d78398.tar.gz"
         "graintopia-2c7efd88adf1b847cdff00cfdb166fdeb8b6953c.tar.gz::https://github.com/schollz/graintopia/archive/2c7efd88adf1b847cdff00cfdb166fdeb8b6953c.tar.gz"
         "scinstaller-985a56beb978aaab30dadee6e422db30a708f1d4.tar.gz::https://github.com/schollz/scinstaller/archive/985a56beb978aaab30dadee6e422db30a708f1d4.tar.gz"
-        "graintopia-01-home_we_sh.patch::https://raw.githubusercontent.com/hjanetzek/norns-ease/bae9e421fc01992f022717e8ae758ebc83c49daf/linux/community/patches/graintopia/01-home_we_sh.patch"
-        "graintopia-02-osc_no_slash.patch::https://raw.githubusercontent.com/hjanetzek/norns-ease/bae9e421fc01992f022717e8ae758ebc83c49daf/linux/community/patches/graintopia/02-osc_no_slash.patch"
-        "graintopia-03-port_10111.patch::https://raw.githubusercontent.com/hjanetzek/norns-ease/bae9e421fc01992f022717e8ae758ebc83c49daf/linux/community/patches/graintopia/03-port_10111.patch"
-        "graintopia-04-sc_bus0.patch::https://raw.githubusercontent.com/hjanetzek/norns-ease/bae9e421fc01992f022717e8ae758ebc83c49daf/linux/community/patches/graintopia/04-sc_bus0.patch"
-        "graintopia-05-sc_server_group.patch::https://raw.githubusercontent.com/hjanetzek/norns-ease/bae9e421fc01992f022717e8ae758ebc83c49daf/linux/community/patches/graintopia/05-sc_server_group.patch"
         "granchild-124adb1c96d3c59a15d03f5c070610456405d7fb.tar.gz::https://github.com/schollz/granchild/archive/124adb1c96d3c59a15d03f5c070610456405d7fb.tar.gz"
         "gridstep-f6a960b442d93db9d7e02bc368db99f1e5c139a3.tar.gz::https://github.com/Quixotic7/gridstep/archive/f6a960b442d93db9d7e02bc368db99f1e5c139a3.tar.gz"
-        "gridstep-01-port_10111.patch::https://raw.githubusercontent.com/hjanetzek/norns-ease/bae9e421fc01992f022717e8ae758ebc83c49daf/linux/community/patches/gridstep/01-port_10111.patch"
         "grurder-daf044e3db0c3f456d36facbe9714eebd1e38014.tar.gz::https://github.com/icco/grurder/archive/daf044e3db0c3f456d36facbe9714eebd1e38014.tar.gz"
         "hachi-e9d807a0a2f501d2dd62f920b615a77fa1ce309b.tar.gz::https://github.com/pangrus/hachi/archive/e9d807a0a2f501d2dd62f920b615a77fa1ce309b.tar.gz"
         "haven-f8d859f3bb19f60f78dfe2adbbdae1cc5bd5f177.tar.gz::https://github.com/tai-studio/haven/archive/f8d859f3bb19f60f78dfe2adbbdae1cc5bd5f177.tar.gz"
         "haze-1d91f35d6dc3dcee814919cee1fbf076a62c9036.tar.gz::https://github.com/szymonkaliski/haze/archive/1d91f35d6dc3dcee814919cee1fbf076a62c9036.tar.gz"
         "icarus-c60ed10bb8f5ae68eeac038e6608cf44c942da51.tar.gz::https://github.com/schollz/icarus/archive/c60ed10bb8f5ae68eeac038e6608cf44c942da51.tar.gz"
-        "icarus-01-osc_no_slash.patch::https://raw.githubusercontent.com/hjanetzek/norns-ease/bae9e421fc01992f022717e8ae758ebc83c49daf/linux/community/patches/icarus/01-osc_no_slash.patch"
-        "icarus-02-port_10111.patch::https://raw.githubusercontent.com/hjanetzek/norns-ease/bae9e421fc01992f022717e8ae758ebc83c49daf/linux/community/patches/icarus/02-port_10111.patch"
-        "icarus-03-sc_bus0.patch::https://raw.githubusercontent.com/hjanetzek/norns-ease/bae9e421fc01992f022717e8ae758ebc83c49daf/linux/community/patches/icarus/03-sc_bus0.patch"
         "internorns-e1eaa29589d7b104286fe6b79e0e24a0e9432462.tar.gz::https://github.com/schollz/internorns/archive/e1eaa29589d7b104286fe6b79e0e24a0e9432462.tar.gz"
-        "internorns-01-osc_no_slash.patch::https://raw.githubusercontent.com/hjanetzek/norns-ease/bae9e421fc01992f022717e8ae758ebc83c49daf/linux/community/patches/internorns/01-osc_no_slash.patch"
-        "internorns-02-port_10111.patch::https://raw.githubusercontent.com/hjanetzek/norns-ease/bae9e421fc01992f022717e8ae758ebc83c49daf/linux/community/patches/internorns/02-port_10111.patch"
-        "internorns-03-sc_bus0.patch::https://raw.githubusercontent.com/hjanetzek/norns-ease/bae9e421fc01992f022717e8ae758ebc83c49daf/linux/community/patches/internorns/03-sc_bus0.patch"
         "islands-5c84d6736656175afbe77efe839e4ee580f1229a.tar.gz::https://github.com/junklight/islands/archive/5c84d6736656175afbe77efe839e4ee580f1229a.tar.gz"
         "kolor-b46f170c9dbd20a1487c257bea5a50ab57a6ef7b.tar.gz::https://github.com/schollz/kolor/archive/b46f170c9dbd20a1487c257bea5a50ab57a6ef7b.tar.gz"
-        "kolor-01-sc_home_we.patch::https://raw.githubusercontent.com/hjanetzek/norns-ease/bae9e421fc01992f022717e8ae758ebc83c49daf/linux/community/patches/kolor/01-sc_home_we.patch"
-        "kolor-02-sc_bus0.patch::https://raw.githubusercontent.com/hjanetzek/norns-ease/bae9e421fc01992f022717e8ae758ebc83c49daf/linux/community/patches/kolor/02-sc_bus0.patch"
         "l_ll__l-18ac17b8f28ebfc73947bc9904e4845ccda09d33.tar.gz::https://github.com/schollz/l_ll__l_/archive/18ac17b8f28ebfc73947bc9904e4845ccda09d33.tar.gz"
-        "l_ll__l-01-osc_no_slash.patch::https://raw.githubusercontent.com/hjanetzek/norns-ease/bae9e421fc01992f022717e8ae758ebc83c49daf/linux/community/patches/l_ll__l/01-osc_no_slash.patch"
-        "l_ll__l-02-port_10111.patch::https://raw.githubusercontent.com/hjanetzek/norns-ease/bae9e421fc01992f022717e8ae758ebc83c49daf/linux/community/patches/l_ll__l/02-port_10111.patch"
-        "l_ll__l-03-sc_home_we.patch::https://raw.githubusercontent.com/hjanetzek/norns-ease/bae9e421fc01992f022717e8ae758ebc83c49daf/linux/community/patches/l_ll__l/03-sc_home_we.patch"
-        "l_ll__l-04-sc_server_group.patch::https://raw.githubusercontent.com/hjanetzek/norns-ease/bae9e421fc01992f022717e8ae758ebc83c49daf/linux/community/patches/l_ll__l/04-sc_server_group.patch"
         "lamellae-8aeb6aac101663f60cd3decc1871ff5456b99cb6.tar.gz::https://github.com/Not-A-Creative/lamellae/archive/8aeb6aac101663f60cd3decc1871ff5456b99cb6.tar.gz"
         "lemniscate-0fae84352aac04109e1c2ba24287b48eefeb7d6b.tar.gz::https://github.com/cachilders/lemniscate/archive/0fae84352aac04109e1c2ba24287b48eefeb7d6b.tar.gz"
-        "lemniscate-01-sc_home_we.patch::https://raw.githubusercontent.com/hjanetzek/norns-ease/bae9e421fc01992f022717e8ae758ebc83c49daf/linux/community/patches/lemniscate/01-sc_home_we.patch"
-        "lemniscate-02-sc_bus0.patch::https://raw.githubusercontent.com/hjanetzek/norns-ease/bae9e421fc01992f022717e8ae758ebc83c49daf/linux/community/patches/lemniscate/02-sc_bus0.patch"
         "leslie-23c33c7e1da95a165f7d0819903020725b166cb8.tar.gz::https://github.com/moapacha/leslie/archive/23c33c7e1da95a165f7d0819903020725b166cb8.tar.gz"
         "lissadron-0d65009f76c275b8969fa8780c8bf0db48b0de98.tar.gz::https://github.com/tai-studio/lissadron/archive/0d65009f76c275b8969fa8780c8bf0db48b0de98.tar.gz"
-        "lissadron-01-sc_open_comment.patch::https://raw.githubusercontent.com/hjanetzek/norns-ease/bae9e421fc01992f022717e8ae758ebc83c49daf/linux/community/patches/lissadron/01-sc_open_comment.patch"
         "loom-25a6459995c3f180cfd12fa75353033a97952115.tar.gz::https://github.com/markwheeler/loom/archive/25a6459995c3f180cfd12fa75353033a97952115.tar.gz"
         "lorenzos-drums-f45001518f627e7ffbe33b1996266026b2f4167b.tar.gz::https://github.com/schollz/lorenzos-drums/archive/f45001518f627e7ffbe33b1996266026b2f4167b.tar.gz"
-        "lorenzos-drums-01-osc_no_slash.patch::https://raw.githubusercontent.com/hjanetzek/norns-ease/bae9e421fc01992f022717e8ae758ebc83c49daf/linux/community/patches/lorenzos-drums/01-osc_no_slash.patch"
-        "lorenzos-drums-02-port_10111.patch::https://raw.githubusercontent.com/hjanetzek/norns-ease/bae9e421fc01992f022717e8ae758ebc83c49daf/linux/community/patches/lorenzos-drums/02-port_10111.patch"
-        "lorenzos-drums-03-sc_home_we.patch::https://raw.githubusercontent.com/hjanetzek/norns-ease/bae9e421fc01992f022717e8ae758ebc83c49daf/linux/community/patches/lorenzos-drums/03-sc_home_we.patch"
-        "lorenzos-drums-04-sc_server_group.patch::https://raw.githubusercontent.com/hjanetzek/norns-ease/bae9e421fc01992f022717e8ae758ebc83c49daf/linux/community/patches/lorenzos-drums/04-sc_server_group.patch"
         "luck-d469280a4315a6224d17d2e7e0136b304b239caa.tar.gz::https://github.com/isabelgk/luck/archive/d469280a4315a6224d17d2e7e0136b304b239caa.tar.gz"
         "magnetar-83a0895fb2363155ae02132bdc2dbd6292f54099.tar.gz::https://github.com/rync/magnetar/archive/83a0895fb2363155ae02132bdc2dbd6292f54099.tar.gz"
         "magpie-7569e0933c089ce38a55206d8b8131499839bfb8.tar.gz::https://github.com/cachilders/magpie/archive/7569e0933c089ce38a55206d8b8131499839bfb8.tar.gz"
@@ -300,27 +251,14 @@ source=("3d-b8b9dc8a10b48d15ada9a9926b04e1bdf4ef516f.tar.gz::https://github.com/
         "midarto-09f1de502f53811747613bcff820b45e1b7375ce.tar.gz::https://github.com/mrglennjones/midarto/archive/09f1de502f53811747613bcff820b45e1b7375ce.tar.gz"
         "molly_the_poly-76cd4dc86f043546e3525c58e09eba688696172c.tar.gz::https://github.com/markwheeler/molly_the_poly/archive/76cd4dc86f043546e3525c58e09eba688696172c.tar.gz"
         "moonraker-02e9278de742a1cc5b59554a718416d4dc118792.tar.gz::https://github.com/schollz/moonraker/archive/02e9278de742a1cc5b59554a718416d4dc118792.tar.gz"
-        "moonraker-01-osc_no_slash.patch::https://raw.githubusercontent.com/hjanetzek/norns-ease/bae9e421fc01992f022717e8ae758ebc83c49daf/linux/community/patches/moonraker/01-osc_no_slash.patch"
-        "moonraker-02-port_10111.patch::https://raw.githubusercontent.com/hjanetzek/norns-ease/bae9e421fc01992f022717e8ae758ebc83c49daf/linux/community/patches/moonraker/02-port_10111.patch"
-        "moonraker-03-sc_bus0.patch::https://raw.githubusercontent.com/hjanetzek/norns-ease/bae9e421fc01992f022717e8ae758ebc83c49daf/linux/community/patches/moonraker/03-sc_bus0.patch"
         "mx.samples-7ec2007aeeea20e8922e94b0b39402302faaaf7b.tar.gz::https://github.com/schollz/mx.samples/archive/7ec2007aeeea20e8922e94b0b39402302faaaf7b.tar.gz"
-        "mx.samples-01-osc_no_slash.patch::https://raw.githubusercontent.com/hjanetzek/norns-ease/bae9e421fc01992f022717e8ae758ebc83c49daf/linux/community/patches/mx.samples/01-osc_no_slash.patch"
-        "mx.samples-02-port_10111.patch::https://raw.githubusercontent.com/hjanetzek/norns-ease/bae9e421fc01992f022717e8ae758ebc83c49daf/linux/community/patches/mx.samples/02-port_10111.patch"
-        "mx.samples-03-sc_bus0.patch::https://raw.githubusercontent.com/hjanetzek/norns-ease/bae9e421fc01992f022717e8ae758ebc83c49daf/linux/community/patches/mx.samples/03-sc_bus0.patch"
         "mx.synths-ada23b839db5cda0cc36110b588a999c79a2cef3.tar.gz::https://github.com/schollz/mx.synths/archive/ada23b839db5cda0cc36110b588a999c79a2cef3.tar.gz"
         "narf-eb7c1a28e98f8797b314eed9edb0f12c8a0fbd4b.tar.gz::https://github.com/rync/NARF/archive/eb7c1a28e98f8797b314eed9edb0f12c8a0fbd4b.tar.gz"
         "nompler-33973b308364298f9f4be4805a9b3e1cfbfaef6a.tar.gz::https://github.com/rync/nompler/archive/33973b308364298f9f4be4805a9b3e1cfbfaef6a.tar.gz"
         "nornsfetch-196becfa63bdf32b4b8f023cad58ed963606c725.tar.gz::https://github.com/tapecanvas/nornsfetch/archive/196becfa63bdf32b4b8f023cad58ed963606c725.tar.gz"
         "o-o-o-c96d644c5b4c75d1b62528609fcdce5e8b9f914f.tar.gz::https://github.com/schollz/o-o-o/archive/c96d644c5b4c75d1b62528609fcdce5e8b9f914f.tar.gz"
-        "o-o-o-01-osc_no_slash.patch::https://raw.githubusercontent.com/hjanetzek/norns-ease/bae9e421fc01992f022717e8ae758ebc83c49daf/linux/community/patches/o-o-o/01-osc_no_slash.patch"
-        "o-o-o-02-port_10111.patch::https://raw.githubusercontent.com/hjanetzek/norns-ease/bae9e421fc01992f022717e8ae758ebc83c49daf/linux/community/patches/o-o-o/02-port_10111.patch"
         "ong-12b23b3c9d7bc68ea45aa51f2eb51170131e13c2.tar.gz::https://github.com/dst78/ong/archive/12b23b3c9d7bc68ea45aa51f2eb51170131e13c2.tar.gz"
-        "ong-01-sc_bus0.patch::https://raw.githubusercontent.com/hjanetzek/norns-ease/bae9e421fc01992f022717e8ae758ebc83c49daf/linux/community/patches/ong/01-sc_bus0.patch"
         "oooooo-67c29d3a3d8eb53e95fe47a20c00b954df2e0023.tar.gz::https://github.com/schollz/oooooo/archive/67c29d3a3d8eb53e95fe47a20c00b954df2e0023.tar.gz"
-        "oooooo-01-osc_no_slash.patch::https://raw.githubusercontent.com/hjanetzek/norns-ease/bae9e421fc01992f022717e8ae758ebc83c49daf/linux/community/patches/oooooo/01-osc_no_slash.patch"
-        "oooooo-02-port_10111.patch::https://raw.githubusercontent.com/hjanetzek/norns-ease/bae9e421fc01992f022717e8ae758ebc83c49daf/linux/community/patches/oooooo/02-port_10111.patch"
-        "oooooo-03-sc_home_we.patch::https://raw.githubusercontent.com/hjanetzek/norns-ease/bae9e421fc01992f022717e8ae758ebc83c49daf/linux/community/patches/oooooo/03-sc_home_we.patch"
-        "oooooo-04-sc_bus0.patch::https://raw.githubusercontent.com/hjanetzek/norns-ease/bae9e421fc01992f022717e8ae758ebc83c49daf/linux/community/patches/oooooo/04-sc_bus0.patch"
         "orbital-f2747a04306be66efa9181f3040f3693e5163129.tar.gz::https://github.com/P1505/orbital/archive/f2747a04306be66efa9181f3040f3693e5163129.tar.gz"
         "ortf-2de4e5d7089098c58e0509cbebab4b80833bff3f.tar.gz::https://github.com/felart/ORTF/archive/2de4e5d7089098c58e0509cbebab4b80833bff3f.tar.gz"
         "p8-57f604030cb03f599fd9c77570f64425e5c964c6.tar.gz::https://github.com/p3r7/p8/archive/57f604030cb03f599fd9c77570f64425e5c964c6.tar.gz"
@@ -329,109 +267,68 @@ source=("3d-b8b9dc8a10b48d15ada9a9926b04e1bdf4ef516f.tar.gz::https://github.com/
         "passersby-0869e1473774c0acbcdcac5920bd362145e07a8d.tar.gz::https://github.com/markwheeler/passersby/archive/0869e1473774c0acbcdcac5920bd362145e07a8d.tar.gz"
         "pedalboard-81f572cd32f72ed01d352b6970de004dc1197a79.tar.gz::https://github.com/21echoes/pedalboard/archive/81f572cd32f72ed01d352b6970de004dc1197a79.tar.gz"
         "phonotype-b7cb9f48c691fcaa2944d74f605efb432679e899.tar.gz::https://github.com/sixolet/phonotype/archive/b7cb9f48c691fcaa2944d74f605efb432679e899.tar.gz"
-        "phonotype-01-port_10111.patch::https://raw.githubusercontent.com/hjanetzek/norns-ease/bae9e421fc01992f022717e8ae758ebc83c49daf/linux/community/patches/phonotype/01-port_10111.patch"
         "pirate-radio-febf00e7524fdf25d11806aadb4e62bb00563ea1.tar.gz::https://github.com/norns-study-group/pirate-radio/archive/febf00e7524fdf25d11806aadb4e62bb00563ea1.tar.gz"
-        "pirate-radio-01-jack_names.patch::https://raw.githubusercontent.com/hjanetzek/norns-ease/bae9e421fc01992f022717e8ae758ebc83c49daf/linux/community/patches/pirate-radio/01-jack_names.patch"
-        "pirate-radio-02-osc_no_slash.patch::https://raw.githubusercontent.com/hjanetzek/norns-ease/bae9e421fc01992f022717e8ae758ebc83c49daf/linux/community/patches/pirate-radio/02-osc_no_slash.patch"
-        "pirate-radio-03-sc_home_we.patch::https://raw.githubusercontent.com/hjanetzek/norns-ease/bae9e421fc01992f022717e8ae758ebc83c49daf/linux/community/patches/pirate-radio/03-sc_home_we.patch"
-        "pirate-radio-04-sc_bus0.patch::https://raw.githubusercontent.com/hjanetzek/norns-ease/bae9e421fc01992f022717e8ae758ebc83c49daf/linux/community/patches/pirate-radio/04-sc_bus0.patch"
         "pitfalls-c5e4074ea91e800806320b8e5db4e9ba040a8ee7.tar.gz::https://github.com/robmckinnon/pitfalls/archive/c5e4074ea91e800806320b8e5db4e9ba040a8ee7.tar.gz"
         "piwip-5d30b4c14b46d4ebb55cc01d74d805e31fffdb64.tar.gz::https://github.com/schollz/piwip/archive/5d30b4c14b46d4ebb55cc01d74d805e31fffdb64.tar.gz"
         "pixels-eb211ede0ee531c216ca5ded9ab62b7aa03d26ec.tar.gz::https://github.com/distropolis/pixels/archive/eb211ede0ee531c216ca5ded9ab62b7aa03d26ec.tar.gz"
-        "pixels-01-sc_bus0.patch::https://raw.githubusercontent.com/hjanetzek/norns-ease/bae9e421fc01992f022717e8ae758ebc83c49daf/linux/community/patches/pixels/01-sc_bus0.patch"
         "plonky-2a7234f4c98c3959bb933e5a86da941fd4816f99.tar.gz::https://github.com/schollz/plonky/archive/2a7234f4c98c3959bb933e5a86da941fd4816f99.tar.gz"
         "ppm_norns-36bf522e366a23487829e321c1ad67131ae240ee.tar.gz::https://github.com/loudnumbers/ppm_norns/archive/36bf522e366a23487829e321c1ad67131ae240ee.tar.gz"
         "qfwfq-15b58334d4d8403ca74b062d998ea8f39e1f4782.tar.gz::https://github.com/cachilders/qfwfq/archive/15b58334d4d8403ca74b062d998ea8f39e1f4782.tar.gz"
         "quence-0dd3224c3af8798807a29f9ce325c52406decc41.tar.gz::https://github.com/millxing/QUENCE/archive/0dd3224c3af8798807a29f9ce325c52406decc41.tar.gz"
         "rachim-2f70ad47551109846f6b9b66f6eb496c43c78b96.tar.gz::https://github.com/schollz/rachim/archive/2f70ad47551109846f6b9b66f6eb496c43c78b96.tar.gz"
-        "rachim-01-sc_bus0.patch::https://raw.githubusercontent.com/hjanetzek/norns-ease/bae9e421fc01992f022717e8ae758ebc83c49daf/linux/community/patches/rachim/01-sc_bus0.patch"
-        "rachim-02-sc_server_group.patch::https://raw.githubusercontent.com/hjanetzek/norns-ease/bae9e421fc01992f022717e8ae758ebc83c49daf/linux/community/patches/rachim/02-sc_server_group.patch"
         "randomizer_typhon-332222020b011885a224ff34f6a2964e235da416.tar.gz::https://github.com/danut007ro/randomizer_typhon/archive/332222020b011885a224ff34f6a2964e235da416.tar.gz"
         "repeater-1b4375743fb3fcc5d432f49ea5919479624c2973.tar.gz::https://github.com/spoitras/repeater/archive/1b4375743fb3fcc5d432f49ea5919479624c2973.tar.gz"
-        "repeater-01-sc_bus0.patch::https://raw.githubusercontent.com/hjanetzek/norns-ease/bae9e421fc01992f022717e8ae758ebc83c49daf/linux/community/patches/repeater/01-sc_bus0.patch"
         "repl-looper-cb9b42ac71085009f4efbd840c9b449acc671bd6.tar.gz::https://github.com/awwaiid/repl-looper/archive/cb9b42ac71085009f4efbd840c9b449acc671bd6.tar.gz"
-        "repl-looper-01-port_10111.patch::https://raw.githubusercontent.com/hjanetzek/norns-ease/bae9e421fc01992f022717e8ae758ebc83c49daf/linux/community/patches/repl-looper/01-port_10111.patch"
         "rpmate-a07521b0a9fa417ef370eaf9f47e078f0453a1b1.tar.gz::https://github.com/p3r7/rpmate/archive/a07521b0a9fa417ef370eaf9f47e078f0453a1b1.tar.gz"
-        "rpmate-01-port_10111.patch::https://raw.githubusercontent.com/hjanetzek/norns-ease/bae9e421fc01992f022717e8ae758ebc83c49daf/linux/community/patches/rpmate/01-port_10111.patch"
         "sampswap-37e3fb3d14bc49bf459c60a677c4265531a8e80e.tar.gz::https://github.com/schollz/sampswap/archive/37e3fb3d14bc49bf459c60a677c4265531a8e80e.tar.gz"
-        "sampswap-01-home_we_sh.patch::https://raw.githubusercontent.com/hjanetzek/norns-ease/bae9e421fc01992f022717e8ae758ebc83c49daf/linux/community/patches/sampswap/01-home_we_sh.patch"
         "schicksalslied-fe974108fb1a8d2fd5b6c94709ef7b3e72a13af3.tar.gz::https://github.com/williamthazard/schicksalslied/archive/fe974108fb1a8d2fd5b6c94709ef7b3e72a13af3.tar.gz"
-        "schicksalslied-01-sc_bus0.patch::https://raw.githubusercontent.com/hjanetzek/norns-ease/bae9e421fc01992f022717e8ae758ebc83c49daf/linux/community/patches/schicksalslied/01-sc_bus0.patch"
-        "schicksalslied-02-plugin_copy.patch::https://raw.githubusercontent.com/hjanetzek/norns-ease/bae9e421fc01992f022717e8ae758ebc83c49daf/linux/community/patches/schicksalslied/02-plugin_copy.patch"
         "scholastic-69f2a5ff2ef7a33f917cc640132e019104ecce5e.tar.gz::https://github.com/adamstaff/scholastic/archive/69f2a5ff2ef7a33f917cc640132e019104ecce5e.tar.gz"
         "seaflex-5882bc6bf190c612f064d2ff2f5d84798eab21b2.tar.gz::https://github.com/lylepmills/seaflex/archive/5882bc6bf190c612f064d2ff2f5d84798eab21b2.tar.gz"
         "serialism-b6cbcc2888332d9135539e164ff3e4018a3b64c3.tar.gz::https://github.com/xmacex/serialism/archive/b6cbcc2888332d9135539e164ff3e4018a3b64c3.tar.gz"
         "shnthsalslied-d8247a4741ca300f67ecfb07925e443b5708413b.tar.gz::https://github.com/williamthazard/shnthsalslied/archive/d8247a4741ca300f67ecfb07925e443b5708413b.tar.gz"
-        "shnthsalslied-01-plugin_copy.patch::https://raw.githubusercontent.com/hjanetzek/norns-ease/bae9e421fc01992f022717e8ae758ebc83c49daf/linux/community/patches/shnthsalslied/01-plugin_copy.patch"
         "sines-1bed5f0935256a75da51a4f013140e5b04cb8971.tar.gz::https://github.com/aidanreilly/sines/archive/1bed5f0935256a75da51a4f013140e5b04cb8971.tar.gz"
         "sonde-4a220ab8d9f9eb5ec3980b4a6be7c371a1023af2.tar.gz::https://github.com/moapacha/sonde/archive/4a220ab8d9f9eb5ec3980b4a6be7c371a1023af2.tar.gz"
         "splnkr-b75e4cb4817cb5134982a99be0fb8a4c10e4768e.tar.gz::https://github.com/jaseknighter/splnkr/archive/b75e4cb4817cb5134982a99be0fb8a4c10e4768e.tar.gz"
-        "splnkr-01-jack_names.patch::https://raw.githubusercontent.com/hjanetzek/norns-ease/bae9e421fc01992f022717e8ae758ebc83c49daf/linux/community/patches/splnkr/01-jack_names.patch"
-        "splnkr-02-sc_bus0.patch::https://raw.githubusercontent.com/hjanetzek/norns-ease/bae9e421fc01992f022717e8ae758ebc83c49daf/linux/community/patches/splnkr/02-sc_bus0.patch"
         "SuperBrain-6e6a66b2cb79dfc104a8bc401bbe3056157ffdf9.tar.gz::https://github.com/BeatRossmy/SuperBrain/archive/6e6a66b2cb79dfc104a8bc401bbe3056157ffdf9.tar.gz"
         "supertonic-c6fff47d08c2dfeb7d49d7c5abdff5bf56e8e57d.tar.gz::https://github.com/schollz/supertonic/archive/c6fff47d08c2dfeb7d49d7c5abdff5bf56e8e57d.tar.gz"
-        "supertonic-01-sc_bus0.patch::https://raw.githubusercontent.com/hjanetzek/norns-ease/bae9e421fc01992f022717e8ae758ebc83c49daf/linux/community/patches/supertonic/01-sc_bus0.patch"
         "synthy-43b92d4d64ddf141b618bbbff0f476c37d74234f.tar.gz::https://github.com/schollz/synthy/archive/43b92d4d64ddf141b618bbbff0f476c37d74234f.tar.gz"
-        "synthy-01-osc_no_slash.patch::https://raw.githubusercontent.com/hjanetzek/norns-ease/bae9e421fc01992f022717e8ae758ebc83c49daf/linux/community/patches/synthy/01-osc_no_slash.patch"
-        "synthy-02-port_10111.patch::https://raw.githubusercontent.com/hjanetzek/norns-ease/bae9e421fc01992f022717e8ae758ebc83c49daf/linux/community/patches/synthy/02-port_10111.patch"
         "tambla-381a0fe603934217631f670995004ccaccc3e1d1.tar.gz::https://github.com/ngwese/tambla/archive/381a0fe603934217631f670995004ccaccc3e1d1.tar.gz"
         "json.lua-ee6abdecb2b35251551027fe71cefbe56e3176da.tar.gz::https://github.com/rxi/json.lua/archive/ee6abdecb2b35251551027fe71cefbe56e3176da.tar.gz"
         "tapedeck-7430f65451c831a8d563b6b9ed52986707d03072.tar.gz::https://github.com/schollz/tapedeck/archive/7430f65451c831a8d563b6b9ed52986707d03072.tar.gz"
-        "tapedeck-01-sc_bus0.patch::https://raw.githubusercontent.com/hjanetzek/norns-ease/bae9e421fc01992f022717e8ae758ebc83c49daf/linux/community/patches/tapedeck/01-sc_bus0.patch"
-        "tapedeck-02-sc_server_group.patch::https://raw.githubusercontent.com/hjanetzek/norns-ease/bae9e421fc01992f022717e8ae758ebc83c49daf/linux/community/patches/tapedeck/02-sc_server_group.patch"
         "thebangs-d027e9f30598e7541b2e78c2891e1a5219c0b8b5.tar.gz::https://github.com/catfact/thebangs/archive/d027e9f30598e7541b2e78c2891e1a5219c0b8b5.tar.gz"
-        "thebangs-01-sc_bus0.patch::https://raw.githubusercontent.com/hjanetzek/norns-ease/bae9e421fc01992f022717e8ae758ebc83c49daf/linux/community/patches/thebangs/01-sc_bus0.patch"
         "Tidbit-3647720a8f46a7e5c353fabaa4020766ab737c9f.tar.gz::https://github.com/markijzerman/tidbit/archive/3647720a8f46a7e5c353fabaa4020766ab737c9f.tar.gz"
         "timber-84c98b9e38024f0466f0e56a74704b4fbcad8969.tar.gz::https://github.com/markwheeler/timber/archive/84c98b9e38024f0466f0e56a74704b4fbcad8969.tar.gz"
-        "timber-01-port_10111.patch::https://raw.githubusercontent.com/hjanetzek/norns-ease/bae9e421fc01992f022717e8ae758ebc83c49daf/linux/community/patches/timber/01-port_10111.patch"
         "tmi-c8e5587b1d4725fe8d6a1ced063e073e74d73fd7.tar.gz::https://github.com/schollz/tmi/archive/c8e5587b1d4725fe8d6a1ced063e073e74d73fd7.tar.gz"
         "triangles-99a1b541a42373c36aa87df92e135f509dcf060a.tar.gz::https://github.com/chrislo/triangles/archive/99a1b541a42373c36aa87df92e135f509dcf060a.tar.gz"
-        "triangles-01-sc_bus0.patch::https://raw.githubusercontent.com/hjanetzek/norns-ease/bae9e421fc01992f022717e8ae758ebc83c49daf/linux/community/patches/triangles/01-sc_bus0.patch"
         "tulpamancer-709cd372ff9eb00f56e6c41f208a1076d06d9da3.tar.gz::https://github.com/northern-information/tulpamancer/archive/709cd372ff9eb00f56e6c41f208a1076d06d9da3.tar.gz"
         "tuner-b016059c14bf24677416550151942e4c64d6b813.tar.gz::https://github.com/markwheeler/tuner/archive/b016059c14bf24677416550151942e4c64d6b813.tar.gz"
         "u-41c99fa68ad4ead8f067a9ab6dbb5fec1505e57f.tar.gz::https://github.com/northern-information/u/archive/41c99fa68ad4ead8f067a9ab6dbb5fec1505e57f.tar.gz"
         "window-crowparator-1a02f84cdb8e6141f01ba6e0d71680799b9481b3.tar.gz::https://github.com/xmacex/window-crowparator/archive/1a02f84cdb8e6141f01ba6e0d71680799b9481b3.tar.gz"
         "wobblewobble-46291711266311c083b075a1d05080bdd9ae7bcb.tar.gz::https://github.com/schollz/wobblewobble/archive/46291711266311c083b075a1d05080bdd9ae7bcb.tar.gz"
-        "wobblewobble-01-osc_no_slash.patch::https://raw.githubusercontent.com/hjanetzek/norns-ease/bae9e421fc01992f022717e8ae758ebc83c49daf/linux/community/patches/wobblewobble/01-osc_no_slash.patch"
-        "wobblewobble-02-port_10111.patch::https://raw.githubusercontent.com/hjanetzek/norns-ease/bae9e421fc01992f022717e8ae758ebc83c49daf/linux/community/patches/wobblewobble/02-port_10111.patch"
         "Ygg-7c0ef3c123145d6fb6829d64fc3752e04d4b7dc0.tar.gz::https://github.com/spgarbet/Ygg/archive/7c0ef3c123145d6fb6829d64fc3752e04d4b7dc0.tar.gz"
-        "yggdrasil-0991adfd46c77886e82a85056f41b03815a01f97.tar.gz::https://github.com/northern-information/yggdrasil/archive/0991adfd46c77886e82a85056f41b03815a01f97.tar.gz")
+        "yggdrasil-0991adfd46c77886e82a85056f41b03815a01f97.tar.gz::https://github.com/northern-information/yggdrasil/archive/0991adfd46c77886e82a85056f41b03815a01f97.tar.gz"
+        "norns-ease-bae9e421fc01992f022717e8ae758ebc83c49daf.tar.gz::https://github.com/hjanetzek/norns-ease/archive/bae9e421fc01992f022717e8ae758ebc83c49daf.tar.gz")
 sha512sums=('3d01ae1e1630fed24f26c0a7bfa87563d8287c6acd75f7f41c357203c837b27618127013f5e034e0eeec80d25516c208a98d69d7fc60ed5e798aabe74a3409e7'
             '0727093769e00cd012c4910276b5295400704b7e0cadb98aff36565c8d767e685fd51d617c596633c6d381e08faab9fd74ca5796ac5f7fc91d5aa6a57e517cfc'
             '529da00a1927816e17d9cea0274b490d83cf326fef75617f0dda7ffa714d231da2a4396a13edd7f9a16a5e72e5d47d980c43041751a247289ef77e67ad369e04'
             '0132059c2d1a8eb06789026193184304a9627b06575dceec23448cc41a4b7166bbd742d530fe7f20eb9d047c751f76a385ac033ad51bbe4c51f1dec0c4c6e6e5'
-            'a2d2ed9295b6e8098d61b2bf7c770812d4ecd3f2cb533d3d9a970f0b9528a175d8c28bad61753a65f69104db2529369a65fabb066f7194ee20d67a0a656c7727'
             '22e9072798f30f93ce5275f761531f6443a3ab3bd5a8ca373fc3c8772315b879d9d37f9334dc37223256094061cc8551f8ff7b5fdfe6a9cbe564629ea86126c8'
-            '80edd476affcee150a82e53ce47455851a5f626153fc7a6f11509d183b4ab56b42c0a1bb5cee3273249ae0d6b56d4118f8200235648ab58ed9b3e63e163aabe5'
-            '5e9842a58ae085537b014329c5d2e3e9f75debcd53a75760d225ab37486d2f62a7040687934d2d3d47ceb66ca5d7ac01960dd89c806b5e463f958b0bef50942e'
-            'ad8cda091a9e1d8abbf69a9a8cd3ce08247cdb61c27546a4ca3fd635b239669591c061ed0d4aa6353a7bd563ab16bff19c5cf3f2cd1d5b4b3f6d97157da1adb3'
             'b65ccbb7c4b71ad3be71c8b92d6aca1f0481c8e5bcd55f64abfcc532d34fe39a50b032b2c232aba15ebe51ed84967bb80add140ba705b7dc83f179889f46c0f2'
-            'b5eaa53e3b0806b2cf96762d741e89b7b0cfe2e7a2fc2b73d2a402411d29aac3fb5ed9d31295b815cf8861442a5937906d35f5335a39b9670ac0027dda24c123'
-            '9728db4a10903d11937a91a89a5ab9a1be45eeb034d17c06335966170d1a615062f02c7b1cc467064d4f9e18e6bad185bc24680923363acadc3a8f2e9cfc5018'
-            'dfc240dd18ed78780adae394381ff1d896553ed54c760862dcc8cbfcbebc18e4fa9a12518564f062a3f301d75afad54651a760e313dc8e1269acf791c1a6cf8e'
-            'a77fd10c15199537ae06a8f7d8b8d1e68c01c3153ed5099bcbcc703d04772cc23a7129b55cde75b6ee16ff04759f081e120d378be55efac036902787298d8a1b'
             '1d23f2990ee65156c3ab5404e41258e1cdfa550c66d1f2aa1df151376f4a56a8263732b84066a26722736843eb69dd430133c1bd61cb2aceb61b5adad94e27ea'
             'fec0b99e80a7c07618fff028c58a2477d7d57e31ace2ee3ae399a88149914612c426d49429dcf8fe930fb51c0555d506639b22b66e9d632511f280b0d92182c2'
             'a405a77a4aec9aabd71a0f8039c8f7dc4505c1b3a3c6b217e86d0541ddd362168cbf58ec14073996d2c7a3fb286c27cbb7c79c6c174d213a69095bc311ddd44c'
-            '38ec47d460a9f821c08a5913799db02c89ffb58123c51f0b298ec69aa322dd289f2e179de7e121346ead83f2c8226ea777f7a5f643c794589525c3572590879f'
             '94b214d94d73637876b469a7ffc750122a10a1a68e0f966aa204a1cdd48d58e77bfc3a89aa2335f4a1142b495631db42834046cf5b5fe3dfd24af8d0e2711a55'
             '9fa393014a144c673476133e4110a0d60734e6f19a91f992e252490473c5c50940a692cab92a64d596ced73e4ce7f46b8cdf963154f9a84a94d3c5209ba2ebb7'
             '2a3e079c42df05f1dfcc27afa9dbda58e9ad626bd685cd0de08777a22bbb024c82c690515246a68f5f22872242e52b0970a7f0afbc9aa76576072c1edfc603b9'
             '9f44f817e172402c9a05233a963b6c12a9842edb1625ae80aca3b6e4a880e608f2ed326bcb75cd039ce58360e8296038df94f48274b0e84e5a07578247137ed8'
-            'e6987470676ac77cb0514855b26af3a5c70d0f42eb03949143290d27535fcdbd2f05e4796ac04518192769572ebb3ee5eec4d20941de776d25f7d614f1eb4448'
             'd0ab3597e01a90fe4a0560c291436e619c4cb59059ea7ab49440df8e95e7e39165a8550fe1c1a3da55ed2f641dd586090b1a3abeb465b1d3ce281f1c49f46aa3'
             '41a8c890d65e57e0fe551512ffdb1ae3f3d7e4bc127fb1fd55381812b94cb0e7ea1023dad9848a9128bb0c66581576849d6d9efd0d339136af99ea7b9afe702f'
             'fae6982679e0bfcd994d990c200dc017954e49c83d41a055d2d6da6899dbd64906b9dd3e6d02266045e82035821bc3aa6e1a1685d5b23c32791677eef1b84943'
             'de886a1777d8b48abb7175d837291bc4b7d0fe6464ef34a840d4997b338b92a502d79dbc0c14128da2c3c38a41d5b9dbf2a37fbae59b25804b59b0f36538ca8a'
             'ffe36d4d711fcad8583e86890d2c3422a5bf790d3c1d8704fc65ef92f5a60de2a279ff474a16cb84e2ed1b2ea934cde4711e09077c2bf33443e72778816e98ea'
-            '94ac84c503a20463414da3659e7169e30814a93a50625dfae17d32299a258e2e775cc588abfe38da8f0916dcdd861904f97120cf5d04127f5dde758f62b030db'
             'c70526d343af0a735b33de257e6c410892e25a31087bff9a205f80a01e2b5fec4a87119b75c8ccea219eb2fb163364a82bb6f74dd56d545c400167f472eda2d5'
             '78b4c1d5a643de93a056f7d2c7731e32894a66a451b326dbef82c5085b33735664d5acf40cc0a991f9c557ecfb57fcd9201d3bc5e6fdbb537f102541ab2c5fe2'
             'bd8e54ee27663d7e9140711e272e87a6d519f7ffba0e762db8896913d8e1a7a35c8a5fb3e4d43ad143b3ea61c7b227699eddf4539ebc443c8deee595d61685c8'
-            'b7f91ab3362757dbe5bc93a44f87b83cb52eb2fd3a86c7a1dd8c20b3958657d739663877b7b032440e11c942726f7469917c15d1bdf14f2e7ecfa5a1a75f208d'
-            'ce4c38476036c0db77e970ca2b91e9244b018712df293e2652a84c07d8c12ea546ae0ad3ee5bd7b0c29a1b41a134e8e25dc665c23d3841a277d4caeff3434dd6'
-            'dcc5d1382fa27ffd239c14349ee3444e88e8499904a64858114dc75c304bef8960120ceded576992873d1a054cf719c060fd275bdac8fc32c0367c0c367422cb'
-            'ceed78d5b10ec7e6e7856262e850babf5157a1bea8dfda9651bf23a868078da6f10cb28a1dbfef4c3e71239eea707798c41df7937c91bf7bb7220e8a00c0c6ee'
             '9deff6b354acf95902cabb628fdff44c4da2c711241dbcb3e7ed32b7054faadb3a3013ab8c327f2c306f9e1b0d1368b19cf4124b2bc2357aa71173f490a524c3'
             'badc9288f86801313de5d90a01d6d74faa4488556dda51b084c56ac11ec8edd6f8c9df768c94b8d8929095a5df40b8ba794bd9fba7f61bf3552d9e408193ff9f'
             '6cf3d29fda6e300ecbe9b8fcb709e40f59dc8cd8ec7d727335c8ac9d65896b536f23fac3e2e4fff755780f114cf4fb85fc86fed6df9b87be17edcf6d4057df28'
@@ -441,74 +338,39 @@ sha512sums=('3d01ae1e1630fed24f26c0a7bfa87563d8287c6acd75f7f41c357203c837b276181
             'a3cf2a62febe6d459513f6ce777101aa697ffdc177a7b81820c8f8fb429d69829a615f2ec122cbaa1dd6de6da13f528c8528281563c3bc147e4f4a4be06477f3'
             'f492a0a686e978286c6bcdb081241eac5b377bea3014c88a206c6c71aa2837fae6e83de32535cc1061054e2fa0d12990bee54db82cb4c01e329f9f3a8883a787'
             '157830980a41f9e6482b5338565353dcdd4a0c34799977cd7d21ae0aabac5176848595b4d4a818ef22067238fde0346f9858640740a55d0434b6f00cd4e0638a'
-            '8414cd68e8bb4810a576661621be9946d21b2e5bbc47ae49fb6f8d23b14986753748786244153a1cc45956a17de4cfc6ae58de4aa2354efb330c23cd1e5042ec'
             '0a5c0d510581e15d142ae9e40766e2c612002a71614084206393b13164d9f8c8bda7ef08e9acdceaf42197bc69296ca47221f37dd0ffc86feb6643c712e28f61'
             '4b4ce2b16ead2345ef239bbbb4f2570f6227f2f293650bcd6adf7121ac933d3d47a85e9f85fce904405ddf6137c97a405ba5fa6c648807086b0b12bf7786b8b6'
-            '46dbcd6ec8b21f10c7599ec6b16890ae1f4a1c6e80928a70d099e89f2540256cb21f2800309ee04246f078cf7f829dd92194bdcb8421e5f5c4418ec299c56f86'
-            '4853a19246bfd6eba370c42bd17db70cc5a41bd6b10ed0884b52f215bef718ec57a57ea1b6a5ec286828377317cfd6c6bd21b98def4d64a6f162a63bcd216318'
             '8e54b06efe713e4e61462ce839ac872d1da55c8302e832aed5f8a3c3ee2bc19c27c89bb7ca003b8a068564ec322ade565d867f9161bb2e803df411194b9ed85c'
             '962ef973991b88854220ed34eeb874f41aff6ad960d67d7e739e11ea215589e1bd2c894fac6d80dbd5709a55ceb04f25d2c64d29e022f906ff1124f9c24f2e08'
-            'd4250eb66e73b4500f299860ec52f412b1941541caf20d968de4fd1b5c1f49d9e5ff455ce0df19d7a9c9655085e7edb234d0ff0b5b24ccf6ad60a919f905efbf'
             'eb68a35049573b186a1b47f9ff20273096386ae75184e0a4db9d4c32a7868436c2b9e0a3d36f667a204009f4ac184d35e6e6859057e93960bf1b8d919642cead'
             '72fa1865d4d1738b20238882823b049d8ef730ce4606f86d39b23757f491a3bdb35b1c03ec08998fb4ac8e4a8339a461741ab263caac9c4193d146003673718d'
             '710337c85fcfebaf86cd4d163c047a131cdeffe40f469c0070abd607baff0fcecae22d87282f807f10f0f8b29ceaf54ae5efaccbf77230e48eeef287bd125c97'
-            'ce8772db53f26d24cf3f17ce47fbc26f142b763be9027f53fb8feae5b744b9ce4816225ac8aaf1993e2e38b8151543fe57272759f2db307d89ee3d00019c1b59'
             '544e886a093754eed09104ff8d1adb23a40691479da7d51d8ab34fa34c6b7dc12e0b08487b1f7c90082c33020a925b43ad21d92a20cdacaf0f3c78cf221f5bdd'
-            'dcf68162bb6bbd0198142d69f0ae3ef7e7b8ad318b5b5ba47ac3e712a1038624f4b3bc6d0148c0264ceada62390ea561897de309a0b52911fd796fc4c6cc105c'
-            '702106e0c82e3c89febc47f2064204a34efd64a1a4add7e35a7cbd9305261acd18cdc3ae132e716d76a50e8f6177afef94c66c72dcd3d765c8cc67f420850090'
             '7d81458fc264c638ac388f674a03d41778de26c1480c10e392ca4aff8c4a887a03fa9cc05cb20c978505bd75b7904372aecbe0ca97e6814e26f4fbae85e53b79'
             '5aebb3e31fe4dbe8c7f5c3b04bd0374a1ab97e8c50e061c8f8ae052e70b8e65c27aae970f9c8752d57934bfc22a651502bff33d5f7090d02ddf17abd86e109e2'
-            '9e25b7d58bc4a5a0cb9d615f4ea5f3b01c66c54f4d40d0ea62b1affdb1479a73eec0fabde2b6d61ccd1bcbd43780d6a1f57c44271b047eb3049bbbd804423947'
             'd57e8c58805d103b5ecf72e2507e03cb5e5e86d004f4e86835e0f343447b67250a7d43d0f89f18c46ab91750ef4783e68f3361599ef724a42db2299f4b0e3d46'
             '28a70ff4a5ea723793d65422d516b47c5e333b2eb9bbf9ef996fad6ad37ae7c964e26b6e635dfcb049f76c503499eed468cc744b811095105ddb74c0605e00ad'
             'e2a9379d0c901246d3299210f32d5604ef560bc2b80a244da0d9adac1c9158eb760476dced9f0f617cc9cffeb7e826b2ab7eee748552e6dac12c775ba43ce8b3'
-            '62ee4da6b6827d62afcac04fbdb0036e129fe252a0c9b7ffd99454fef0dd409c15cc2059d1be1926c6b7602db3f8b5728411a6721420a9b9bfb01ad7fa3bfb47'
-            '238e7b1fc0eaff9269398687d6d3eb5e139141109a5f22ae93223ae9e0c6e49dc48d57473f196230f02db13f7da8a4a07f19029a294641455857d63bd9f7b932'
             'e2bec1b542e83efe69d365f842bfb2d76d8676ec267ef3b23a7140e5ea78d920ce423e36673604f755309b6f1832c7513626f8b84aeee54182f77643269c1ebb'
             '35dc73c684b807879e2a8e3ad12183c17fe52ad13a8862b3d3063f1e8d86d6bf7bd28ddf1801f56b80779cbff4d290141e405d9f6e97310068fb388d72722302'
             'b019a62774590b1e35743ec983ee98907a1331d0827ea6da5cdb242427f6988525e38b27bb582680d595ac995fff34080d5bb460f12b4731d6e2a9e60199e6ee'
-            '01f8e2259a51e14842dbf90fa7ef3107bc1b37cea4edefeb07ad96272a45ed77d974eff12b74d725b543f36a2a3232affb4ec3c2d23cc683ee598d6acfd62d8d'
-            '596c58787a88d985af627c7bb4c1ff0b2d0780b748c85033f188e11bba886f19e126f229dcace85464dc3a0331e6c6ee1524e7c138c22aabd3853a39e766a3da'
-            'c38678762ebce0e3bcf793728be886921ab7b04cc2cb3c4070fa99f4399cd1b4551672f6d581529f16d6c806d5ad2f47b46a3d29adf31bab9398f3522dbad679'
-            '297d18bfdbdaf422ad2e28964e890a2409428e12922b9e28d630f24a1b95357c2695f855d902fd45905b533515594fb9d8b169bd27b7daf8d7536f69c2a6c113'
-            '8a5172acb71c1d08360276f4168646d606f89ec3c78bc414a007fe7a2c38bc6664f9c7953784ec8850e59805b315e2d211f80e831be369e965e96125f6d3e786'
             '5d8f438113a45baa486caa7a9960948044566712ae154d06aca4a5ac82459744edf00fa6092525a79eeb36c5d0e35a4b5293004e41957c92527c43aafdd9a3c4'
             '53a2a41aad84c496ab4939c72ed34efe29dbcc3146a57484acb4e83e44df3718c55cc969edb2ea11ebc3041c071e5d26e06f67d58f5d1b36f2ba5b02acc0cf5b'
-            '5850d79cb75744ccdcdd6c86efa71d655036c5fd29b969f4ea004d6086642752b01a6af56059e27f1d19f551c4e436200d2451831df545e943d0e354dc973fa4'
             'a4616c6108d3dd2269ee0e52d11b109d6cf1167bc7b5967980a33fefff852c5ba87666513b09cad6e9a5d7e21fea7383d880c75c4f045d895390e77085b31330'
             '342fcb11bf747e011059ff7766ac66725a9312237be0a2e3b45658ffb90cc5a80f394e7c8c6e8c4a09a2977cf97e1792a0ce2998ddf495b1e11e64506fd07f59'
             '4060ead9bff981391e378cd80ccaddd4eb3e7d520819b0e6e301eee8ef0d1dbb7cb373b4c16e3436361d06b5fcb073b9a4c7195c3f41e6f1a401af139699aa99'
             '4e76d14ac320d9519f34ebcc60d3b9611d1baa13fe37ec456f42b31052ffa84d9a4e1bd2daf3079a0d18195d49a5806887cb007228c90004630fd570f855085a'
             '00c070fbfe180169de0495a1ead64159ce402325e9149f3217319b8ef47c2484de63745baf43501d8efa35dc1558a5d167695cb59ff57d8e9983e36e291501d2'
-            '798451f3857e7d5f94fa062bd465d04489e822aef6fdf7036689986af3d6f14530ad07379facf2e2c681e8592d65a66d2f673f88d1b4cfbd7091325f21e76d97'
-            '9c14318db725e54a0dc4bfe5c8f1111f3530412d950baa44691fe81044d87731eb663c62c1f70d81158a40695fdc82f002ac836e53d4b360684bb9abc721ef97'
-            '5d0646d6cec8baae5ee6d9691b1bd3f75735a2a1193bd3468de45be9658e72973292bc8f144ddd9354b8f9904c2c1a151f9d3fb240335c766904cdf367a43ec9'
             'eef82faa71f72d4f1b800a539096cd813408c1725aaef15a6c44240fed85cb4cf346b64d09cf7ecafc80e4d814017f93ae95b20e3511f63b60a9cfe1a7be9b43'
-            'cf97789b56d75eb02962c8deb311709104563e02045a069864bf5f901925e73b798386cdff75e2ccffd83deaaee291e5b06f67db23d05576b021818dd90c635d'
-            'b255f70ba3c862827e03d425f74cf00f0076ea467cd0ee07c1501488e4dcaecdff1e78e01a55b50ebaf8269ec4c64fdac1971096dd691a9c2e64f835fd21fe3b'
-            '80979c23828f3798a71930b867ef3e6414ee4fa95ac50601c3c40dcb149cf95c915e7c3bf88258eb5275debb32601e802796e34e7fc4f0da00f40d46bbb3dd0a'
             '79626e36564dfe488441b44fb73e04cc7176b9544bb99d2370f54bd98797feeb616df6bcddc72a8d06c46c5c714b95ff34183aaeaa85e5077c4fa0a04332fca6'
             '269b2a86b3ac4ff006d5d988593b68506f2fa78fc35e0851b184ab432bff3ddd05fac0f878b0b93fdaaea37c1ad538311cc2397dee21920da2f1f42cfa83d0e1'
-            '3a97a77dd822797a215866fead7ffc7fce6e249c7fd9e49de588c1eff820d3d389e15c3c888357c1629e15990804566838834a63b7a455a0b1441393775d5e70'
-            '97fed48f2fbfb633d531299f0157bc5d5aae43021fc6d91dcd6c196a8dccffd929cbc16635c4831ac4e926d050c04dcce5c07ee84d884529ae8c8aa178781920'
             'ebbeda150d62573b9b194e20890b23e14986c6fcf8f044982b7c882d1ea0ab521e026c3df116534aae69ce4be3f15258906f14604589287777f88e69bacedf1e'
-            'dd5b7ec9e3fccd18bbf8049bd2da61304c8ac95c0cf5554ea740335eb92664f03a16ba2a22f36f07b9f739174a07ccdbe4695b80d1903d967074e6d0fe0443a6'
-            'dab37fbfb9c11d4cc6b987cba107f3ac7269a978b903696f7b561aab2515c023805cac35814dc75670d36aafe34c0103ed4f693a15cbbb448da6f6e6afea8f3c'
-            '7ce3d9faff2315ee92f2009d9b23be690f3c52cd426bc399a41324a7908d6541d49325a5aae40bef33dc3360c66214866826f09f0f62e7e73ba7ba168b619573'
-            '6dd59baa85d219d3de29f5c118623b0ddb0ae9a776884afb949b4f6d3c76c06b91a8a708e0dd0d7bdf6cdeb633d92abe4cff0a72275afd7e6e4e3c5f64609c7e'
             '732d20ee703a3448c6a72c2953075d190362e906f256ca533f424cd09a84a9fad1e015d7e0ef5bfd07f986b4aaaf49349bfd922740ea0e487712b59b350d4888'
             '3ee03bf236255e695074317c2c2ecaf2787b71ce5d4abb70815e2b6a68a231f7832b11b14e79e03b826178d5a5728269e5edfaf41f4ca552d491d4376d53ab35'
-            'f891faae5cfffaf9c017b65786c6f59ad0b487079341a3558141289443db781a9de1b6e1670b28dd7aaf669918b4e76b36165ce0898d943ec42e61085b06648a'
-            'ae82a40d2d0fef6ccde9a118c2fee2dc95e09c32604bb2a0d10b71333e3cdb2cb41fb3fd19687297b4947322b5206934b4eda97c22887aa1d0fefe6e6876fe5d'
             '1e349e2a9d3b60b9107fd2b5df67960a34e2447b8332d94d81432f0a7b54ebe901cbfc4e9dd8be20f9845b37ba4d2feabd4935f9cec5c493af79feb8569d3c7c'
             '6280885600a09c9cea35147395c1b1bc2d281b319fabed4b2994b6e47fc3b920c1a4b86a287af68f0342b1601758bfd324de645a90bec9c97f30060b5420bdd6'
-            'c87f8aa0fa888fd656599c63ab715cc28ae0a0cc79802a843da489966242c24f9c3a501bff8bb42cbcff70d9051266d22ac83359cc66e17ebe82ea0ebb5656e5'
             'fb169767815ac7740833095d20ac119899bfe3e122f7c0b7785d1b2e0f40ffba0a14f87f7da963fc1140aae76bc45f266348b1e8f4ed9827ab39d1bbd21afd0e'
             '303b24b1b8159b17ff3c41b5148b7cc3cde38d57a2a3883502cb60daf196df2a9238eacd64bcbc0eebc5d6d5463c7706dbb8735566350fdaab2f7f462f8c74ca'
-            'e2730ad12e8e34bdad53f09eb9b466279c66d05a8baa943b1917512cd2437e677d9188d97ae9be16f8f14db24d3306788f98b8be18303f3729de09c2d351c733'
-            '4578a6d319ede2bef3f5258d8182ef04f67db0df4a823e972f397814901ced6d0e0c3e8e3c444cc84923b2af810feab89bd4e16f7bac61c84265749164d86860'
-            '6e7406efa7059ffba64faa40219a22de6b28a314bb90eaf69becabb32145a9d97a12f1f66138787c38a9b443aaafdbde7e714d68ff9902cd7f5a5b141bed621d'
-            '86330f8ce8f87ddf727e581b302b80495dc9316b6f1e1b08dba672ac040156b8964ad9f68e61697ea350f645eab4b308c63feca34ca39bceb8420bcdb5e66a46'
             '9717ae4ce8e1f8897e002bcee1e56edde267a448297dce5e59046b0cf61c926d110a8a7667dd1c0bab4d9391034195a902486bfa7be7bd8cfa62c8f1e23da7bf'
             '8135aebd6d57fc68a1dbe8f8772e934a13ef0ac5508cffeef669f3212f581a3d7358378b7d1edf7d775b29d271d5bc9cd288a9822d83cff95f3597910c134231'
             'c17817924d68ed87d2ed33425fd22972fa8e0acf3c9b28dc6de6943ca8bf2ef6b7ada5ffaa4ff3cb44d2251b235ff491fd6321ee80af4ddbf0ca59538fcd605f'
@@ -517,27 +379,14 @@ sha512sums=('3d01ae1e1630fed24f26c0a7bfa87563d8287c6acd75f7f41c357203c837b276181
             'bd95f2f8c2c0bd96a4e340c8290a844f870801737bdbdc8edf99e9a7ecd4f13b2a11eb4482a172cf37e3074900b2f9933b90a5d18e63bb91761dff38fa922151'
             'f98386382bd02c8c56fc5492234226422f18ec51426d80d4f707be14cfdf32280c76eb80930e418e1d427d0dd52b9c2710d20f5d677cd41c1165305193a131f9'
             '63dd5e4171a0d6337cb01e4f22cb5cfa156f0c674585e5d56b9764e1ec6b02ac9ce20b0e27a4a67807cc79c3785f482bd30aebb093d35256e91c65679542a29d'
-            'fc63d01d8418e4ee299ab3a93de17a8da232b5a683689efa8d50772f9d73a56667506570a30c94be6d6fbc196aac7d8438d48ab16b101e310daff1f1056f7a62'
-            '4a535817c20f42ecdf43a28155e526af1495dd937894c4a177f98e7de5fcbdb3a854dcedbdc63595c908a90a4fbc2ed99cde98e7ef226e03752a053151d4fbd4'
-            '237732185b33e9e2d4bac1480586860f9886578cf87dfaea718410fd53504a2e230a8bc90e17ee2cf221ca064cdac7fb4274240601474e82edf3b6e4aa7433ed'
             '10f34e90512ee9963d9fa1d5fe31594ce0f35f9eee3b3dac7c57ff8964145f0f2e6d2f2ec0680360e19ec5fa2ab0e7220815d2c79b751120ee105db75f6f2d96'
-            '09147ebddbf50acae0f4bf0d745c029c2c8711bbfd5d6d3b1083ad49e2037ba291d18f490118e700930acc97421405ead418ebbfe189972319d18af83a0c0860'
-            '6d8c22ae9e9301bb5abfc2ef7d91a855e56cc892ae7ae71c6850c65dc134ad4957904c41cdaa2c18657690283371edb602ad469db55ab3506acedd9460710b07'
-            '2bf86bd3e8146f668286cd91d88a0df5147c5e21a93534d8f5532e64be04d13e4281ba1c9a58e6ab4aea949f4c8f3b4147feba2ae5487a65da60dfdeca22652b'
             '3d0bf2fab8abe6fca2797190e3f2ec990cb790a7cd8fb3248846b565ab2410b53a31a95ab020acd81344a157f2b7ee0ef416fa02aac82f40700a5ee396900395'
             'f30c350aba819093603e95af8c3ccee798c29fd1295ef77475dd55f85751a24892bf1ed439287fd43333305d527524af9d3e246deb65e5b78c6b09e719bb7c42'
             '3d214b85b7ad26bcdc9bf009c2f0390242d03624442cc653b7e7e9a5723d41c13f77687233a4d839e9dd12abc03cd2c255166551ee8a597e75db845eb41b2234'
             'ccd103d3b6681f44bfe41dbf67c41322d4e3b244a8ec5d1743c4bc78f350945257b30ca7e958cb3ed6095232df5041f9e94027824887c21a1304884169ad90d6'
             'b3be014228e77fa69d270c007b2827fd2394d64a4d58d0705bdcc04401c7c63ad2ef6321f31adcc0219fc5ef991805936e7bf9954536219fec4fa5feaec78e44'
-            '4dcb248e678e71f96177bfc506952d800b89d9bfe09109fa94a1d7d9583416460eacc3a8793994be66c2b318c62d33dac6b6b5654f0fa8ec28f477ef2732feaa'
-            '0de603e61e96b90aa0a688941fdf2ab8ba0c89cbb3977230a79578b7fe00dde9c9c145cea4ac349a28b3c3a640f203900e0fdcac35d98e11f782c8604315abf1'
             '2d85c05693840d82cb8ae591a465c589ca5d51f78de77438987e4478339e61cc271570330292bf3be6bb60098155897b15aa2adcb6aada40ac9e3ddf4dea23af'
-            '96eeb6e788b75e1df1b8f9ec7d780782997c09c724f5e5966ac4e68a5b5092eed21abcc18042e60385c2555e0068dd9c04d5c73b0cfe55a643a89f226396388b'
             'a57da013f7f312a985d77bd09e690d0ddbcfbc7e83619aeede472a450cc88f1e61340d4a03044dd841177fede6730df256a43abae43dcb540f6b44f1896fd43b'
-            'bf7f9771dc2ffd958f4beb898c474f5bd416b8ee3cb95e09bb47e52beb370eb5a4d5da360bedfc91df058675ed28293e0da0323d17b407d01d448ce59ce339f6'
-            '10b58f5299aaf7eab0e2fec3cb546f7cdc12aafbd5a612ae59151ef474194735b91eb8f9f83d848120f58098483137d5b1f7de1d8a8c498ddb55f52e41dea434'
-            '99fec00ff7c75646beba7e91069b19802fda991db474e4dc059c52cbf9e90ac7d4038c21e3a7490ca4c8d4062947b6545dfd80204a9b1f750a60f56f61660409'
-            'a043010f3a058cd5c258dd33fa82651c13cc1c7522b46de22a8211788e598ddc04275804d80e41a0de34be965777407b077f8cd43f00bd0521fe890465ed7282'
             '07afe037b6925bce11740e637f04733bbe1a26bab2228ce765cb6946d9fb0c540b4c9ae9e6dc677fb5d5bd767004296b3a481ce662bbbf97e20ba67dd9e1935a'
             'fca2878b381399daa4ecd1b9866148734c775750198771f9094425ee0e5793f18fbe067c3da892d868da6509db6d041b8443e2852da60a470da5b8eb53dbbeaa'
             'd2eeb60139c1e2655ddf9311ffff00e740b377aacc2c96a2a8c75e50168fc548b9e288314e48b88b56f3e0afd2ecf749f8031fdb12c5620afa17171679f1e491'
@@ -546,73 +395,47 @@ sha512sums=('3d01ae1e1630fed24f26c0a7bfa87563d8287c6acd75f7f41c357203c837b276181
             '0405a1956ac69c27a9cd1919c54a7ab25caf52b0f8478ec0672b7bcfc6bebaaadbf047213a734dfafb63b56e3a49fdd4571c41c0d7b21befa5eca72b29d5e101'
             'a31795909de04e5f82b2fb20d2bb4375830314ec6b475f28b515aeabe11f63e8ab44b31842b533b90781de3a924740ed247ea449f9627137ef44d0f130c0280d'
             '74e35b6f14cb149493b9204de5849e9f68b023b00baf9ad89dc32d43ddb80fe91807b87ff4518e1d7ed6591f1fed1f171a097938071858834bfea591ad7a9f70'
-            'a3a8316c2d0f773656b9c637ed3405e4d87cbc6e76e43455c6e5761fab181b8042c68a292732c4e9ca6dd4fa3204046247b7a1b51806d5f4e8c661b30a156d9d'
             '5cc954f9c55823de879f0ce04cdccd9860af128c14b72d3193f4db684e1aade369d5a37880358076053c47308006c47a41917574ae301480f1342f986b3f266c'
-            'a3e690d8d6282829c17dcdfbda67ebe9ef79262b48ba0b9b518f7914e0ef9c01708fd2792b3965699f36ffbbfc86e487ce24df41059342eeb70d8ce68196f7b2'
-            '7ca4c97e8badef7cf97243c7eabe077bd1059981eab481a3c1f5d7572484aa5fb2098ba3eb5047d387a27f38b0e0718095d10257813776f9eefae196e778f298'
-            '84dbdcae1817197da091646299d05040cde57b559d71bb0578b1a39152c77b6ae24a482acd75f2db9091ecac758a6d84830e92a1e2b824b19564c2caf383d87b'
-            '5b82e3edf7fe3f5242378cf2da9fc4358e9cb243db5a401b2253610a18ce38f8e274a87f32836c15f0e2891457eb29f6e619048e52f35ec4c6dadb698ece39ca'
             '9bd7827bb4a4da07b5935a5f16f9ed7f0c6364b8c7dcba1be9fdfce9c50023a96cad506ac44c9af01d53d4c699fd6109d2c455d04c84f4290a05f38934c519fa'
             'a4b18c29814b868dd469984875ba08580c6ff907427e6cb1125368cdcdc6f7fc44f1ae97126ca8d45f923450dc87191c439d3646daa89f0f7fde029de292fbc6'
             '39f5d4287a43899e30ce24c549a91055d98078337515539f5434d4448347a5cac5c6a3c783619aa4711c67979275a5da914d63684e669c21e1f6624ee768b933'
-            'bba0d4836372f0c64d63d683f3f5b7579f0259b699821a7645a9a215291256cf841c64e55da4d9d99a5d8bce45607723b480ef4e528e7df6c715b141315f646b'
             '7cd3e3453a56a04f97bbc78fa402fc36aa21b0c1d26339e04b16e07e8dd16cdf543d662b866b6f0ac20e31a187bb93f7666d1926591387fccd2d0b92db8b9b31'
             'eb3d2093db6c79d3f5f749565717b97b7773505c8c912235546727c363621cd558d23ba3f39dd122e0425e2f37f57b2e125b9305faab3766b6e3ed8ecf7dc7f3'
             '99dd74521aad451701cc80e7b3f4ac2da07fb97fc66e5c2deae6f0e95de43e4fcfa2494c4963fbd7695e2839d33f0ce4753dbbb5197e5b0bdff70e62f4b53b6f'
             '0b50aa79cc6abb4e53bae29fcbbd90a87494811b8d074de0890eee2ac0f0ce8d7dd7c9eb40b9892744a8402c2d6de8da66ba2f1ef8bf95118602c37a13a5e652'
             '5a20188e56233ecf9eda7c54652d8398c8a4289d13122c2e59c645dc7f85943b306dba213ca08cb58efea7e03e739e61e82277358df25ec497a4285714ba5b38'
-            '856fc7f1c594004422385f23400bced9c5d6609f433521b9df037ac5de548fa09d60987fc33a7698f3846331f1274f28e35f3a794941ef338a8db31f1024d60f'
-            'a1645a60267f812e58380b4a6290cca55cf421e8554f40fbf597b6bb22c5bb973c1042bb7d9eb3bf676aa6e75c1792e54753b4e6356e6cbc0a6ab7e28bac38ee'
             'c4a4c98d14e57d05a5eaa7c1ba63663585e5b86b855afe5034b6444993bcc9c22f2fa6dfeb243a41161514d120c0a599464dbca4f7cd634fae37bf51dca0ba0b'
             '33fb8bbaa22b5ed6b2ac7ff4e3075ed8dbd5d3f48e5a0f0b1763cac57921e7d5329b81f76ff7465169dca3a4afd89148a72ff7be9ea865ec553cadeac059b45a'
-            'fdfc5f0b9a7a7534c441f530890756d5e02a4d375546f565b96113a115667205d03537ba2615f337eaf2d4f4d3e4208e4a099ac758319540f0c62a78da086dc0'
             'dffa348bfbf92cb8d9de99d80f157bcf8bb56efcb49a038b23fe381cbef0da6354e87cfa9c0863e1bae81a9e326aac7e3d75c5ed668e423663a72f8cc1a7beed'
-            'f36d3510ba3a1d2aa12deb17391c09db1314c1c3273d9c69c5a4a9755b344de960973524d16b71834d81646c842cd6b737cda3a3c319785f0c3b8f9421c348ea'
             '18088d932e89018e7d262cab7b0771a84539bc039659f559284b709f614bfe3900e425880c161246c2cec98b2e133ae748262c0f33329cac361b12a3325a036a'
-            '96b8953ce67ef12e9ea36066fcb2dbb3f86a0f5356dad992684713169b33cab5f286c6abe60465c1fa6034fc69306ad14ac62b759352503921192e2792810829'
             '56fbf3938de7ab1fd420fe5bdf697f659dace016d605ee4cbb43d40132e19fe5494f31048f6c54cf576afd0ec3cb50118eeffbfd9061a852f1199f9f63c069ba'
-            'bf93f6d3f8aea4fce3bf1121738f2d93146e8b264e4bac25cc06428da1ec3094aa2ebbccffb5ac6b787a71ee404ef0625b5ed06e48b9c8d5f39c9f1e98781f1c'
             'c36e830e97216ec073125f385f1e5aef66a0bead895f902f439012be94669e43913d382fe2f133ba3af871c9584f74bca1c9ca308d6da3a1348b85b09a26680d'
-            '8079554952e577e33c3a5bf40acc9e3d569e2400623ecc6679223d5dc0d0116f4a947a53694f18f1191a552e237c66907ee2f411ab5e7270850e8d34b8ec3283'
-            'eda09b0e40aae466536b9805e69d576e9e6e6894313dc51951adc8ab65907348358602ef388ec267635370efde67099d82a1160219136fcb1e6d943bffd1365e'
             'e57ce35b68005419d367666a5bbbe87ba3d19314846b22d1af0de25b2f3cb016a12b23673eb13646ee6517521b450a192536790276e716aa188a7f2263473e1f'
             '36a492425decb3362add5612ccf46a0242907682590ba779d4f9cf24401cee840be9bdd02e5729ce32f40a5cb0a423f90b40f05cb05375d24f809816acbcd5bb'
             '80574ce57c7abe3f3882d6df0a3875bacfc83c67e788dd93502064f058a5b08ac00c2f059d41bda61992ffbf7d235bad6434a457ec784cecc558f271de884b3f'
             '2eb1ab5be091b1b09b1a51395a96bf18b9303d3ae179551b9373a6c72ed332a21ca10673aaeedf0cebaf5895372a110539ad093c71c44c55ad4da832ed3dc7e4'
-            'dc999e07d0fd4bee9c9f7a8f88dc0dcd59623a9e50396f0ad08186470542c03ab643f2625cf0aaa943666e27b1330ba405265d7e60933133e32cf3ae0cdb396c'
             '9c1d024d98937ded516e444869b3e68e628030082c0a82ad90abdc7be314f561485beb4ea01a5962bff61f566cc7119f4140f4d80da7e7b5abb0045eefa97b53'
             '0b72ab90230946c88037d4b8cee650646507692460f1b6a6b7f7ac1f908c7b0338d706bdc9625787ba1c6c856846763a4b717d8e2b5bdead0712be25813e99c8'
             'c5ca61f8c61b8ea6f93007569c2a540def6586add1ad21b18d9246176273636ccdca886e6fff4cf3fcc78f8bedfca15aa370aaa0083b85dd0faaab82fe8317e2'
-            'bbadedac70cf4bf0be4acd1015375d4f9af4f037b471550e3c8e7c77c9a5191924c3aa2be3af62c6feb56a5be0030c1490e4239e516b8a5ce82f5f457b493175'
-            '5b845388e49e1a204e43456468265eb10e502e5b534e3cb3722fe27700c7b31eaa711240838797bfb32f6ad950c88f0fa7e03c6ab4caf1c2a20dac16fbfa0201'
             '85831580304eb7adc97fb27124d97679121e781caa7a33b7862abd076e98bd3ebd9538516a30133cc4bb00acb737ad127d6c5d72927237406dbcbb0d9660249a'
             'd5821fcbe1a539386ab23c4c2f34b3a53530f25b21f9c4444190e1b3a484c6d7fda27f1e4ef1da185a22b364a54ff339916bf34723acdf8aee4b8e1d1e02879a'
-            '008581b0c5e257d303dfd41447b1fd659c527b2c60fdea195da0fabad95fc956f27e48873ecd5ebb80e294ec042a5584a0f57ee7373eacd874a71a185fb12737'
             '3b95e80420c39d83f83e4c2728cecfcaaf8215b2fd74098ce4352d38ea64965f2341ff55df6a83c57dc3cfd573d5d904b58e47ae55cfd637aee94622ba5f9476'
-            '8205be2e3ea50747fded3f8b2e2daca591daf182c9bee47542e1e2a66aabb9d01e47b6f82ada07c63e7290c4d3435eb5e3936cfa50f0aac9aee5ef21f51389fe'
-            'ed1bfb51b9a93f91216f0cf21f80a212fadbaed0d28c3178f53b7c5e64c1eeff35273bc79ce03793086303ddc2a46004b42b2fb08e25c0b293a89a9997ac46bf'
             '5397aa65e605102322f1c8087819f6a47e5afbaff54b1cb628c376632ef44d11f6f75aff6d50f4a08a07a0c78bb91be7b50e81b5ba2cc03e0654366e73852ed4'
             'b9913f4777d47ebbc63cf8c64a45ab7eba8d3b272155026772083ba52947610cec16e15148f17c538a78d7f377b7629f9ea7e343e5bac42628eafd4a45954d50'
             '9efdceda95d66fda07c69c41fc8575a5c9a2b51a8c2e97377844edfafb06d63482e51526b421f2459d5b08d4a480dc08d49889b434da030a577022925ec854d9'
-            '31eef4b7e682173dbbeacaa21df016724a3928927f8aaaf09e3beb62b79eb50e0172cbb4d5786444a003261a32bd25d3cce669d75802e9ab49b9d4c8dff9034d'
-            '1f597442bde662f12170f6ed481a88bc2d3a71b020f97513cabae813b9b2f7599622f0e151df427a41acf0ddf32295ca9079623d867be88d0265ae4f54581068'
             '31855bbeb66f23b3dbc84638729a14f64657c2911a96b2570132982283de7ec252ebe37763ea0811d198233cb8f4e58402cc5cb09801da8d5a1aff26b167e31c'
-            '4eb03854e85c1fabbb861f97b3f544f5886940b75ae232830e4d70da711201cc7c5ab5ce31b2bd781ea91ff53ed0a7fbf1cf6ae96e168452f2216e753ced21ef'
             '49b80708dd2e1be5e603084e3522a8ae7a2f53b15ed7028719f2cacef31dcc851c66163238c6d58d1e061c3bb64897a324ac93726503e5fbc48c2a5d2106c4c9'
             '54a420ce0203c7813deb9e68dc979fe8b05d4e01be8f99a084f87070d297da9a8518c78024fc062b75509faaf31bc2f3bd9e92b3ab25048e22f2daaa28cce751'
-            '00fd78ffcda1c1c05f4398b8810eaadcda757cc75a27f88fd939ab018e4e0d249718b0618f0a8518d088ab5fe64005d902cb9f3586f630c1d0701d3f67878691'
             'd302d13aab5447b53c87758b8efcfea0017b290d9dd3852f8ec2dcbcecc1b20173e4acf6ec93d0d27c0f96cdd7ba827e1a2bae0384795e78fa14ed83c7feeee5'
             '3bb9eddaacff8e3187f5e607591a39970ec291fd22c3a9880a9fe65ddbf7ad7bc0e668ada6e95fc6efa28ec78960c8316959292917517925e0b55bc5b672324d'
-            '94936dd1b13c08b1b8e414ea90e1637ac93ef335072a34ca6e31c520f2be393181f22c85fbae1953c35cd6ad7123cda1a3a974159f68da834ce3da50175f6286'
             'c9a5de62b353ab224f2e0c54809a7865a0267b3b98013a07f63d966d75f4c3d1eaedad153faf001c8ca67108bf6eae50c480ec524cfcf986774e1f6555a34aa1'
             '173b7e8e3d1f8f9ef666ce6426b4c9a0acb235ed89a261ac2f255ecaf19d8a9ba969a2a2d31f63cfb0ddcbe6583ff6fb75595833c7d7a5ce83fbd084b2aa3843'
             '0ec4d7862b3492848e98b9b70ae09d45dfc27a9bfd4963d596ae2779c728cff48f3b8adb612ee7a1fe403c1421c72b0d82037a48a0a4855b392597fb1b129285'
             '64a3619965b7284204be20e6e2b32be285b2aaf91e6715e290cd0ff1ddfab7ded6b725ca6ffeba110af759f588580eb5fbfa443a34ccbbf042dc0f9b077747a1'
             '2c3e2e92e1c6320bf0f1ca5abc2a828db95f6abf65da20cf6ee1aa0281f5a14451b38934fe8caa3da12c902ef765a025fddb7a892ded2c3fb79931b071b1892c'
-            '3f7d573fea5a8083e073e6889f81f405ea0ad92503878559baf7e2952f6d6f3766f9b8dc009109ea1150827a6ae6ae4f3be4715a3fc39437954628ded916cf4f'
-            'b7cf6332c2bad4a1a50078eaba9a2e01da5ed6a2cefb359f024e83d59c3b9b9e6bb66695cbb7e3cf569b1f9418ed80b478638c7d3b0df1f46119ce8ed213d391'
             'abbf0ee4943e9809e7f424cdfe789c1516a23fae03d4977eeeffe52de44a8b762db98c5afa8c901642adc60619681b65430fa8b8d5a19b826d80ae63dc2c7e22'
-            '5c0d2cfac612833c6f6dde36c9af150df49b210af1ccc9779bb436e28458d16589f74d487b8b5cf14ba2e15299b5f073596c7866c33b9959b64d63c8ef55fc86')
+            '5c0d2cfac612833c6f6dde36c9af150df49b210af1ccc9779bb436e28458d16589f74d487b8b5cf14ba2e15299b5f073596c7866c33b9959b64d63c8ef55fc86'
+            '3ea0d141c5eb8f63cc9bc0b06030b852df7051a2545a74ae387739893ff9cb89abe84bb4e16ad0b43386c5e6322c3fe0c3aea2a8d85a3e5e7f24159819edd1ea')
 
 # _sub TREE PATH FROM: a git submodule's archive into its place (copied: archives may be shared)
 _sub() {
@@ -635,115 +458,116 @@ _put() {
 
 prepare() {
 	cd "$srcdir"
+	local p="$srcdir"/norns-ease-bae9e421fc01992f022717e8ae758ebc83c49daf/linux/community
 	rm acid-test-ad3e2f9ef5202c52cb262d11620c240bb7a89a92/lib/cjson.so
-	patch -d acid-test-ad3e2f9ef5202c52cb262d11620c240bb7a89a92 -p1 -i "$srcdir"/acid-test-01-sc_bus0.patch
+	patch -d acid-test-ad3e2f9ef5202c52cb262d11620c240bb7a89a92 -p1 -i "$p"/patches/acid-test/01-sc_bus0.patch
 	rm acrostic-d3aee8c0937e566df41146835ccb58d0f0cea721/lib/cjson.so
-	patch -d acrostic-d3aee8c0937e566df41146835ccb58d0f0cea721 -p1 -i "$srcdir"/acrostic-01-osc_no_slash.patch
-	patch -d acrostic-d3aee8c0937e566df41146835ccb58d0f0cea721 -p1 -i "$srcdir"/acrostic-02-port_10111.patch
-	patch -d acrostic-d3aee8c0937e566df41146835ccb58d0f0cea721 -p1 -i "$srcdir"/acrostic-03-sc_bus0.patch
-	patch -d amen-630bf8c0a275236353e64a3b106d6d56ffdb77b3 -p1 -i "$srcdir"/amen-01-osc_no_slash.patch
-	patch -d amen-630bf8c0a275236353e64a3b106d6d56ffdb77b3 -p1 -i "$srcdir"/amen-02-port_10111.patch
-	patch -d amen-630bf8c0a275236353e64a3b106d6d56ffdb77b3 -p1 -i "$srcdir"/amen-03-sc_home_we.patch
-	patch -d amen-630bf8c0a275236353e64a3b106d6d56ffdb77b3 -p1 -i "$srcdir"/amen-04-sc_bus0.patch
-	patch -d asterion-e9fb465469aa17e4254009a43585d0e9f0cd66b0 -p1 -i "$srcdir"/asterion-01-sc_bus0.patch
-	patch -d bakeneko-c06b368a0aaf6abffbbe52a290f45c86d195774f -p1 -i "$srcdir"/bakeneko-01-sc_bus0.patch
+	patch -d acrostic-d3aee8c0937e566df41146835ccb58d0f0cea721 -p1 -i "$p"/patches/acrostic/01-osc_no_slash.patch
+	patch -d acrostic-d3aee8c0937e566df41146835ccb58d0f0cea721 -p1 -i "$p"/patches/acrostic/02-port_10111.patch
+	patch -d acrostic-d3aee8c0937e566df41146835ccb58d0f0cea721 -p1 -i "$p"/patches/acrostic/03-sc_bus0.patch
+	patch -d amen-630bf8c0a275236353e64a3b106d6d56ffdb77b3 -p1 -i "$p"/patches/amen/01-osc_no_slash.patch
+	patch -d amen-630bf8c0a275236353e64a3b106d6d56ffdb77b3 -p1 -i "$p"/patches/amen/02-port_10111.patch
+	patch -d amen-630bf8c0a275236353e64a3b106d6d56ffdb77b3 -p1 -i "$p"/patches/amen/03-sc_home_we.patch
+	patch -d amen-630bf8c0a275236353e64a3b106d6d56ffdb77b3 -p1 -i "$p"/patches/amen/04-sc_bus0.patch
+	patch -d asterion-e9fb465469aa17e4254009a43585d0e9f0cd66b0 -p1 -i "$p"/patches/asterion/01-sc_bus0.patch
+	patch -d bakeneko-c06b368a0aaf6abffbbe52a290f45c86d195774f -p1 -i "$p"/patches/bakeneko/01-sc_bus0.patch
 	rm bitters-e94dca0217429177fff3b9959f0f304578df26a2/ignore/PulsePTR_scsynth.so
 	rm bitters-e94dca0217429177fff3b9959f0f304578df26a2/ignore/TrianglePTR_scsynth.so
-	patch -d bitters-e94dca0217429177fff3b9959f0f304578df26a2 -p1 -i "$srcdir"/bitters-01-plugin_copy.patch
-	patch -d bloom-7dae4dccfbc8c4efe58d11976b53ad9a041d6deb -p1 -i "$srcdir"/bloom-01-port_10111.patch
-	patch -d bloom-7dae4dccfbc8c4efe58d11976b53ad9a041d6deb -p1 -i "$srcdir"/bloom-02-sc_home_we.patch
-	patch -d bloom-7dae4dccfbc8c4efe58d11976b53ad9a041d6deb -p1 -i "$srcdir"/bloom-03-sc_bus0.patch
-	patch -d bloom-7dae4dccfbc8c4efe58d11976b53ad9a041d6deb -p1 -i "$srcdir"/bloom-04-sc_server_group.patch
-	patch -d downtown-f995734abf106f6967b848408f09615ac33034c7 -p1 -i "$srcdir"/downtown-01-sc_home_we.patch
-	patch -d dronecaster-b33edd1793e060e0bc156502cae3aab623cb06e7 -p1 -i "$srcdir"/dronecaster-01-port_10111.patch
-	patch -d dronecaster-b33edd1793e060e0bc156502cae3aab623cb06e7 -p1 -i "$srcdir"/dronecaster-02-sc_home_we.patch
-	patch -d Duatone-271ffde0f4dbccf8fcf359be849d64fd43fd04ba -p1 -i "$srcdir"/duatone-01-sc_bus0.patch
-	patch -d eterna-7ce0d835c27fc08e2d47dbb9ad3d295a9f7600a3 -p1 -i "$srcdir"/eterna-01-port_10111.patch
+	patch -d bitters-e94dca0217429177fff3b9959f0f304578df26a2 -p1 -i "$p"/patches/bitters/01-plugin_copy.patch
+	patch -d bloom-7dae4dccfbc8c4efe58d11976b53ad9a041d6deb -p1 -i "$p"/patches/bloom/01-port_10111.patch
+	patch -d bloom-7dae4dccfbc8c4efe58d11976b53ad9a041d6deb -p1 -i "$p"/patches/bloom/02-sc_home_we.patch
+	patch -d bloom-7dae4dccfbc8c4efe58d11976b53ad9a041d6deb -p1 -i "$p"/patches/bloom/03-sc_bus0.patch
+	patch -d bloom-7dae4dccfbc8c4efe58d11976b53ad9a041d6deb -p1 -i "$p"/patches/bloom/04-sc_server_group.patch
+	patch -d downtown-f995734abf106f6967b848408f09615ac33034c7 -p1 -i "$p"/patches/downtown/01-sc_home_we.patch
+	patch -d dronecaster-b33edd1793e060e0bc156502cae3aab623cb06e7 -p1 -i "$p"/patches/dronecaster/01-port_10111.patch
+	patch -d dronecaster-b33edd1793e060e0bc156502cae3aab623cb06e7 -p1 -i "$p"/patches/dronecaster/02-sc_home_we.patch
+	patch -d Duatone-271ffde0f4dbccf8fcf359be849d64fd43fd04ba -p1 -i "$p"/patches/duatone/01-sc_bus0.patch
+	patch -d eterna-7ce0d835c27fc08e2d47dbb9ad3d295a9f7600a3 -p1 -i "$p"/patches/eterna/01-port_10111.patch
 	rm faeng-2882d4e2fbabe4a02a7d2df34ef4d3d0fe3ee262/lib/ignore/FormantTriPTR_scsynth.so
 	rm faeng-2882d4e2fbabe4a02a7d2df34ef4d3d0fe3ee262/lib/ignore/PulsePTR_scsynth.so
-	patch -d faeng-2882d4e2fbabe4a02a7d2df34ef4d3d0fe3ee262 -p1 -i "$srcdir"/faeng-01-plugin_copy.patch
-	patch -d faeng-2882d4e2fbabe4a02a7d2df34ef4d3d0fe3ee262 -p1 -i "$srcdir"/faeng-02-lattice.patch
-	patch -d fiahod-0e790e5805e448ee5a7243e8dcf3e69e0aa5c376 -p1 -i "$srcdir"/fiahod-01-sc_bus0.patch
-	patch -d glitchlets-ffd13cd8cadb1965b89b11b31da6689f6031bc93 -p1 -i "$srcdir"/glitchlets-01-osc_no_slash.patch
-	patch -d glitchlets-ffd13cd8cadb1965b89b11b31da6689f6031bc93 -p1 -i "$srcdir"/glitchlets-02-port_10111.patch
+	patch -d faeng-2882d4e2fbabe4a02a7d2df34ef4d3d0fe3ee262 -p1 -i "$p"/patches/faeng/01-plugin_copy.patch
+	patch -d faeng-2882d4e2fbabe4a02a7d2df34ef4d3d0fe3ee262 -p1 -i "$p"/patches/faeng/02-lattice.patch
+	patch -d fiahod-0e790e5805e448ee5a7243e8dcf3e69e0aa5c376 -p1 -i "$p"/patches/fiahod/01-sc_bus0.patch
+	patch -d glitchlets-ffd13cd8cadb1965b89b11b31da6689f6031bc93 -p1 -i "$p"/patches/glitchlets/01-osc_no_slash.patch
+	patch -d glitchlets-ffd13cd8cadb1965b89b11b31da6689f6031bc93 -p1 -i "$p"/patches/glitchlets/02-port_10111.patch
 	_sub graintopia-2c7efd88adf1b847cdff00cfdb166fdeb8b6953c lib/scinstaller scinstaller-985a56beb978aaab30dadee6e422db30a708f1d4
 	rm graintopia-2c7efd88adf1b847cdff00cfdb166fdeb8b6953c/lib/cjson.so
-	patch -d graintopia-2c7efd88adf1b847cdff00cfdb166fdeb8b6953c -p1 -i "$srcdir"/graintopia-01-home_we_sh.patch
-	patch -d graintopia-2c7efd88adf1b847cdff00cfdb166fdeb8b6953c -p1 -i "$srcdir"/graintopia-02-osc_no_slash.patch
-	patch -d graintopia-2c7efd88adf1b847cdff00cfdb166fdeb8b6953c -p1 -i "$srcdir"/graintopia-03-port_10111.patch
-	patch -d graintopia-2c7efd88adf1b847cdff00cfdb166fdeb8b6953c -p1 -i "$srcdir"/graintopia-04-sc_bus0.patch
-	patch -d graintopia-2c7efd88adf1b847cdff00cfdb166fdeb8b6953c -p1 -i "$srcdir"/graintopia-05-sc_server_group.patch
-	patch -d gridstep-f6a960b442d93db9d7e02bc368db99f1e5c139a3 -p1 -i "$srcdir"/gridstep-01-port_10111.patch
-	patch -d icarus-c60ed10bb8f5ae68eeac038e6608cf44c942da51 -p1 -i "$srcdir"/icarus-01-osc_no_slash.patch
-	patch -d icarus-c60ed10bb8f5ae68eeac038e6608cf44c942da51 -p1 -i "$srcdir"/icarus-02-port_10111.patch
-	patch -d icarus-c60ed10bb8f5ae68eeac038e6608cf44c942da51 -p1 -i "$srcdir"/icarus-03-sc_bus0.patch
-	patch -d internorns-e1eaa29589d7b104286fe6b79e0e24a0e9432462 -p1 -i "$srcdir"/internorns-01-osc_no_slash.patch
-	patch -d internorns-e1eaa29589d7b104286fe6b79e0e24a0e9432462 -p1 -i "$srcdir"/internorns-02-port_10111.patch
-	patch -d internorns-e1eaa29589d7b104286fe6b79e0e24a0e9432462 -p1 -i "$srcdir"/internorns-03-sc_bus0.patch
+	patch -d graintopia-2c7efd88adf1b847cdff00cfdb166fdeb8b6953c -p1 -i "$p"/patches/graintopia/01-home_we_sh.patch
+	patch -d graintopia-2c7efd88adf1b847cdff00cfdb166fdeb8b6953c -p1 -i "$p"/patches/graintopia/02-osc_no_slash.patch
+	patch -d graintopia-2c7efd88adf1b847cdff00cfdb166fdeb8b6953c -p1 -i "$p"/patches/graintopia/03-port_10111.patch
+	patch -d graintopia-2c7efd88adf1b847cdff00cfdb166fdeb8b6953c -p1 -i "$p"/patches/graintopia/04-sc_bus0.patch
+	patch -d graintopia-2c7efd88adf1b847cdff00cfdb166fdeb8b6953c -p1 -i "$p"/patches/graintopia/05-sc_server_group.patch
+	patch -d gridstep-f6a960b442d93db9d7e02bc368db99f1e5c139a3 -p1 -i "$p"/patches/gridstep/01-port_10111.patch
+	patch -d icarus-c60ed10bb8f5ae68eeac038e6608cf44c942da51 -p1 -i "$p"/patches/icarus/01-osc_no_slash.patch
+	patch -d icarus-c60ed10bb8f5ae68eeac038e6608cf44c942da51 -p1 -i "$p"/patches/icarus/02-port_10111.patch
+	patch -d icarus-c60ed10bb8f5ae68eeac038e6608cf44c942da51 -p1 -i "$p"/patches/icarus/03-sc_bus0.patch
+	patch -d internorns-e1eaa29589d7b104286fe6b79e0e24a0e9432462 -p1 -i "$p"/patches/internorns/01-osc_no_slash.patch
+	patch -d internorns-e1eaa29589d7b104286fe6b79e0e24a0e9432462 -p1 -i "$p"/patches/internorns/02-port_10111.patch
+	patch -d internorns-e1eaa29589d7b104286fe6b79e0e24a0e9432462 -p1 -i "$p"/patches/internorns/03-sc_bus0.patch
 	rm kolor-b46f170c9dbd20a1487c257bea5a50ab57a6ef7b/lib/cjson.so
-	patch -d kolor-b46f170c9dbd20a1487c257bea5a50ab57a6ef7b -p1 -i "$srcdir"/kolor-01-sc_home_we.patch
-	patch -d kolor-b46f170c9dbd20a1487c257bea5a50ab57a6ef7b -p1 -i "$srcdir"/kolor-02-sc_bus0.patch
-	patch -d l_ll__l_-18ac17b8f28ebfc73947bc9904e4845ccda09d33 -p1 -i "$srcdir"/l_ll__l-01-osc_no_slash.patch
-	patch -d l_ll__l_-18ac17b8f28ebfc73947bc9904e4845ccda09d33 -p1 -i "$srcdir"/l_ll__l-02-port_10111.patch
-	patch -d l_ll__l_-18ac17b8f28ebfc73947bc9904e4845ccda09d33 -p1 -i "$srcdir"/l_ll__l-03-sc_home_we.patch
-	patch -d l_ll__l_-18ac17b8f28ebfc73947bc9904e4845ccda09d33 -p1 -i "$srcdir"/l_ll__l-04-sc_server_group.patch
-	patch -d lemniscate-0fae84352aac04109e1c2ba24287b48eefeb7d6b -p1 -i "$srcdir"/lemniscate-01-sc_home_we.patch
-	patch -d lemniscate-0fae84352aac04109e1c2ba24287b48eefeb7d6b -p1 -i "$srcdir"/lemniscate-02-sc_bus0.patch
-	patch -d lissadron-0d65009f76c275b8969fa8780c8bf0db48b0de98 -p1 -i "$srcdir"/lissadron-01-sc_open_comment.patch
+	patch -d kolor-b46f170c9dbd20a1487c257bea5a50ab57a6ef7b -p1 -i "$p"/patches/kolor/01-sc_home_we.patch
+	patch -d kolor-b46f170c9dbd20a1487c257bea5a50ab57a6ef7b -p1 -i "$p"/patches/kolor/02-sc_bus0.patch
+	patch -d l_ll__l_-18ac17b8f28ebfc73947bc9904e4845ccda09d33 -p1 -i "$p"/patches/l_ll__l/01-osc_no_slash.patch
+	patch -d l_ll__l_-18ac17b8f28ebfc73947bc9904e4845ccda09d33 -p1 -i "$p"/patches/l_ll__l/02-port_10111.patch
+	patch -d l_ll__l_-18ac17b8f28ebfc73947bc9904e4845ccda09d33 -p1 -i "$p"/patches/l_ll__l/03-sc_home_we.patch
+	patch -d l_ll__l_-18ac17b8f28ebfc73947bc9904e4845ccda09d33 -p1 -i "$p"/patches/l_ll__l/04-sc_server_group.patch
+	patch -d lemniscate-0fae84352aac04109e1c2ba24287b48eefeb7d6b -p1 -i "$p"/patches/lemniscate/01-sc_home_we.patch
+	patch -d lemniscate-0fae84352aac04109e1c2ba24287b48eefeb7d6b -p1 -i "$p"/patches/lemniscate/02-sc_bus0.patch
+	patch -d lissadron-0d65009f76c275b8969fa8780c8bf0db48b0de98 -p1 -i "$p"/patches/lissadron/01-sc_open_comment.patch
 	rm lorenzos-drums-f45001518f627e7ffbe33b1996266026b2f4167b/lib/cjson.so
-	patch -d lorenzos-drums-f45001518f627e7ffbe33b1996266026b2f4167b -p1 -i "$srcdir"/lorenzos-drums-01-osc_no_slash.patch
-	patch -d lorenzos-drums-f45001518f627e7ffbe33b1996266026b2f4167b -p1 -i "$srcdir"/lorenzos-drums-02-port_10111.patch
-	patch -d lorenzos-drums-f45001518f627e7ffbe33b1996266026b2f4167b -p1 -i "$srcdir"/lorenzos-drums-03-sc_home_we.patch
-	patch -d lorenzos-drums-f45001518f627e7ffbe33b1996266026b2f4167b -p1 -i "$srcdir"/lorenzos-drums-04-sc_server_group.patch
+	patch -d lorenzos-drums-f45001518f627e7ffbe33b1996266026b2f4167b -p1 -i "$p"/patches/lorenzos-drums/01-osc_no_slash.patch
+	patch -d lorenzos-drums-f45001518f627e7ffbe33b1996266026b2f4167b -p1 -i "$p"/patches/lorenzos-drums/02-port_10111.patch
+	patch -d lorenzos-drums-f45001518f627e7ffbe33b1996266026b2f4167b -p1 -i "$p"/patches/lorenzos-drums/03-sc_home_we.patch
+	patch -d lorenzos-drums-f45001518f627e7ffbe33b1996266026b2f4167b -p1 -i "$p"/patches/lorenzos-drums/04-sc_server_group.patch
 	rm moonraker-02e9278de742a1cc5b59554a718416d4dc118792/lib/cjson.so
-	patch -d moonraker-02e9278de742a1cc5b59554a718416d4dc118792 -p1 -i "$srcdir"/moonraker-01-osc_no_slash.patch
-	patch -d moonraker-02e9278de742a1cc5b59554a718416d4dc118792 -p1 -i "$srcdir"/moonraker-02-port_10111.patch
-	patch -d moonraker-02e9278de742a1cc5b59554a718416d4dc118792 -p1 -i "$srcdir"/moonraker-03-sc_bus0.patch
-	patch -d mx.samples-7ec2007aeeea20e8922e94b0b39402302faaaf7b -p1 -i "$srcdir"/mx.samples-01-osc_no_slash.patch
-	patch -d mx.samples-7ec2007aeeea20e8922e94b0b39402302faaaf7b -p1 -i "$srcdir"/mx.samples-02-port_10111.patch
-	patch -d mx.samples-7ec2007aeeea20e8922e94b0b39402302faaaf7b -p1 -i "$srcdir"/mx.samples-03-sc_bus0.patch
+	patch -d moonraker-02e9278de742a1cc5b59554a718416d4dc118792 -p1 -i "$p"/patches/moonraker/01-osc_no_slash.patch
+	patch -d moonraker-02e9278de742a1cc5b59554a718416d4dc118792 -p1 -i "$p"/patches/moonraker/02-port_10111.patch
+	patch -d moonraker-02e9278de742a1cc5b59554a718416d4dc118792 -p1 -i "$p"/patches/moonraker/03-sc_bus0.patch
+	patch -d mx.samples-7ec2007aeeea20e8922e94b0b39402302faaaf7b -p1 -i "$p"/patches/mx.samples/01-osc_no_slash.patch
+	patch -d mx.samples-7ec2007aeeea20e8922e94b0b39402302faaaf7b -p1 -i "$p"/patches/mx.samples/02-port_10111.patch
+	patch -d mx.samples-7ec2007aeeea20e8922e94b0b39402302faaaf7b -p1 -i "$p"/patches/mx.samples/03-sc_bus0.patch
 	rm o-o-o-c96d644c5b4c75d1b62528609fcdce5e8b9f914f/lib/cjson.so
-	patch -d o-o-o-c96d644c5b4c75d1b62528609fcdce5e8b9f914f -p1 -i "$srcdir"/o-o-o-01-osc_no_slash.patch
-	patch -d o-o-o-c96d644c5b4c75d1b62528609fcdce5e8b9f914f -p1 -i "$srcdir"/o-o-o-02-port_10111.patch
-	patch -d ong-12b23b3c9d7bc68ea45aa51f2eb51170131e13c2 -p1 -i "$srcdir"/ong-01-sc_bus0.patch
-	patch -d oooooo-67c29d3a3d8eb53e95fe47a20c00b954df2e0023 -p1 -i "$srcdir"/oooooo-01-osc_no_slash.patch
-	patch -d oooooo-67c29d3a3d8eb53e95fe47a20c00b954df2e0023 -p1 -i "$srcdir"/oooooo-02-port_10111.patch
-	patch -d oooooo-67c29d3a3d8eb53e95fe47a20c00b954df2e0023 -p1 -i "$srcdir"/oooooo-03-sc_home_we.patch
-	patch -d oooooo-67c29d3a3d8eb53e95fe47a20c00b954df2e0023 -p1 -i "$srcdir"/oooooo-04-sc_bus0.patch
-	patch -d phonotype-b7cb9f48c691fcaa2944d74f605efb432679e899 -p1 -i "$srcdir"/phonotype-01-port_10111.patch
+	patch -d o-o-o-c96d644c5b4c75d1b62528609fcdce5e8b9f914f -p1 -i "$p"/patches/o-o-o/01-osc_no_slash.patch
+	patch -d o-o-o-c96d644c5b4c75d1b62528609fcdce5e8b9f914f -p1 -i "$p"/patches/o-o-o/02-port_10111.patch
+	patch -d ong-12b23b3c9d7bc68ea45aa51f2eb51170131e13c2 -p1 -i "$p"/patches/ong/01-sc_bus0.patch
+	patch -d oooooo-67c29d3a3d8eb53e95fe47a20c00b954df2e0023 -p1 -i "$p"/patches/oooooo/01-osc_no_slash.patch
+	patch -d oooooo-67c29d3a3d8eb53e95fe47a20c00b954df2e0023 -p1 -i "$p"/patches/oooooo/02-port_10111.patch
+	patch -d oooooo-67c29d3a3d8eb53e95fe47a20c00b954df2e0023 -p1 -i "$p"/patches/oooooo/03-sc_home_we.patch
+	patch -d oooooo-67c29d3a3d8eb53e95fe47a20c00b954df2e0023 -p1 -i "$p"/patches/oooooo/04-sc_bus0.patch
+	patch -d phonotype-b7cb9f48c691fcaa2944d74f605efb432679e899 -p1 -i "$p"/patches/phonotype/01-port_10111.patch
 	rm pirate-radio-febf00e7524fdf25d11806aadb4e62bb00563ea1/lib/cjson.so
-	patch -d pirate-radio-febf00e7524fdf25d11806aadb4e62bb00563ea1 -p1 -i "$srcdir"/pirate-radio-01-jack_names.patch
-	patch -d pirate-radio-febf00e7524fdf25d11806aadb4e62bb00563ea1 -p1 -i "$srcdir"/pirate-radio-02-osc_no_slash.patch
-	patch -d pirate-radio-febf00e7524fdf25d11806aadb4e62bb00563ea1 -p1 -i "$srcdir"/pirate-radio-03-sc_home_we.patch
-	patch -d pirate-radio-febf00e7524fdf25d11806aadb4e62bb00563ea1 -p1 -i "$srcdir"/pirate-radio-04-sc_bus0.patch
-	patch -d pixels-eb211ede0ee531c216ca5ded9ab62b7aa03d26ec -p1 -i "$srcdir"/pixels-01-sc_bus0.patch
+	patch -d pirate-radio-febf00e7524fdf25d11806aadb4e62bb00563ea1 -p1 -i "$p"/patches/pirate-radio/01-jack_names.patch
+	patch -d pirate-radio-febf00e7524fdf25d11806aadb4e62bb00563ea1 -p1 -i "$p"/patches/pirate-radio/02-osc_no_slash.patch
+	patch -d pirate-radio-febf00e7524fdf25d11806aadb4e62bb00563ea1 -p1 -i "$p"/patches/pirate-radio/03-sc_home_we.patch
+	patch -d pirate-radio-febf00e7524fdf25d11806aadb4e62bb00563ea1 -p1 -i "$p"/patches/pirate-radio/04-sc_bus0.patch
+	patch -d pixels-eb211ede0ee531c216ca5ded9ab62b7aa03d26ec -p1 -i "$p"/patches/pixels/01-sc_bus0.patch
 	rm plonky-2a7234f4c98c3959bb933e5a86da941fd4816f99/lib/cjson.so
-	patch -d rachim-2f70ad47551109846f6b9b66f6eb496c43c78b96 -p1 -i "$srcdir"/rachim-01-sc_bus0.patch
-	patch -d rachim-2f70ad47551109846f6b9b66f6eb496c43c78b96 -p1 -i "$srcdir"/rachim-02-sc_server_group.patch
-	patch -d repeater-1b4375743fb3fcc5d432f49ea5919479624c2973 -p1 -i "$srcdir"/repeater-01-sc_bus0.patch
-	patch -d repl-looper-cb9b42ac71085009f4efbd840c9b449acc671bd6 -p1 -i "$srcdir"/repl-looper-01-port_10111.patch
-	patch -d rpmate-a07521b0a9fa417ef370eaf9f47e078f0453a1b1 -p1 -i "$srcdir"/rpmate-01-port_10111.patch
+	patch -d rachim-2f70ad47551109846f6b9b66f6eb496c43c78b96 -p1 -i "$p"/patches/rachim/01-sc_bus0.patch
+	patch -d rachim-2f70ad47551109846f6b9b66f6eb496c43c78b96 -p1 -i "$p"/patches/rachim/02-sc_server_group.patch
+	patch -d repeater-1b4375743fb3fcc5d432f49ea5919479624c2973 -p1 -i "$p"/patches/repeater/01-sc_bus0.patch
+	patch -d repl-looper-cb9b42ac71085009f4efbd840c9b449acc671bd6 -p1 -i "$p"/patches/repl-looper/01-port_10111.patch
+	patch -d rpmate-a07521b0a9fa417ef370eaf9f47e078f0453a1b1 -p1 -i "$p"/patches/rpmate/01-port_10111.patch
 	rm sampswap-37e3fb3d14bc49bf459c60a677c4265531a8e80e/lib/cjson.so
-	patch -d sampswap-37e3fb3d14bc49bf459c60a677c4265531a8e80e -p1 -i "$srcdir"/sampswap-01-home_we_sh.patch
+	patch -d sampswap-37e3fb3d14bc49bf459c60a677c4265531a8e80e -p1 -i "$p"/patches/sampswap/01-home_we_sh.patch
 	rm schicksalslied-fe974108fb1a8d2fd5b6c94709ef7b3e72a13af3/ignore/FormantTriPTR_scsynth.so
-	patch -d schicksalslied-fe974108fb1a8d2fd5b6c94709ef7b3e72a13af3 -p1 -i "$srcdir"/schicksalslied-01-sc_bus0.patch
-	patch -d schicksalslied-fe974108fb1a8d2fd5b6c94709ef7b3e72a13af3 -p1 -i "$srcdir"/schicksalslied-02-plugin_copy.patch
-	patch -d shnthsalslied-d8247a4741ca300f67ecfb07925e443b5708413b -p1 -i "$srcdir"/shnthsalslied-01-plugin_copy.patch
-	patch -d splnkr-b75e4cb4817cb5134982a99be0fb8a4c10e4768e -p1 -i "$srcdir"/splnkr-01-jack_names.patch
-	patch -d splnkr-b75e4cb4817cb5134982a99be0fb8a4c10e4768e -p1 -i "$srcdir"/splnkr-02-sc_bus0.patch
+	patch -d schicksalslied-fe974108fb1a8d2fd5b6c94709ef7b3e72a13af3 -p1 -i "$p"/patches/schicksalslied/01-sc_bus0.patch
+	patch -d schicksalslied-fe974108fb1a8d2fd5b6c94709ef7b3e72a13af3 -p1 -i "$p"/patches/schicksalslied/02-plugin_copy.patch
+	patch -d shnthsalslied-d8247a4741ca300f67ecfb07925e443b5708413b -p1 -i "$p"/patches/shnthsalslied/01-plugin_copy.patch
+	patch -d splnkr-b75e4cb4817cb5134982a99be0fb8a4c10e4768e -p1 -i "$p"/patches/splnkr/01-jack_names.patch
+	patch -d splnkr-b75e4cb4817cb5134982a99be0fb8a4c10e4768e -p1 -i "$p"/patches/splnkr/02-sc_bus0.patch
 	rm supertonic-c6fff47d08c2dfeb7d49d7c5abdff5bf56e8e57d/lib/cjson.so
-	patch -d supertonic-c6fff47d08c2dfeb7d49d7c5abdff5bf56e8e57d -p1 -i "$srcdir"/supertonic-01-sc_bus0.patch
-	patch -d synthy-43b92d4d64ddf141b618bbbff0f476c37d74234f -p1 -i "$srcdir"/synthy-01-osc_no_slash.patch
-	patch -d synthy-43b92d4d64ddf141b618bbbff0f476c37d74234f -p1 -i "$srcdir"/synthy-02-port_10111.patch
+	patch -d supertonic-c6fff47d08c2dfeb7d49d7c5abdff5bf56e8e57d -p1 -i "$p"/patches/supertonic/01-sc_bus0.patch
+	patch -d synthy-43b92d4d64ddf141b618bbbff0f476c37d74234f -p1 -i "$p"/patches/synthy/01-osc_no_slash.patch
+	patch -d synthy-43b92d4d64ddf141b618bbbff0f476c37d74234f -p1 -i "$p"/patches/synthy/02-port_10111.patch
 	_sub tambla-381a0fe603934217631f670995004ccaccc3e1d1 lib/dep/rxi-json json.lua-ee6abdecb2b35251551027fe71cefbe56e3176da
 	_sub tapedeck-7430f65451c831a8d563b6b9ed52986707d03072 lib/scinstaller scinstaller-985a56beb978aaab30dadee6e422db30a708f1d4
-	patch -d tapedeck-7430f65451c831a8d563b6b9ed52986707d03072 -p1 -i "$srcdir"/tapedeck-01-sc_bus0.patch
-	patch -d tapedeck-7430f65451c831a8d563b6b9ed52986707d03072 -p1 -i "$srcdir"/tapedeck-02-sc_server_group.patch
-	patch -d thebangs-d027e9f30598e7541b2e78c2891e1a5219c0b8b5 -p1 -i "$srcdir"/thebangs-01-sc_bus0.patch
-	patch -d timber-84c98b9e38024f0466f0e56a74704b4fbcad8969 -p1 -i "$srcdir"/timber-01-port_10111.patch
-	patch -d triangles-99a1b541a42373c36aa87df92e135f509dcf060a -p1 -i "$srcdir"/triangles-01-sc_bus0.patch
-	patch -d wobblewobble-46291711266311c083b075a1d05080bdd9ae7bcb -p1 -i "$srcdir"/wobblewobble-01-osc_no_slash.patch
-	patch -d wobblewobble-46291711266311c083b075a1d05080bdd9ae7bcb -p1 -i "$srcdir"/wobblewobble-02-port_10111.patch
+	patch -d tapedeck-7430f65451c831a8d563b6b9ed52986707d03072 -p1 -i "$p"/patches/tapedeck/01-sc_bus0.patch
+	patch -d tapedeck-7430f65451c831a8d563b6b9ed52986707d03072 -p1 -i "$p"/patches/tapedeck/02-sc_server_group.patch
+	patch -d thebangs-d027e9f30598e7541b2e78c2891e1a5219c0b8b5 -p1 -i "$p"/patches/thebangs/01-sc_bus0.patch
+	patch -d timber-84c98b9e38024f0466f0e56a74704b4fbcad8969 -p1 -i "$p"/patches/timber/01-port_10111.patch
+	patch -d triangles-99a1b541a42373c36aa87df92e135f509dcf060a -p1 -i "$p"/patches/triangles/01-sc_bus0.patch
+	patch -d wobblewobble-46291711266311c083b075a1d05080bdd9ae7bcb -p1 -i "$p"/patches/wobblewobble/01-osc_no_slash.patch
+	patch -d wobblewobble-46291711266311c083b075a1d05080bdd9ae7bcb -p1 -i "$p"/patches/wobblewobble/02-port_10111.patch
 }
 
 # every bundled .sc file compiled together with norns' classes (sc/core, sc/engines) and the

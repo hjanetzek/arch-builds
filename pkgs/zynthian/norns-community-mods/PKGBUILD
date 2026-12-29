@@ -8,7 +8,8 @@
 # files, and the manifest's strip files (the 32-bit ARM lib/cjson.so many ship: norns has cjson
 # built in, and abuild refuses ELF files in a noarch package).
 # Off-norns fixes: norns-ease's linux/community/patches/<folder>/NN-<fix>.patch, the manifest's
-# "patches" per entry (sources at the manifest commit, applied in that order); its fixes:
+# "patches" per entry (from norns-ease's archive at the manifest commit, applied in that order);
+# its fixes:
 #   port_10111: the engine answers matron at port 10111: only norns 0 with several norns
 #     (zynthian). patch: 10111 + (10 * context.instance.index) when context.respondsTo(\instance)
 #   osc_no_slash: the engine sends OSC to matron with a path without '/': liblo >= 0.32 drops it
@@ -60,7 +61,7 @@
 #   warmreload  schollz/warmreload  MIT  [home_we_sh]
 pkgname=norns-community-mods
 pkgver=260819_p20261229034609
-pkgrel=1
+pkgrel=2
 _manifest=bae9e421fc01992f022717e8ae758ebc83c49daf
 pkgdesc="norns community mods: 16 MIT/GPL mods from the norns community catalog"
 arch=('any')
@@ -74,14 +75,11 @@ source=("combiner-3cbfb8aee132d80de42ff895683a91f3d1384af6.tar.gz::https://githu
         "cybermidi-5d8bc681e65d0849bc5e69e2894c5435eece7892.tar.gz::https://github.com/dstroud/cybermidi/archive/5d8bc681e65d0849bc5e69e2894c5435eece7892.tar.gz"
         "midigrid-beb75e82ce6421c2fd60398e14a26c5bcf5a33b7.tar.gz::https://github.com/jaggednz/midigrid/archive/beb75e82ce6421c2fd60398e14a26c5bcf5a33b7.tar.gz"
         "monomaniac-9157479aa35406ea130f2ec144f776dd06f9c644.tar.gz::https://github.com/xmacex/monomaniac/archive/9157479aa35406ea130f2ec144f776dd06f9c644.tar.gz"
-        "monomaniac-01-jack_names.patch::https://raw.githubusercontent.com/hjanetzek/norns-ease/bae9e421fc01992f022717e8ae758ebc83c49daf/linux/community/patches/monomaniac/01-jack_names.patch"
         "nb_fluid-97f6cbb8d73eb670b873443ec47772c839b67682.tar.gz::https://github.com/vehka/nb_fluid/archive/97f6cbb8d73eb670b873443ec47772c839b67682.tar.gz"
-        "nb_fluid-01-jack_names.patch::https://raw.githubusercontent.com/hjanetzek/norns-ease/bae9e421fc01992f022717e8ae758ebc83c49daf/linux/community/patches/nb_fluid/01-jack_names.patch"
         "nb_monamie-c0824a613f6194b75925d732320941d6af1d3e8c.tar.gz::https://github.com/sonocircuit/nb_monamie/archive/c0824a613f6194b75925d732320941d6af1d3e8c.tar.gz"
         "nb_mxsynths-89d45cb87e3f6361b0e827cd276b129fddd7d233.tar.gz::https://github.com/sonocircuit/nb_mxsynths/archive/89d45cb87e3f6361b0e827cd276b129fddd7d233.tar.gz"
         "nb_plak-d14f4184fd94beeceb2fe71ef2a97bd206ab88ee.tar.gz::https://github.com/sonocircuit/nb_plak/archive/d14f4184fd94beeceb2fe71ef2a97bd206ab88ee.tar.gz"
         "nb_rudiments-d14ed8a20b21672375067f964ae59548e50dd718.tar.gz::https://github.com/entzmingerc/nb_rudiments/archive/d14ed8a20b21672375067f964ae59548e50dd718.tar.gz"
-        "nb_rudiments-01-sc_bus0.patch::https://raw.githubusercontent.com/hjanetzek/norns-ease/bae9e421fc01992f022717e8ae758ebc83c49daf/linux/community/patches/nb_rudiments/01-sc_bus0.patch"
         "nb_sidFM-c374fca255478b3e6d59b8506376470653ce9bb1.tar.gz::https://github.com/sonocircuit/nb_sidFM/archive/c374fca255478b3e6d59b8506376470653ce9bb1.tar.gz"
         "nb_smpKit-22cd2375b01366834b8160551f935cc3481463c1.tar.gz::https://github.com/sonocircuit/nb_smpKit/archive/22cd2375b01366834b8160551f935cc3481463c1.tar.gz"
         "nb_tonic-7d400d651e782f98ca46f1fa845bf0ed0e20a1d4.tar.gz::https://github.com/sonocircuit/nb_tonic/archive/7d400d651e782f98ca46f1fa845bf0ed0e20a1d4.tar.gz"
@@ -89,19 +87,16 @@ source=("combiner-3cbfb8aee132d80de42ff895683a91f3d1384af6.tar.gz::https://githu
         "oblique-dd1c6b599aa96b5b3d3a5869382e84017d7db600.tar.gz::https://github.com/stvnrlly/oblique/archive/dd1c6b599aa96b5b3d3a5869382e84017d7db600.tar.gz"
         "passthrough-3ddfdcd852cca9c562e88f7028f4c95392d27248.tar.gz::https://github.com/nattog/passthrough/archive/3ddfdcd852cca9c562e88f7028f4c95392d27248.tar.gz"
         "warmreload-2623fb313dfd3e276d878d25ab0589c2594db65b.tar.gz::https://github.com/schollz/warmreload/archive/2623fb313dfd3e276d878d25ab0589c2594db65b.tar.gz"
-        "warmreload-01-home_we_sh.patch::https://raw.githubusercontent.com/hjanetzek/norns-ease/bae9e421fc01992f022717e8ae758ebc83c49daf/linux/community/patches/warmreload/01-home_we_sh.patch")
+        "norns-ease-bae9e421fc01992f022717e8ae758ebc83c49daf.tar.gz::https://github.com/hjanetzek/norns-ease/archive/bae9e421fc01992f022717e8ae758ebc83c49daf.tar.gz")
 sha512sums=('27f1f9031faefd7e52970fa78bfac26b9a5557a9a62b135e156a582f63b34d27979b298cc9be73303861c5e5c38a77455c6af320b3eab049081fd07f8658ba4c'
             'a747a94ece1a4f4a636976e0fe20ad2ae589a06995a1889a9291f84112e198cf1a07d1afc93fb8630b9d5c08394e4c27a316b8e8d067b4e66d3f54e524accc29'
             '3bd619d1ef96c2756f212ce928fe52b2238357ebcfdce98cc86c20fc85afb40bc67d1296b3520a9d25b2987194a65cb64abe6fe36a74ac87b6116b0b4096803b'
             '3ef362e791104f56685fae9dcaffe56970f5cf2a8554de2b898d27e7ddc944efdb049ee38a5353e2602ad7823b97bb5f85dad58083675ae1e4d86ee07c25daed'
-            '4f143891841ca7e2e8ce16cefed970148b82f030cfde433eac67f230a3d636a7ebf0c87621abf4d05fb4269a7a28f3984bd5d8200d28a9981853fb06b4b0f897'
             '15b621dda7731b275b6daedd84ccf3efcb5411041137c255c353de4e83207948e8689da0d92513213b9e309a07c18ce5ed3e31393cd28d4faeb16880d404f123'
-            'd3a541f8f79c4d184d68ce98a4eeddfc31dae1cc67e0d5fa8056316cf9290faefc8bbd412d56a4f9e848379bbbf7a0b28a9cdce981e8b003c10525346f56c536'
             'b330f32f853da051ce9c0b91f7bc24c83be458c55856201e81fd25c105d5e89977c1f5cb7ad2b0a509243089859a35b728019bd0b2ce5a3d4915dee136689311'
             '8bd9cc215e0b257f5cb8bdfe665d8e73d0b7623e8d2b4a7903158f70bd7711267230c73be778a317e0526d26d363fcf39efcfa4de24c77d7c861368131ce99f4'
             '542a8e37d1f85e590f4e875eba32896d80709731038a8ecc09ce03eaa6d3459272b05fdb88221e94a436addec518f7fc06a6bb8654b8a422c07e269d3a02e5c7'
             'f90c40d53fd3bdd873667bd0dbca7b053c3501a7d1d26fc1e81fea9aa2726809668edbe68c6d9a93d955934a5324f5ac3f8e1488ce67edec2e9ff3045c3dcb3e'
-            'bfe4e6ec06ff2494e87860b829e76278a798af7bc71cbfa808cba119fcb957808d20a5a918bb161afa301050a98cfb1a00fe410e2e52b68ff17d01ac3803ea1c'
             'f2b9d8fd7b1cce2b3a69ef97b31c2053964e0907000c1a528dcf5a9abd22f864d3afab262daa4d3c84fbdbe861db9da0efe831bed7f7f10b59baa1e8243e5d52'
             'dbda98ce5a7725ca4990f721b3ec6b65a72db19928bb6aaec5d118166f06c7a90d635f157f864b9bbd439a957fbc516e72ccc986aa1dae04509ec8fed09ff7d6'
             '2bdbe0ecf97644e8be16ca8a7c97b5e1790cc1a8619799ac7776326fcdc2e1cd0e58ca5e638e9cc78f460e3747d460d6e7b66698066734baa0d14027ec24784b'
@@ -109,7 +104,7 @@ sha512sums=('27f1f9031faefd7e52970fa78bfac26b9a5557a9a62b135e156a582f63b34d27979
             '1953db4c7492a6b61615f22adb685e3157829d6cfca2e9dc789e4ea052117802faf4af9a61e2e84b74377fd2c7e8576da00986490dea1f29c64368469864393e'
             '023c20cfc134ad9de5c17b2f9d80f7dd4a9fd8bd9f84019eaceeb2cf1d23ac0706a4b16bf7980799a64d03455046b8b77ab4c64aff5469f8438c3b6b9c21b78b'
             '6f1469948f0109579ba92019a71da3592374f70414c6ec7ad3ef4ec42cbe14396ef6aa8284feac59654c980514eca2cf3a3096d528c7f626fac2f6b2243a5033'
-            '0a5a50e2e1cbe7f084e746043f6f6932d0c4958ac0cecb3a216244258450a767ead88a4b0c6b326cb3878c7292387d1f5896b0c3f3a01249b32fce5a08ea9823')
+            '3ea0d141c5eb8f63cc9bc0b06030b852df7051a2545a74ae387739893ff9cb89abe84bb4e16ad0b43386c5e6322c3fe0c3aea2a8d85a3e5e7f24159819edd1ea')
 
 # _sub TREE PATH FROM: a git submodule's archive into its place (copied: archives may be shared)
 _sub() {
@@ -132,10 +127,11 @@ _put() {
 
 prepare() {
 	cd "$srcdir"
-	patch -d monomaniac-9157479aa35406ea130f2ec144f776dd06f9c644 -p1 -i "$srcdir"/monomaniac-01-jack_names.patch
-	patch -d nb_fluid-97f6cbb8d73eb670b873443ec47772c839b67682 -p1 -i "$srcdir"/nb_fluid-01-jack_names.patch
-	patch -d nb_rudiments-d14ed8a20b21672375067f964ae59548e50dd718 -p1 -i "$srcdir"/nb_rudiments-01-sc_bus0.patch
-	patch -d warmreload-2623fb313dfd3e276d878d25ab0589c2594db65b -p1 -i "$srcdir"/warmreload-01-home_we_sh.patch
+	local p="$srcdir"/norns-ease-bae9e421fc01992f022717e8ae758ebc83c49daf/linux/community
+	patch -d monomaniac-9157479aa35406ea130f2ec144f776dd06f9c644 -p1 -i "$p"/patches/monomaniac/01-jack_names.patch
+	patch -d nb_fluid-97f6cbb8d73eb670b873443ec47772c839b67682 -p1 -i "$p"/patches/nb_fluid/01-jack_names.patch
+	patch -d nb_rudiments-d14ed8a20b21672375067f964ae59548e50dd718 -p1 -i "$p"/patches/nb_rudiments/01-sc_bus0.patch
+	patch -d warmreload-2623fb313dfd3e276d878d25ab0589c2594db65b -p1 -i "$p"/patches/warmreload/01-home_we_sh.patch
 }
 
 # every bundled .sc file compiled together with norns' classes (sc/core, sc/engines) and the
