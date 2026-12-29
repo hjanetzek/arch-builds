@@ -3,7 +3,8 @@
 ALARM supports the Raspberry Pi 4 itself (`ArchLinuxARM-rpi-aarch64-latest.tar.gz`, `linux-rpi`,
 `raspberrypi-bootloader`, `firmware-raspberrypi`; [../images-ecosystem.md](../images-ecosystem.md)).
 What arch-builds adds is zynthian's kernel: the Raspberry Pi tree with PREEMPT_RT, the one
-nura-builds packages as `linux-rpi-rt`. Images for the board are a later step (PLAN.md phase 2).
+nura-builds packages as `linux-rpi-rt`. An SD image with ALARM's linux-rpi for the zynthian V4 kit as
+the nura box master: [raspberrypi-4.md](raspberrypi-4.md).
 
 The kernel: <https://github.com/hjanetzek/linux>, branch `linux-raspberrypi-rpi4-6.18.64` (draft
 PR #5), 2 commits on `upstream-6.18.64` (= v6.18.64): Alpine's rpi patch (the Raspberry Pi tree's

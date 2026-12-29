@@ -18,6 +18,10 @@ pacman-key --populate archlinuxarm >/dev/null
 
 # everything current; mkinitcpio once at the end (without autodetect: that would look at the
 # build host's hardware)
+# packages of the tarball that conflict with the image's (REMOVE_PACKAGES; e.g. the aarch64
+# tarball's linux-aarch64 + uboot-raspberrypi for linux-rpi + the Foundation's bootloader)
+# shellcheck disable=SC2086 # a list
+[[ -z ${REMOVE_PACKAGES:-} ]] || pacman -Rdd --noconfirm $REMOVE_PACKAGES
 # shellcheck disable=SC2086 # a list
 pacman -Syu --noconfirm --needed $PACKAGES
 for p in $LOCAL_PACKAGES; do
@@ -112,6 +116,12 @@ ExecStart=/usr/local/bin/rpi-grow-root
 [Install]
 WantedBy=multi-user.target
 EOT
+
+# the device's own part (tools/image-rpi/DEVICE-rootfs.sh), if it has one
+if [[ -f /image/$DEVICE-rootfs.sh ]]; then
+	# shellcheck disable=SC1090 # per device
+	. /image/"$DEVICE"-rootfs.sh
+fi
 
 # the system's settings (hostname, hosts and resolv.conf are docker's bind mounts here: the
 # assembly writes them)
