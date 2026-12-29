@@ -1,0 +1,8 @@
+post_install() {
+	cat <<'MSG'
+zynthian-hw: choose the kit as the user zynthian runs as (e.g. the zynthian V4 kit):
+  zynthian-kit V4          # zynthian-kit list: the kits; -n: show what would change
+It puts the kit's hardware settings into ~/.config/zynthian/zynthian_envars.sh and adds the user
+to the groups gpio, i2c, spi, audio and realtime (log out and in again afterwards).
+MSG
+}

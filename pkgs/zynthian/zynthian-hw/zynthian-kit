@@ -1,0 +1,199 @@
+#!/bin/bash
+# Select the zynthian kit (hardware) of this device: zynthian-hw on Arch Linux ARM.
+#
+#   zynthian-kit                     show the kit in the user's configuration
+#   zynthian-kit list                the kits zynthian-sys has a configuration for
+#   zynthian-kit [OPTIONS] KIT       use KIT (e.g. V4, V5, Z2, MINI_V2)
+#
+# Options:
+#   -n, --dry-run     show what would change (the merged settings as a diff, the groups), change nothing
+#   --user USER       as root: the user zynthian runs as (default: SUDO_USER)
+#   --envars FILE     merge into FILE instead of the user's zynthian_envars.sh; only the file
+#                     (no first run, no groups)
+#
+# Run it as the user zynthian runs as (root's work goes through sudo), or as root with --user.
+# From zynthian-sys' config/zynthian_envars_<KIT>.sh (zynthian-sys-config) it does what ZynthianOS'
+# kit setup does for the user (nura-builds' zynthian-kit, zynthian-hw):
+# - the kit's hardware settings into the user's zynthian_envars.sh (~/.config/zynthian, written by
+#   zynthian's first run; made here first if missing), replacing the user's lines for them and
+#   keeping every other line: ZYNTHIAN_KIT_VERSION, ZYNTHIAN_WIRING_* (the layout, encoders,
+#   switches, MCP23017 address and INT pins, the custom switch profile), SOUNDCARD_NAME/CONFIG/MIXER,
+#   DISPLAY_*, and the UI settings that depend on the display (ZYNTHIAN_UI_FONT_SIZE,
+#   ZYNTHIAN_UI_TOUCH_NAVIGATION, ZYNTHIAN_UI_ENABLE_CURSOR, ZYNTHIAN_UI_VISIBLE_MIXER_STRIPS).
+#   Never the kit file's system settings: ZYNTHIAN_DIR=/zynthian, ZYNTHIAN_CONFIG_DIR, the other
+#   *_DIR, ZYNTHIAN_SCRIPT_*, LV2_PATH, JACKD_OPTIONS, ... (ZynthianOS' paths, wrong on Arch), nor
+#   a value with /zynthian or /media in it. zyncore.py then loads the layout's build of zyncoder-hw
+#   (/usr/lib/zynthian/hw/<ZYNTHIAN_WIRING_LAYOUT>/libzyncore.so);
+# - the user into the groups gpio, i2c, spi (the kit's interfaces, zynthian-hw's udev rules), audio,
+#   realtime (realtime-privileges: JACK's real-time threads), video and input, where they exist;
+#   a new group counts from the next login.
+# Not here (the image's): the kit's sound card and display overlays and kernel options (config.txt,
+# cmdline.txt): printed as a hint.
+set -euo pipefail
+
+sys_config=${ZYNTHIAN_SYS_CONFIG:-/usr/share/zynthian/zynthian-sys/config}
+zdir=${ZYNTHIAN_DIR:-/usr/share/zynthian}
+groups=(gpio i2c spi audio realtime video input)
+
+# The kit's settings that describe the hardware (the rest of its file is ZynthianOS' system)
+hw_vars='^(ZYNTHIAN_KIT_VERSION|ZYNTHIAN_WIRING_[A-Z0-9_]+|SOUNDCARD_(NAME|CONFIG|MIXER)|DISPLAY_[A-Z0-9_]+|ZYNTHIAN_UI_(FONT_SIZE|TOUCH_NAVIGATION|ENABLE_CURSOR|VISIBLE_MIXER_STRIPS))$'
+
+usage() { sed -n '2,/^set -euo/{/^set -euo/d;s/^# \{0,1\}//;p}' "$0"; exit "${1:-0}"; }
+die() { echo "zynthian-kit: $*" >&2; exit 1; }
+
+kits() {
+	local f k
+	for f in "$sys_config"/zynthian_envars_*.sh; do
+		[ -f "$f" ] || continue
+		k=${f##*/zynthian_envars_}
+		echo "${k%.sh}"
+	done
+}
+
+dry=0 user='' envars=''
+args=()
+while (($#)); do
+	case $1 in
+	-n | --dry-run) dry=1 ;;
+	--user) user=${2:?--user needs a name}; shift ;;
+	--user=*) user=${1#--user=} ;;
+	--envars) envars=${2:?--envars needs a file}; shift ;;
+	--envars=*) envars=${1#--envars=} ;;
+	-h | --help) usage ;;
+	-*) usage 1 >&2 ;;
+	*) args+=("$1") ;;
+	esac
+	shift
+done
+((${#args[@]} <= 1)) || usage 1 >&2
+kit=${args[0]:-}
+
+# The user and their configuration
+file_only=0
+[ -z "$envars" ] || file_only=1
+if [ "$(id -u)" = 0 ]; then
+	user=${user:-${SUDO_USER:-}}
+	if [ $file_only = 0 ]; then
+		[ -n "$user" ] && [ "$user" != root ] || die "as root: --user USER (the user zynthian runs as)"
+	fi
+	asuser() { runuser -u "$user" -- "$@"; }
+	asroot() { "$@"; }
+else
+	[ -z "$user" ] || [ "$user" = "$(id -un)" ] || die "--user: only as root"
+	user=$(id -un)
+	asuser() { "$@"; }
+	asroot() { sudo "$@"; }
+fi
+if [ -z "$envars" ]; then
+	if [ "$(id -u)" = 0 ]; then
+		home=$(getent passwd "$user" | cut -d: -f6)
+		[ -n "$home" ] || die "no user $user"
+		config_dir=$home/.config/zynthian
+	else
+		config_dir=${ZYNTHIAN_CONFIG_DIR:-${XDG_CONFIG_HOME:-$HOME/.config}/zynthian}
+	fi
+	envars=$config_dir/zynthian_envars.sh
+fi
+
+current() {
+	[ -f "$envars" ] && sed -n 's/^export ZYNTHIAN_KIT_VERSION="\{0,1\}\([^"]*\)"\{0,1\}$/\1/p' "$envars" | tail -n 1
+}
+
+case $kit in
+"") echo "kit: $(current || true)"; exit 0 ;;
+list) kits; exit 0 ;;
+esac
+kit_file=$sys_config/zynthian_envars_$kit.sh
+[ -f "$kit_file" ] || die "no configuration for kit '$kit' (zynthian-kit list)"
+
+# 1. The user's zynthian_envars.sh. Without one yet: zynthian's own first run (what the launcher
+# does at the first start: the directories, zynthian_envars.sh from zynthian-ui's desktop template,
+# the MIDI profiles, ...), as the user
+if [ ! -f "$envars" ]; then
+	[ $file_only = 0 ] || die "$envars doesn't exist"
+	if [ $dry = 1 ]; then
+		echo "$envars doesn't exist yet: zynthian's first run would make it, then the kit's settings go in"
+	else
+		firstrun=$zdir/zynthian-ui/desktop/zynthian_firstrun.sh
+		[ -f "$firstrun" ] || firstrun=$zdir/zynthian-ui/desktop/setup_desktop.sh
+		[ -f "$firstrun" ] || die "zynthian-ui's first run ($zdir/zynthian-ui/desktop) is missing"
+		echo "zynthian's first run for $user ($firstrun)"
+		if [ "$(id -u)" = 0 ]; then
+			asuser env HOME="$home" USER="$user" LOGNAME="$user" ZYNTHIAN_DIR="$zdir" \
+				ZYNTHIAN_LIB_DIR=/usr/lib/zynthian bash "$firstrun" dirs >/dev/null
+		else
+			ZYNTHIAN_DIR=$zdir ZYNTHIAN_LIB_DIR=/usr/lib/zynthian bash "$firstrun" dirs >/dev/null
+		fi
+		[ -f "$envars" ] || die "zynthian's first run didn't create $envars"
+	fi
+fi
+
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
+# The kit's hardware lines: by name (hw_vars), and never one that points into ZynthianOS' tree
+skipped=()
+while IFS= read -r line; do
+	var=${line#export }
+	var=${var%%=*}
+	[[ $var =~ $hw_vars ]] || continue
+	case ${line#*=} in
+	*/zynthian* | */media*) skipped+=("$var"); continue ;;
+	esac
+	printf '%s\n' "$line"
+done < <(grep -E '^export [A-Za-z0-9_]+=' "$kit_file") >"$tmp/kit"
+[ -s "$tmp/kit" ] || die "$kit_file has no hardware settings"
+grep -q '^export ZYNTHIAN_WIRING_LAYOUT=' "$tmp/kit" || die "$kit_file has no ZYNTHIAN_WIRING_LAYOUT"
+if [ -f "$envars" ]; then
+	# the user's lines for the kit's settings replaced in place (the first one; later duplicates
+	# dropped), the kit's other settings appended; every other line kept as it is
+	awk -v kitfile="$tmp/kit" '
+		BEGIN { while ((getline l < kitfile) > 0) { v = l; sub(/^export /, "", v); sub(/=.*/, "", v); kit[v] = l; order[++n] = v } }
+		/^export [A-Za-z0-9_]+=/ { v = $0; sub(/^export /, "", v); sub(/=.*/, "", v); if (v in kit) { if (!(v in done)) print kit[v]; done[v] = 1; next } }
+		{ print }
+		END {
+			for (i = 1; i <= n; i++) if (!(order[i] in done)) { if (!h++) print "# zynthian kit settings (zynthian-kit)"; print kit[order[i]] }
+		}
+	' "$envars" >"$tmp/new"
+	if [ $dry = 1 ]; then
+		echo "--- $envars (kit $kit: $(wc -l <"$tmp/kit") hardware settings)"
+		diff -u "$envars" "$tmp/new" || true
+	elif cmp -s "$envars" "$tmp/new"; then
+		echo "kit $kit: $envars has its settings already"
+	else
+		# in place (cat, not mv): the file keeps its owner and mode
+		cat "$tmp/new" >"$envars"
+		echo "kit $kit: $(wc -l <"$tmp/kit") hardware settings in $envars"
+	fi
+fi
+((${#skipped[@]} == 0)) || echo "kit $kit: left out (ZynthianOS paths): ${skipped[*]}"
+
+# 2. The groups for the kit's interfaces, audio and real-time scheduling
+if [ $file_only = 0 ]; then
+	add=()
+	for g in "${groups[@]}"; do
+		getent group "$g" >/dev/null || continue
+		grep -qx "$g" <<<"$(id -nG "$user" | tr ' ' '\n')" || add+=("$g")
+	done
+	if ((${#add[@]})); then
+		list=$(IFS=,; echo "${add[*]}")
+		if [ $dry = 1 ]; then
+			echo "groups: would add $user to $list"
+		else
+			asroot usermod -aG "$list" "$user"
+			echo "groups: $user added to $list: log out and in again (or reboot) before starting zynthian"
+		fi
+	else
+		echo "groups: $user is in $(id -nG "$user" | tr ' ' '\n' | grep -xE "$(IFS='|'; echo "${groups[*]}")" | tr '\n' ' ')"
+	fi
+fi
+
+# 3. What the image sets up: the kit's overlays and kernel options (not written here)
+# shellcheck disable=SC2016 # expanded by the inner shell
+val() { bash --noprofile --norc -c '. "$1" >/dev/null 2>&1; printf "%b" "${!2:-}"' - "$kit_file" "$1"; }
+sc=$(val SOUNDCARD_CONFIG) dc=$(val DISPLAY_CONFIG) ko=$(val DISPLAY_KERNEL_OPTIONS)
+if [ -n "$sc$dc$ko" ]; then
+	echo "kit $kit: the image's boot configuration (not changed here):"
+	[ -z "$sc" ] || printf '  config.txt (sound card): %s\n' "$sc" | sed '2,$s/^/    /'
+	[ -z "$dc" ] || printf '  config.txt (display): %s\n' "$dc" | sed '2,$s/^/    /'
+	[ -z "$ko" ] || printf '  cmdline.txt: %s\n' "$ko"
+fi

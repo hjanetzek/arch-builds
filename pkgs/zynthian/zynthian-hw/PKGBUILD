@@ -1,0 +1,37 @@
+# Maintainer: arch-builds <https://github.com/hjanetzek/arch-builds>
+# zynthian hardware on Arch Linux ARM (the zynthian kits on a Raspberry Pi; nura-builds' zynthian-hw
+# and device-zynthian-rpi4's 90-zynthian-hw.rules are the model): zynthian-kit selects the kit (its
+# hardware settings from zynthian-sys into the user's zynthian_envars.sh, the user into the
+# interfaces' groups, audio and realtime), udev rules and groups for GPIO (/dev/gpiomem,
+# /dev/gpiochip*), I2C and SPI, and zyncoder-hw (the kits' builds of zyncore). The image's part (the
+# kit's overlays in config.txt, kernel options, backlight and touch) isn't here: the raspberrypi-4
+# image (tools/image-rpi.sh).
+pkgname=zynthian-hw
+pkgver=1
+pkgrel=1
+pkgdesc="zynthian hardware support: kit selection (zynthian-kit), GPIO/I2C/SPI access, zyncoder for the kits"
+arch=('aarch64')
+url="https://github.com/hjanetzek/arch-builds"
+license=('GPL-3.0-or-later')
+depends=('bash' 'systemd' 'zyncoder-hw' 'zynthian-sys-config' 'zynthian-ui'
+         # the groups zynthian-kit adds the user to: realtime (JACK's real-time threads), audio
+         'realtime-privileges'
+         # wiringPi's tools (gpio readall) come with wiringpi (zyncoder-hw); I2C's here
+         'i2c-tools')
+optdepends=('sudo: zynthian-kit as the user (usermod for the groups)')
+install=zynthian-hw.install
+source=("zynthian-kit"
+        "60-zynthian-hw.rules"
+        "zynthian-hw.sysusers"
+        "zynthian-hw-udev.hook")
+sha512sums=('299c043014ef359e958965eb092e6a1eb099a23cb0911198426ac1e8f11b39a6e4be803f477fb38a8395713b9b9f3a606224758578eb3fb69f3f1aaedbb65fce'
+            'daa7e8b955c28c8eb1330bc0208eb1162aeb59af094112f8ed1cf9d57cdabdcd908b6c353c5810411b56608f071d71f35ab4b04451bea2ae5af309c986d112e3'
+            '448f20ae49e12ced9872badb39c377f0b08dcd54364a07632f489aa41a9b83571fa055f7df9fa1e461e455f5f7c66e43d5309feb0138377691cc73d533fbbf98'
+            '99257087c8db8599f7ab4a6b957cee7cbd0de2328c3606831b3923356aac9d6ac14faf097cdbaa5c642737a9bcfa674d70572b45d67cfb68c759f6fe518cf604')
+
+package() {
+	install -Dm755 zynthian-kit -t "$pkgdir"/usr/bin/
+	install -Dm644 60-zynthian-hw.rules -t "$pkgdir"/usr/lib/udev/rules.d/
+	install -Dm644 zynthian-hw.sysusers "$pkgdir"/usr/lib/sysusers.d/zynthian-hw.conf
+	install -Dm644 zynthian-hw-udev.hook "$pkgdir"/usr/share/libalpm/hooks/90-zynthian-hw-udev.hook
+}

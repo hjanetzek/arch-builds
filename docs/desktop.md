@@ -166,6 +166,24 @@ It provides `zynthian-ui` and conflicts with zynthian-ui and zynthian-ui-testing
 starts its Tk UI (the tree has no Qt UI, so "zynthian (Qt)" falls back to Tk too). In a test VM's kiosk: [test-vm.md](test-vm.md) "Switching the UI". The snapshot
 test: `gh workflow run test-snapshots.yml -f ui=zynthian-ui-tomita`.
 
+## A zynthian kit (Raspberry Pi, aarch64): zynthian-hw
+
+On a Pi with a zynthian kit (e.g. the V4 kit: ZynScreen, MCP23017 encoders and switches, HifiBerry
+DAC+ ADC Pro) running Arch Linux ARM: `sudo pacman -S zynthian-hw` (with zyncoder-hw: zyncore built
+per wiring layout against ALARM's wiringpi, `/usr/lib/zynthian/hw/<LAYOUT>/libzyncore.so`, which
+zyncore.py loads for `ZYNTHIAN_WIRING_LAYOUT`), then as the user zynthian runs as:
+
+    zynthian-kit V4        # zynthian-kit list: the kits; -n: only show what would change
+
+It merges only the kit's hardware settings from zynthian-sys' `zynthian_envars_V4.sh` into
+`~/.config/zynthian/zynthian_envars.sh` (`ZYNTHIAN_KIT_VERSION`, `ZYNTHIAN_WIRING_*`,
+`SOUNDCARD_NAME/CONFIG/MIXER`, `DISPLAY_*`, the display's UI settings; never ZynthianOS' paths such
+as `ZYNTHIAN_DIR=/zynthian`) and adds the user to the groups gpio, i2c, spi, audio, realtime, video
+and input (log in again afterwards). zynthian-hw's udev rules give those groups `/dev/gpiomem`,
+`/dev/gpiochip*`, `/dev/i2c-*` and `/dev/spidev*` (root-only on linux-rpi: wiringPiSetup failed).
+The kit's overlays and kernel options are the image's (zynthian-kit prints them). The testing
+branch's builds: zyncoder-hw-testing (group zynthian-testing).
+
 ## Where zynthian keeps things
 
 | What | Where |

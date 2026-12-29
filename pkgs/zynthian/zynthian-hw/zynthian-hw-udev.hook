@@ -1,0 +1,12 @@
+# zynthian-hw: apply 60-zynthian-hw.rules to the devices that exist already (after systemd's
+# sysusers hook made the groups and its udev hook reloaded the rules), so no reboot is needed
+[Trigger]
+Type = Path
+Operation = Install
+Operation = Upgrade
+Target = usr/lib/udev/rules.d/60-zynthian-hw.rules
+
+[Action]
+Description = Applying zynthian-hw's udev rules (GPIO, I2C, SPI)...
+When = PostTransaction
+Exec = /usr/bin/udevadm trigger --action=change --sysname-match=gpiomem* --sysname-match=gpiochip* --sysname-match=i2c-* --sysname-match=spidev*

@@ -1,0 +1,10 @@
+# zynthian-hw: the zynthian kits' interfaces for the user zynthian runs as (not root on Arch; as
+# nura-builds' device-zynthian-rpi4 90-zynthian-hw.rules). linux-rpi makes them root:root 0600, so
+# wiringPiSetup (zyncoder-hw) failed and zynthian exited.
+# GPIO: wiringPi's /dev/gpiomem, the GPIO character devices (libgpiod)
+KERNEL=="gpiomem*", GROUP="gpio", MODE="0660"
+SUBSYSTEM=="gpio", KERNEL=="gpiochip*", GROUP="gpio", MODE="0660"
+# I2C: the MCP23017 of the V4 kits' encoders and switches, ADCs, headphone amplifiers
+SUBSYSTEM=="i2c-dev", GROUP="i2c", MODE="0660"
+# SPI: displays, RGB LEDs
+SUBSYSTEM=="spidev", GROUP="spi", MODE="0660"

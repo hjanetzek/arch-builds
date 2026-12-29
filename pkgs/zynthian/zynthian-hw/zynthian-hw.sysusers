@@ -1,0 +1,4 @@
+# zynthian-hw: the groups of 60-zynthian-hw.rules (zynthian-kit adds the user to them)
+g gpio - -
+g i2c - -
+g spi - -
