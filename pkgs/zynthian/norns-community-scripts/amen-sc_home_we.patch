@@ -1,0 +1,17 @@
+amen: the engine's /home/we paths in SuperCollider (only norns' Lua has the virtual /home/we): under
+Platform.userHomeDir, the home norns-run gives SuperCollider.
+norns-community-recipes.py: the manifest's fix sc_home_we.
+
+diff --git a/lib/Engine_Amen.sc b/lib/Engine_Amen.sc
+index 4cac146..46fb33a 100644
+--- a/lib/Engine_Amen.sc
++++ b/lib/Engine_Amen.sc
+@@ -26,7 +26,7 @@ Engine_Amen : CroneEngine {
+             Buffer.new(context.server);
+         });
+ 
+-        sampleVinyl = Buffer.read(context.server, "/home/we/dust/code/amen/samples/vinyl2.wav"); 
++        sampleVinyl = Buffer.read(context.server, (Platform.userHomeDir ++ "/dust/code/amen/samples/vinyl2.wav")); 
+ 
+         playerSwap = Array.fill(2, {arg i;
+             0;

@@ -1,0 +1,66 @@
+downtown: the engine's /home/we paths in SuperCollider (only norns' Lua has the virtual /home/we): under
+Platform.userHomeDir, the home norns-run gives SuperCollider.
+norns-community-recipes.py: the manifest's fix sc_home_we.
+
+diff --git a/lib/Engine_Downtown.sc b/lib/Engine_Downtown.sc
+index 961a214..85ac733 100644
+--- a/lib/Engine_Downtown.sc
++++ b/lib/Engine_Downtown.sc
+@@ -54,49 +54,49 @@ Engine_Downtown : CroneEngine {
+ 	// https://github.com/monome/norns/blob/master/sc/core/CroneEngine.sc#L31
+ 	alloc {
+ 
+-		sample1Buffer = Buffer.read(context.server,"/home/we/dust/code/downtown/samples/silence.wav");
++		sample1Buffer = Buffer.read(context.server,(Platform.userHomeDir ++ "/dust/code/downtown/samples/silence.wav"));
+ 		sample1 = {
+ 			arg amp=0.0, amplag=0.02, t_trig=0;
+ 			PlayBuf.ar(2,sample1Buffer,BufRateScale.kr(sample1Buffer),trigger:t_trig,loop:1)*Lag.ar(K2A.ar(amp), amplag)
+ 		}.play(target: context.xg);
+ 
+-		sample2Buffer = Buffer.read(context.server,"/home/we/dust/code/downtown/samples/silence.wav");
++		sample2Buffer = Buffer.read(context.server,(Platform.userHomeDir ++ "/dust/code/downtown/samples/silence.wav"));
+ 		sample2 = {
+ 			arg amp=0.0, amplag=0.02;
+ 			PlayBuf.ar(2,sample2Buffer,BufRateScale.kr(sample2Buffer),loop:1)*Lag.ar(K2A.ar(amp), amplag)
+ 		}.play(target: context.xg);
+ 
+-		sample3Buffer = Buffer.read(context.server,"/home/we/dust/code/downtown/samples/silence.wav");
++		sample3Buffer = Buffer.read(context.server,(Platform.userHomeDir ++ "/dust/code/downtown/samples/silence.wav"));
+ 		sample3 = {
+ 			arg amp=0.0, amplag=0.02;
+ 			PlayBuf.ar(2,sample3Buffer,BufRateScale.kr(sample3Buffer),loop:1)*Lag.ar(K2A.ar(amp), amplag)
+ 		}.play(target: context.xg);
+ 
+-		sample4Buffer = Buffer.read(context.server,"/home/we/dust/code/downtown/samples/silence.wav");
++		sample4Buffer = Buffer.read(context.server,(Platform.userHomeDir ++ "/dust/code/downtown/samples/silence.wav"));
+ 		sample4 = {
+ 			arg amp=0.0, amplag=0.02;
+ 			PlayBuf.ar(2,sample4Buffer,BufRateScale.kr(sample4Buffer),loop:1)*Lag.ar(K2A.ar(amp), amplag)
+ 		}.play(target: context.xg);
+ 
+-		sample5Buffer = Buffer.read(context.server,"/home/we/dust/code/downtown/samples/silence.wav");
++		sample5Buffer = Buffer.read(context.server,(Platform.userHomeDir ++ "/dust/code/downtown/samples/silence.wav"));
+ 		sample5 = {
+ 			arg amp=0.0, amplag=0.02;
+ 			PlayBuf.ar(2,sample5Buffer,BufRateScale.kr(sample5Buffer),loop:1)*Lag.ar(K2A.ar(amp), amplag)
+ 		}.play(target: context.xg);
+ 
+-		sample6Buffer = Buffer.read(context.server,"/home/we/dust/code/downtown/samples/silence.wav");
++		sample6Buffer = Buffer.read(context.server,(Platform.userHomeDir ++ "/dust/code/downtown/samples/silence.wav"));
+ 		sample6 = {
+ 			arg amp=0.0, amplag=0.02;
+ 			PlayBuf.ar(2,sample6Buffer,BufRateScale.kr(sample6Buffer),loop:1)*Lag.ar(K2A.ar(amp), amplag)
+ 		}.play(target: context.xg);
+ 
+-		sample7Buffer = Buffer.read(context.server,"/home/we/dust/code/downtown/samples/silence.wav");
++		sample7Buffer = Buffer.read(context.server,(Platform.userHomeDir ++ "/dust/code/downtown/samples/silence.wav"));
+ 		sample7 = {
+ 			arg amp=0.0, amplag=0.02;
+ 			PlayBuf.ar(2,sample7Buffer,BufRateScale.kr(sample7Buffer),loop:1)*Lag.ar(K2A.ar(amp), amplag)
+ 		}.play(target: context.xg);
+ 
+-		sample8Buffer = Buffer.read(context.server,"/home/we/dust/code/downtown/samples/silence.wav");
++		sample8Buffer = Buffer.read(context.server,(Platform.userHomeDir ++ "/dust/code/downtown/samples/silence.wav"));
+ 		sample8 = {
+ 			arg amp=0.0, amplag=0.02;
+ 			PlayBuf.ar(2,sample8Buffer,BufRateScale.kr(sample8Buffer),loop:1)*Lag.ar(K2A.ar(amp), amplag)

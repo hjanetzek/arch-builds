@@ -1,0 +1,33 @@
+pirate-radio: the engine's /home/we paths in SuperCollider (only norns' Lua has the virtual /home/we): under
+Platform.userHomeDir, the home norns-run gives SuperCollider.
+norns-community-recipes.py: the manifest's fix sc_home_we.
+
+diff --git a/supercollider/classes/MP3.sc b/supercollider/classes/MP3.sc
+index ee1e89c..3a0d965 100755
+--- a/supercollider/classes/MP3.sc
++++ b/supercollider/classes/MP3.sc
+@@ -101,7 +101,7 @@ MP3 {
+ 			},
+ 			{ // Default is MP3
+ 				cmd = curlpath + "--silent \"" ++ path ++ "\" |" + lamepath + "--mp3input --decode --silent --resample" + khz + lameopts + " - " + fifo + "> /dev/null";
+-				cmd = "/home/we/dust/code/pirate-radio/supercollider/classes/runlamestream.sh"+path+fifo+48;
++				cmd = (Platform.userHomeDir ++ "/dust/code/pirate-radio/supercollider/classes/runlamestream.sh")+path+fifo+48;
+ 				// cmd = "/home/zns/go/src/github.com/schollz/pirate-radio/supercollider/classes/runlamestream.sh"+path+fifo+44.1;
+ 				cmdname = "curl";
+ 			});
+@@ -113,13 +113,13 @@ MP3 {
+ 			format.switch(
+ 			\ogg, {
+ 				cmd = oggdecpath + "--quiet " + lameopts + "\"" ++ path ++ "\" --output" + fifo + "> /dev/null";
+-				cmd = "/home/we/dust/code/pirate-radio/supercollider/classes/runogg.sh"+path+fifo+startTime;
++				cmd = (Platform.userHomeDir ++ "/dust/code/pirate-radio/supercollider/classes/runogg.sh")+path+fifo+startTime;
+ 				// cmd = "/home/zns/go/src/github.com/schollz/pirate-radio/supercollider/classes/runogg.sh"+path+fifo+startTime;
+ 				cmdname = "oggdec";
+ 			},
+ 			{ // Default is MP3
+ 				cmd = lamepath + "--decode --silent --resample" + khz + lameopts + "\"" ++ path ++ "\"" + fifo + "> /dev/null";
+-				cmd = "/home/we/dust/code/pirate-radio/supercollider/classes/runlame.sh"+path+fifo+48;
++				cmd = (Platform.userHomeDir ++ "/dust/code/pirate-radio/supercollider/classes/runlame.sh")+path+fifo+48;
+ 				// cmd = "/home/zns/go/src/github.com/schollz/pirate-radio/supercollider/classes/runlame.sh"+path+fifo+44.1;
+ 				cmdname = "lame";
+ 			}

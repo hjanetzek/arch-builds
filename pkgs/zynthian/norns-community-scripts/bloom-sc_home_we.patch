@@ -1,0 +1,17 @@
+bloom: the engine's /home/we paths in SuperCollider (only norns' Lua has the virtual /home/we): under
+Platform.userHomeDir, the home norns-run gives SuperCollider.
+norns-community-recipes.py: the manifest's fix sc_home_we.
+
+diff --git a/Engine_Bloom.sc b/Engine_Bloom.sc
+index 50ae132..6440e15 100644
+--- a/Engine_Bloom.sc
++++ b/Engine_Bloom.sc
+@@ -16,7 +16,7 @@ Engine_Bloom : CroneEngine {
+         // Bloom specific v0.0.1
+         var server = context.server;
+ 
+-        bloom = BloomWildly(server,"/home/we/dust/code/bloom/samples/kalimba_small");
++        bloom = BloomWildly(server,(Platform.userHomeDir ++ "/dust/code/bloom/samples/kalimba_small"));
+         // the script's matron: 10111 on a norns; norns-ease runs several norns, instance N's
+         // matron is on 10111 + 10 * N (its context knows its instance)
+         bloom.luaPort = 10111 + (10 * if(context.respondsTo(\instance), { context.instance.index }, { 0 }));

@@ -1,0 +1,17 @@
+kolor: the engine's /home/we paths in SuperCollider (only norns' Lua has the virtual /home/we): under
+Platform.userHomeDir, the home norns-run gives SuperCollider.
+norns-community-recipes.py: the manifest's fix sc_home_we.
+
+diff --git a/lib/Engine_Kolor.sc b/lib/Engine_Kolor.sc
+index 7296edc..6a2245d 100644
+--- a/lib/Engine_Kolor.sc
++++ b/lib/Engine_Kolor.sc
+@@ -16,7 +16,7 @@ Engine_Kolor : CroneEngine {
+ 
+ 		// Kolor specific v0.1.0
+ 		sampleBuffKolor = Array.fill(12, { arg i; 
+-			Buffer.read(context.server, "/home/we/dust/code/kolor/samples/silence.wav"); 
++			Buffer.read(context.server, (Platform.userHomeDir ++ "/dust/code/kolor/samples/silence.wav")); 
+ 		});
+ 
+ 		(0..12).do({arg i; 

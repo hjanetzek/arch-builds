@@ -1,0 +1,17 @@
+l_ll__l: the engine's /home/we paths in SuperCollider (only norns' Lua has the virtual /home/we): under
+Platform.userHomeDir, the home norns-run gives SuperCollider.
+norns-community-recipes.py: the manifest's fix sc_home_we.
+
+diff --git a/lib/Engine_EmissionSpectrum.sc b/lib/Engine_EmissionSpectrum.sc
+index 051c60c..ad4a550 100644
+--- a/lib/Engine_EmissionSpectrum.sc
++++ b/lib/Engine_EmissionSpectrum.sc
+@@ -214,7 +214,7 @@ Engine_EmissionSpectrum : CroneEngine {
+         // synInput=Synth.head(context.server,"input",[\out,busInput]);
+         // synBuffer=Synth.head(context.server,"buffer",[\out,busBuffer]);
+         synMixer=Synth.tail(context.server,"mixer",[\out,0,\in,busMixer,\insc,busSidechain]);
+-        bufSample = Buffer.read(context.server,"/home/we/dust/audio/hermit_leaves.wav");
++        bufSample = Buffer.read(context.server,(Platform.userHomeDir ++ "/dust/audio/hermit_leaves.wav"));
+ 
+         this.addCommand("emit_off","i",{arg msg;
+           var id=msg[1];

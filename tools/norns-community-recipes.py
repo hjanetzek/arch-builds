@@ -50,7 +50,13 @@ BUNDLES = {"scripts": "norns-community-scripts", "mods": "norns-community-mods"}
 LICENSE_ORDER = ["MIT", "GPL-3.0-or-later", "GPL-2.0-or-later"]
 HEX40 = re.compile(r"^[0-9a-f]{40}$")
 # the fixes this script knows (a patch per entry and fix); another name in the manifest: an error
-KNOWN_FIXES = {"port_10111", "osc_no_slash", "home_we_sh", "sc_open_comment"}
+KNOWN_FIXES = {"port_10111", "osc_no_slash", "home_we_sh", "sc_open_comment", "jack_names", "sc_home_we",
+               "sc_bus0", "sc_server_group"}
+# fixes known but not patched (yet) in any entry: fix -> why
+UNPATCHED_FIXES = {
+    "sc_bus0": "not patched yet: per-engine patches or a SuperCollider server per norns (being decided)",
+    "sc_server_group": "not patched yet: per-engine patches or a SuperCollider server per norns (being decided)",
+}
 CHECK_MARK = "norns-community check: class library compiled"
 # the manifest's fixes left out on purpose: (folder, fix) -> why (in the recipe's header)
 SKIPPED = {
@@ -240,9 +246,15 @@ def generate(kind, entries, manifest, info, pkgrel, patches, srcs, fixes_doc):
     for f, d in fixes_doc.items():
         L += textwrap.wrap(f"{f}: {d}", 98, initial_indent="#   ", subsequent_indent="#     ")
     missing = [(e["folder"], f) for e in entries for f in e.get("fixes", [])
-               if f"{e['folder']}-{f}.patch" not in patches]
-    if missing:
+               if f"{e['folder']}-{f}.patch" not in patches and f not in UNPATCHED_FIXES]
+    unpatched = {f: [e["folder"] for e in entries if f in e.get("fixes", [])
+                     and f"{e['folder']}-{f}.patch" not in patches] for f in UNPATCHED_FIXES}
+    if missing or any(unpatched.values()):
         L.append("# Not patched:")
+    for f, fos in unpatched.items():
+        if fos:
+            L += textwrap.wrap(f"{f} ({UNPATCHED_FIXES[f]}): {', '.join(fos)}", 98,
+                               initial_indent="#   ", subsequent_indent="#     ")
     for fo, f in missing:
         L += textwrap.wrap(f"{fo} {f}: no patch, {SKIPPED.get((fo, f), 'not done yet')}", 98,
                            initial_indent="#   ", subsequent_indent="#     ")

@@ -1,0 +1,28 @@
+nb_fluid: norns' JACK ports by their names per norns: crone-N and softcut-N (norns-ease names them per
+instance; N = NORNS_INSTANCE, 0 if unset), not a norns' crone: and softcut:.
+norns-community-recipes.py: the manifest's fix jack_names.
+
+diff --git a/lib/mod.lua b/lib/mod.lua
+index 20fa863..23ac57a 100644
+--- a/lib/mod.lua
++++ b/lib/mod.lua
+@@ -8,6 +8,8 @@
+ -- each nb voice "fluid N" plays MIDI channel N, with either soundfont.
+ -- two MIDI devices, "fluidsynth" and "fluidsynth 2", play soundfont 1 and
+ -- 2 on fluidsynth channels 0-15 and 16-31.
++-- norns-ease: this norns' JACK names (crone-N, softcut-N; N = NORNS_INSTANCE, 0 if unset)
++local norns_jack_n = "-" .. (os.getenv("NORNS_INSTANCE") or "0")
+ 
+ local mod = require 'core/mods'
+ 
+@@ -23,8 +25,8 @@ local JACK_ID = "nb_fluid"
+ local SOUNDFONT_DIR = setup.SOUNDFONT_DIR
+ -- the engine inputs; SuperCollider uses the same pair
+ local ROUTES = {
+-  { JACK_ID .. ":left", "crone:input_5" },
+-  { JACK_ID .. ":right", "crone:input_6" },
++  { JACK_ID .. ":left", "crone" .. norns_jack_n .. ":input_5" },
++  { JACK_ID .. ":right", "crone" .. norns_jack_n .. ":input_6" },
+ }
+ local MAX_VOICES = 16
+ -- each MIDI device has 16; service.sh starts fluidsynth with all of them

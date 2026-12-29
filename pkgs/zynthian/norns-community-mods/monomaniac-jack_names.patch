@@ -1,0 +1,40 @@
+monomaniac: norns' JACK ports by their names per norns: crone-N and softcut-N (norns-ease names them per
+instance; N = NORNS_INSTANCE, 0 if unset), not a norns' crone: and softcut:.
+norns-community-recipes.py: the manifest's fix jack_names.
+
+diff --git a/lib/jack.lua b/lib/jack.lua
+index dc76b10..55ca202 100644
+--- a/lib/jack.lua
++++ b/lib/jack.lua
+@@ -1,3 +1,5 @@
++-- norns-ease: this norns' JACK names (crone-N, softcut-N; N = NORNS_INSTANCE, 0 if unset)
++local norns_jack_n = "-" .. (os.getenv("NORNS_INSTANCE") or "0")
+ local DEBUG = true
+ 
+ local jack = {}
+@@ -31,10 +33,10 @@ jack.to_mono = function(input)
+    local connections = jack.get_connections()
+    local input_l = input.."_1"
+    local input_r = input.."_2"
+-   local JACK_DISCONNECT_CMD = "jack_disconnect "..input_r.." ".."crone:input_2"
++   local JACK_DISCONNECT_CMD = "jack_disconnect "..input_r.." ".."crone" .. norns_jack_n .. ":input_2"
+    log(JACK_DISCONNECT_CMD)
+    os.capture(JACK_DISCONNECT_CMD)
+-   local JACK_CONNECT_CMD = "jack_connect "..input_l.." ".."crone:input_2"
++   local JACK_CONNECT_CMD = "jack_connect "..input_l.." ".."crone" .. norns_jack_n .. ":input_2"
+    log(JACK_CONNECT_CMD)
+    os.capture(JACK_CONNECT_CMD)
+    
+@@ -51,10 +53,10 @@ jack.to_stereo = function(input)
+    local connections = jack.get_connections()
+    local input_l = input.."_1"
+    local input_r = input.."_2"
+-   local JACK_DISCONNECT_CMD = "jack_disconnect "..input_l.." ".."crone:input_2"
++   local JACK_DISCONNECT_CMD = "jack_disconnect "..input_l.." ".."crone" .. norns_jack_n .. ":input_2"
+    log(JACK_DISCONNECT_CMD)
+    os.capture(JACK_DISCONNECT_CMD)
+-   local JACK_CONNECT_CMD = "jack_connect "..input_r.." ".."crone:input_2"
++   local JACK_CONNECT_CMD = "jack_connect "..input_r.." ".."crone" .. norns_jack_n .. ":input_2"
+    log(JACK_CONNECT_CMD)
+    os.capture(JACK_CONNECT_CMD)
+    

@@ -1,0 +1,17 @@
+lorenzos-drums: the engine's /home/we paths in SuperCollider (only norns' Lua has the virtual /home/we): under
+Platform.userHomeDir, the home norns-run gives SuperCollider.
+norns-community-recipes.py: the manifest's fix sc_home_we.
+
+diff --git a/lib/Engine_LorenzosDrums.sc b/lib/Engine_LorenzosDrums.sc
+index 5511341..88d9720 100644
+--- a/lib/Engine_LorenzosDrums.sc
++++ b/lib/Engine_LorenzosDrums.sc
+@@ -5,7 +5,7 @@ Engine_LorenzosDrums : CroneEngine {
+ 	alloc { 
+ 
+ 		this.addCommand("init","", { arg msg;
+-			lorenzosDrums=LorenzosDrums.new(Server.default,"/home/we/dust/audio/lorenzos-drums/");
++			lorenzosDrums=LorenzosDrums.new(Server.default,(Platform.userHomeDir ++ "/dust/audio/lorenzos-drums/"));
+ 			// the script's matron: 10111 on a norns; norns-ease runs several norns, instance N's
+ 			// matron is on 10111 + 10 * N (its context knows its instance)
+ 			lorenzosDrums.luaPort = 10111 + (10 * if(context.respondsTo(\instance), { context.instance.index }, { 0 }));

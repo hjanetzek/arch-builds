@@ -1,0 +1,17 @@
+lemniscate: the engine's /home/we paths in SuperCollider (only norns' Lua has the virtual /home/we): under
+Platform.userHomeDir, the home norns-run gives SuperCollider.
+norns-community-recipes.py: the manifest's fix sc_home_we.
+
+diff --git a/lib/engine/Engine_Lemnisc8.sc b/lib/engine/Engine_Lemnisc8.sc
+index bc73a32..fee2015 100644
+--- a/lib/engine/Engine_Lemnisc8.sc
++++ b/lib/engine/Engine_Lemnisc8.sc
+@@ -11,7 +11,7 @@ Engine_Lemnisc8 : CroneEngine {
+     var buffers, file_ext, file_names, path;
+     file_ext = ".wav";
+ 	  file_names = ["machine", "eject", "insert", "program_select", "record"];
+-    path = "/home/we/dust/code/lemniscate/assets/samples/";
++    path = (Platform.userHomeDir ++ "/dust/code/lemniscate/assets/samples/");
+     buffers = Dictionary.new;
+     file_names.do({ arg key, i;
+       buffers.put(key.asSymbol, Buffer.read(context.server, path ++ key ++ file_ext));

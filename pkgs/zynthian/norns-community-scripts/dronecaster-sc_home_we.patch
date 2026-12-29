@@ -1,0 +1,17 @@
+dronecaster: the engine's /home/we paths in SuperCollider (only norns' Lua has the virtual /home/we): under
+Platform.userHomeDir, the home norns-run gives SuperCollider.
+norns-community-recipes.py: the manifest's fix sc_home_we.
+
+diff --git a/engine/Engine_Dronecaster.sc b/engine/Engine_Dronecaster.sc
+index 000962b..9da1bba 100755
+--- a/engine/Engine_Dronecaster.sc
++++ b/engine/Engine_Dronecaster.sc
+@@ -84,7 +84,7 @@ Engine_Dronecaster : CroneEngine {
+ 		this.addCommand("initialize", "ff", { arg msg;
+ 			if (caster==nil,{
+ 				//  :/
+-				caster = Dronecaster.new(context.server, dronePath);
++				caster = Dronecaster.new(context.server, dronePath.replace("/home/we/", Platform.userHomeDir ++ "/"));
+ 				// caster.drones.keys.do({ arg name;
+ 				// 	("sending name: " ++ name).postln;
+ 				// 	luaOscAddr.sendMsg("/add_drone", name);
