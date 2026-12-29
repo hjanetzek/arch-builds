@@ -233,3 +233,9 @@ packages, in no set and not published).
   sources' headers; `gpl-3.0.md`); eurorack/ (Émilie Gillet's Mutable Instruments code, vendored)
   MIT (`eurorack/LICENSE.txt`); the libsamplerate submodule, linked into MiBraids, BSD-2-Clause
   (`COPYING`). Installs MIT-eurorack and BSD-2-Clause-libsamplerate.
+
+### supercollider-ptr-plugins: GPL-3.0-only
+
+- robbielyman/FormantTriPTR (v0.3), pulseptr (8c8d917a), triangleptr (v0.2): each `LICENSE` is the
+  GPLv3 text; the sources' headers name only the author, the READMEs no licence, nothing says "or
+  any later version": GPL-3.0-only. GPL-3.0 is in Arch's common licences: no text installed.
