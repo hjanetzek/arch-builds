@@ -9,4 +9,6 @@ Target = usr/lib/udev/rules.d/60-zynthian-hw.rules
 [Action]
 Description = Applying zynthian-hw's udev rules (GPIO, I2C, SPI)...
 When = PostTransaction
-Exec = /usr/bin/udevadm trigger --action=change --sysname-match=gpiomem* --sysname-match=gpiochip* --sysname-match=i2c-* --sysname-match=spidev*
+# Only on the booted system: not in an image build (a container under qemu-user, whose /sys is the
+# build host's) nor in a chroot, as systemd's own hooks ("Skipped: Current root is not booted.")
+Exec = /bin/sh -c 'if [ -d /run/systemd/system ] && ! systemd-detect-virt --quiet --container 2>/dev/null && ! systemd-detect-virt --quiet --chroot 2>/dev/null; then exec /usr/bin/udevadm trigger --action=change --sysname-match="gpiomem*" --sysname-match="gpiochip*" --sysname-match="i2c-*" --sysname-match="spidev*"; else echo "  Skipped: Current root is not booted."; fi'
