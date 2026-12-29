@@ -48,6 +48,8 @@ APK = os.path.isdir(os.path.join(ROOT, "aports"))
 RECIPES = os.path.join(ROOT, "aports/engines" if APK else "pkgs/zynthian")
 KIND = "APKBUILD" if APK else "PKGBUILD"
 BUNDLES = {"scripts": "norns-community-scripts", "mods": "norns-community-mods"}
+# the SPDX ids a bundle's entries may carry, in the order its license field lists them: the
+# manifest's top-level "licenses" (norns-ease, since 2026-12-29); this list only for older manifests
 LICENSE_ORDER = ["MIT", "GPL-3.0-or-later", "GPL-2.0-or-later", "Apache-2.0", "Unlicense", "CC0-1.0"]
 HEX40 = re.compile(r"^[0-9a-f]{40}$")
 CHECK_MARK = "norns-community check: class library compiled"
@@ -205,7 +207,7 @@ def license_of(entries):
     have = {e["license"] for e in entries}
     unknown = have - set(LICENSE_ORDER)
     if unknown:
-        sys.exit(f"licences this script doesn't know: {sorted(unknown)}")
+        sys.exit(f"licences not in the manifest's \"licenses\": {sorted(unknown)}")
     return " AND ".join(l for l in LICENSE_ORDER if l in have)
 
 
@@ -402,6 +404,13 @@ def main():
         sys.exit(f"{SRC} {sha[:12]}: version {base!r}, date {date!r}")
     manifest = {"sha": sha, "pkgver": f"{base}_p{re.sub(r'[^0-9]', '', date)}"}
     data = json.loads(file_at(SRC, sha, MANIFEST))
+    lic = data.get("licenses")
+    if lic is not None:
+        if not (isinstance(lic, list) and lic and all(isinstance(x, str) and x for x in lic)):
+            sys.exit(f"{MANIFEST}: \"licenses\" isn't a list of SPDX ids: {lic!r}")
+        LICENSE_ORDER[:] = lic
+    else:
+        note(f"{MANIFEST} has no \"licenses\": the script's own list")
     note(f"{SRC} {ref[:12]}: manifest of {sha[:12]} ({date}), pkgver {manifest['pkgver']}: "
          f"{len(data['scripts'])} scripts, {len(data['mods'])} mods")
 
