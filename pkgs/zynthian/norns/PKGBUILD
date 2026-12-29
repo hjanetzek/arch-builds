@@ -19,7 +19,7 @@
 pkgbase=norns
 pkgname=(norns norns-desktop)
 pkgver=260819_p20261229020330
-pkgrel=1
+pkgrel=2
 _commit=a8bb90d587ae27a68a02b351a542d8b3a6c6762e
 _crone_softcut=ce870c55fae1b58fd357ca639bbfe0754c0760e4
 _third_party_link=adbbb529831c22edecba20e983343b3b23a73f60
@@ -103,9 +103,10 @@ check() {
 
 package_norns() {
 	# what norns scripts need at runtime (amenbreak and others): SuperCollider's PortedPlugins
-	# (AnalogTape ...), mi-UGens (MiRings, MiClouds, ...), audiowaveform (waveform images). Not
+	# (AnalogTape ...), mi-UGens (MiRings, MiClouds, ...), the PTR oscillators (FormantTriPTR,
+	# PulsePTR, TrianglePTR: schicksalslied, faeng, bitters, ...), audiowaveform (waveform images). Not
 	# lua53-cjson: matron's require("cjson") is its built-in copy (the package stays in arch-builds)
-	depends=("${_depends[@]}" 'supercollider-portedplugins' 'mi-ugens' 'audiowaveform')
+	depends=("${_depends[@]}" 'supercollider-portedplugins' 'mi-ugens' 'supercollider-ptr-plugins' 'audiowaveform')
 	optdepends=("${_optdepends[@]}" 'norns-desktop: the desktop build (norns-run without --server/--instance)')
 	cd "$srcdir/norns-ease-$_commit"
 	DESTDIR="$pkgdir" cmake --install build
