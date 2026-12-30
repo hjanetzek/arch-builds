@@ -17,7 +17,7 @@ if [[ $who == root ]]; then
 	# the build's tools and libraries, and the tests': meson (the LV2 examples), x42-plugins,
 	# python's jsonschema, openssl (the test authority)
 	pacman -S --noconfirm --needed cmake ninja meson clang rust lv2 lilv pkgconf jack2 libsndfile \
-		libsamplerate x42-plugins python python-jsonschema openssl curl alsa-lib fontconfig git sudo
+		libsamplerate x42-plugins python python-jsonschema openssl curl alsa-lib fontconfig ttf-dejavu git sudo
 	# the runner's gid/uid may already exist in the image (-o: share it)
 	groupadd -o -g "$HOST_GID" builder
 	useradd -o -m -u "$HOST_UID" -g "$HOST_GID" builder
