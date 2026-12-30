@@ -11,6 +11,9 @@
 # zynthian-release.yml, zynthian-testing.yml, docs/ci.md); here they are the fallback: a tip
 # younger than three hours is left to the dispatch, a recipe at or past the tip is left alone, and
 # the push (tools/ci-push.sh) redoes the update on a fresh main when another workflow pushed.
+# Oscairn's CLAP plugins (pkgs/clap/oscairn-*) follow their release tags (vX.Y.Z) instead:
+# tools/oscairn-recipes.sh writes the recipe of each new tag (version, sources, checksums), one
+# commit per recipe, in the same push.
 # Every three hours, and by hand: gh workflow run track.yml [-f dry_run=true]
 name: track
 on:
@@ -39,13 +42,13 @@ jobs:
           git config user.name "arch-builds track"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           if [ "$DRY_RUN" = true ]; then
-            tools/track-branches.sh | tee moved.txt
+            { tools/track-branches.sh; tools/oscairn-recipes.sh; } | tee moved.txt
           else
             # commits and pushes (one commit per line of moved.txt)
-            tools/ci-push.sh moved.txt tools/track-branches.sh --commit
+            tools/ci-push.sh moved.txt bash -c 'tools/track-branches.sh --commit && TRACK_VIA=track.yml tools/oscairn-recipes.sh --commit'
           fi
           {
-            echo "### branches"
+            echo "### branches and tags"
             if [ -s moved.txt ]; then
               echo "| recipe | from | to | version |"; echo "|---|---|---|---|"
               while read -r dir old new ver; do
@@ -58,7 +61,7 @@ jobs:
           n=$(wc -l < moved.txt)
           [ "$DRY_RUN" != true ] || n=0
           echo "commits=$n" >> "$GITHUB_OUTPUT"
-          echo "reason=$(awk '{ printf "%s%s", (NR > 1 ? ", " : ""), $1 }' moved.txt | sed 's|pkgs/zynthian/||g')" >> "$GITHUB_OUTPUT"
+          echo "reason=$(awk '{ printf "%s%s", (NR > 1 ? ", " : ""), $1 }' moved.txt | sed 's|pkgs/zynthian/||g; s|pkgs/clap/||g')" >> "$GITHUB_OUTPUT"
       - name: Build
         if: ${{ steps.track.outputs.commits != '0' }}
         env:
