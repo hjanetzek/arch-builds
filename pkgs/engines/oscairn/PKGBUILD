@@ -113,6 +113,10 @@ build() {
 package() {
 	cd "$pkgname-$_commit"
 	DESTDIR="$pkgdir" cmake --install build
+	# the desktop's menu entries (the second: every screen in one window) and their icon, as
+	# tools/release-linux.sh lays them out
+	install -Dm644 tools/linux/oscairn.desktop tools/linux/oscairn-single-window.desktop -t "$pkgdir/usr/share/applications"
+	install -Dm644 branding/app-icon-1024.png "$pkgdir/usr/share/icons/hicolor/1024x1024/apps/oscairn.png"
 	install -Dm644 LICENSE -t "$pkgdir/usr/share/licenses/$pkgname"
 	install -Dm644 "$srcdir/samplepack-$_samplepack/LICENSE" "$pkgdir/usr/share/licenses/$pkgname/samplepack-MIT.txt"
 }
