@@ -65,6 +65,8 @@ if [[ $cmd == build ]]; then
 		# shellcheck disable=SC1091
 		. /arch-builds/pkgs/engines/oscairn/PKGBUILD
 		_commit=$ref _samplepack=$sp srcdir=/w/src
+		# prepare() fetches the crates (git dependencies too): online here, offline after
+		unset CARGO_NET_OFFLINE
 		prepare
 	)
 	rm -rf /w/cargo && mv /w/src/cargo /w/cargo
