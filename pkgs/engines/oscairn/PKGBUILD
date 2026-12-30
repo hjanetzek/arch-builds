@@ -38,7 +38,9 @@ license=('AGPL-3.0-or-later' 'LGPL-3.0-only' 'ISC' 'MIT')
 depends=('glibc' 'gcc-libs' 'lilv' 'alsa-lib' 'curl' 'fontconfig' 'wayland' 'libxkbcommon')
 optdepends=('pipewire-jack: the JACK backend (oscairn-engine --audio jack; libjack is loaded at run time)'
             'jack2: the JACK backend, as pipewire-jack')
-makedepends=('cmake' 'ninja' 'clang' 'rust' 'lv2' 'pkgconf' 'libsndfile' 'libsamplerate' 'python')
+# jack: jack-sys' build script asks pkg-config for jack even with the jack crate's dynamic_loading
+# (the engine loads libjack at run time)
+makedepends=('cmake' 'ninja' 'clang' 'rust' 'lv2' 'pkgconf' 'jack' 'libsndfile' 'libsamplerate' 'python')
 # Rust's static libraries linked by clang: no cross-language LTO (Rust's own LTO is the crates')
 options=('!lto')
 source=("$pkgname-$_commit.tar.gz::https://github.com/hjanetzek/oscairn/archive/$_commit.tar.gz"
@@ -97,10 +99,15 @@ build() {
 		-DOSCAIRN_JACK=ON \
 		-DOSCAIRN_LV2=ON \
 		-DOSCAIRN_DRIVENBYMOSS=ON
-	# two at a time: each cargo build uses every core itself, and several fat-LTO links of the
-	# UI's and the engine's crates at once are too much for the runner's memory
-	cmake --build build -j2
-	df -h . || true
+	# few at a time: each cargo build uses every core itself, and fat-LTO links of the UI's and
+	# the engine's crates side by side starved the CI runners (x86_64 lost at -j4, aarch64 at
+	# -j2); the disk and memory every two minutes in the log
+	(while sleep 120; do echo "oscairn build: $(df -h --output=avail . | tail -1) free on disk, $(free -m | awk '/^Mem/ {print $7}') MiB memory available"; done) &
+	local watch=$!
+	local jobs=2
+	[[ $CARCH == x86_64 ]] || jobs=1
+	cmake --build build -j$jobs || { kill $watch; return 1; }
+	kill $watch
 }
 
 package() {
