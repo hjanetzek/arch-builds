@@ -23,9 +23,9 @@
 # prepare() sets both to Arch's rust. The build compiles the tests too (enable_testing() is
 # unconditional; the LV2 host's tests need libsndfile and libsamplerate); they aren't run.
 pkgname=oscairn
-_commit=a8892aeae15818acedc069fe5035b3b5e801f3c8
+_commit=06f10f87410e7e366c7f69f3a959a967c2b8bcc1
 _samplepack=c87aa70d2aec4445e70140172e7dfad038ae31d0
-pkgver=0.1.0_git20261230011140
+pkgver=0.1.0_git20261230115817
 pkgrel=1
 pkgdesc="Oscairn: an audio/MIDI engine with CLAP and LV2 hosting, its touch UI and built-in CLAP plugins"
 arch=('x86_64' 'aarch64')
@@ -45,7 +45,7 @@ makedepends=('cmake' 'ninja' 'clang' 'rust' 'lv2' 'pkgconf' 'jack' 'libsndfile' 
 options=('!lto')
 source=("$pkgname-$_commit.tar.gz::https://github.com/hjanetzek/oscairn/archive/$_commit.tar.gz"
         "samplepack-$_samplepack.tar.gz::https://github.com/oscairn/samplepack/archive/$_samplepack.tar.gz")
-sha512sums=('82738f7219f758d83cf45ea6b0dc0be8b424e1e8c279e2ce067b11e9c1b44e544b152f386317446f4bdd379d3d38fce40303ce79be4a62f317ea3042c80208ee'
+sha512sums=('6175999955354b6a2d8e92e3707df6a1a8ae10052311337803809ec5ce68124ed58acafa520069753f60ab794ce6745ad80212496125da584a2566f14130b3f1'
             '085bb75f55d16f43779d6bbcb0d1fb8dc2fd797737add90143241d57068e4ea6c6f861c20024ece987abeb770ed6183d4a8e5f3718e39dcba29bd5e5b032c1c3')
 
 # the cargo workspaces the build runs cargo in (the directories with a Cargo.lock), but the
