@@ -15,6 +15,7 @@
 | `drivenbymoss-release.yml` | drivenbymoss-rust's CI, by hand | drivenbymoss from an exact commit of drivenbymoss-rust main (track.yml: the fallback) |
 | `norns-release.yml` | norns-ease's CI, by hand | norns from an exact commit of norns-ease main (track.yml: the fallback) |
 | `ease-mpe-release.yml` | ease-mpe's CI, by hand | ease-mpe from an exact commit of ease-mpe main (track.yml: the fallback) |
+| `oscairn-release.yml` | oscairn's fork workflow (`arch-package.yml`, tags `arch-package-*`), by hand | oscairn from an exact commit of hjanetzek/oscairn dev (track.yml: the fallback) |
 | `mdt-release.yml` | mdt's CI, by hand | microdexed-touch from an exact commit of mdt main, when mdt's packaging has a newer version |
 | `mdt-testing.yml` | mdt's CI, by hand | microdexed-touch from an exact commit (testing-* branches) into the repository mdt-testing |
 | `zynthian-image.yml` | Sundays, after a successful `zynthian-release.yml` (when zynthian-ui or uniwidgets changed), by hand | the public QEMU image (`tools/image-qemu.sh`, no VM), a KVM boot test, published to the release `zynthian-latest` ([qemu-image.md](qemu-image.md)) |
@@ -47,6 +48,7 @@ SHA (a branch name is refused: the run would build whatever the branch is when i
 | `drivenbymoss-release` | `drivenbymoss-release.yml` | `drivenbymoss-release <SHA>` | drivenbymoss → releases `x86_64`, `aarch64` |
 | `norns-release` | `norns-release.yml` | `norns-release <SHA>` | norns → releases `x86_64`, `aarch64` |
 | `ease-mpe-release` | `ease-mpe-release.yml` | `ease-mpe-release <SHA>` | ease-mpe → releases `x86_64`, `aarch64` |
+| `oscairn-release` | `oscairn-release.yml` | `oscairn-release <SHA>` | oscairn → releases `x86_64`, `aarch64` |
 | `mdt-release` | `mdt-release.yml` | `mdt-release <SHA>` | microdexed-touch → releases `x86_64`, `aarch64` |
 | `mdt-testing` | `mdt-testing.yml` | `mdt-testing <SHA>` | microdexed-touch → releases `mdt-testing-x86_64`, `-aarch64` |
 
@@ -61,7 +63,7 @@ gh run watch -R hjanetzek/arch-builds <id> --exit-status
 By hand: `gh workflow run <file> -f ref=<SHA>` (event workflow_dispatch, same run-name).
 
 **The token** (secret `ZYNTHIAN_ARCH_DISPATCH_TOKEN` in zynthian-ui and anton-ctrl,
-`ARCH_DISPATCH_TOKEN` in mdt, drivenbymoss-rust, norns-ease and ease-mpe): a
+`ARCH_DISPATCH_TOKEN` in mdt, drivenbymoss-rust, norns-ease, ease-mpe and hjanetzek/oscairn): a
 fine-grained personal access token with access to `hjanetzek/arch-builds` only, permissions
 **Contents: read and write** (the dispatches endpoint needs it) and **Actions: read** (finding and
 watching the run). It doesn't need more: the workflows here push and publish with their own
@@ -108,7 +110,7 @@ CI doesn't count that as a failure).
 ### Concurrency
 
 - Release workflows: one group per workflow (`zynthian-release`, `ease-release`,
-  `anton-ctrl-release`, `drivenbymoss-release`, `norns-release`, `ease-mpe-release`,
+  `anton-ctrl-release`, `drivenbymoss-release`, `norns-release`, `ease-mpe-release`, `oscairn-release`,
   `mdt-release`), never
   cancelled; dispatches queue. GitHub keeps one pending run per group: a third dispatch while one
   runs and one waits replaces the waiting one (cancelled); the newer commit contains it.
@@ -177,6 +179,23 @@ fallback). Both move it with `tools/recipe-move.py` (handler `ease-mpe`, scheme 
 `pkgver` `<base>_git<commit time>`, the base from the source, `native/meson.build`'s `project()`
 version (= `ease_mpe.__version__`; 0.8.0 then), so a new ease-mpe version needs no recipe edit.
 Not moved with zynthian-ui releases.
+
+### oscairn: dev, dispatched by tag
+
+oscairn (hjanetzek/oscairn, branch `dev`: the engine, the UI, the CLAP tools and the built-in CLAP
+plugins; `pkgs/engines/oscairn`) is a tracked recipe since 2026-12-30. Its sender is oscairn's
+fork workflow `arch-package.yml`, run on a pushed tag `arch-package-*`, which dispatches
+`oscairn-release` with `{"ref": "<full SHA>", "branch": "dev", "repo": "hjanetzek/oscairn"}`
+(`branch` and `repo` optional; anything but `dev` and `hjanetzek/oscairn` is refused). track.yml
+(flags `dispatch,move`) is the fallback: it moves the recipe to dev's head once it is three hours
+old, tag or not. Both move it with `tools/recipe-move.py` (handler `oscairn`, scheme `git-time`):
+`pkgver` `<base>_git<commit time>`, the base `CMakeLists.txt`'s `project()` VERSION (0.1.0), and
+`_samplepack` (oscairn/samplepack, which CMake's FetchContent would clone at configure time) from
+its `OSCAIRN_SAMPLEPACK_COMMIT`. The build fetches every cargo workspace's crates in `prepare()`
+and runs offline; the pinned Rust (1.95.0, `rust-toolchain.toml` and CMake's check) is set to
+Arch's rust there. The separately released plugins are `pkgs/clap/oscairn-<name>`
+(`tools/oscairn-recipes.sh`, release tags), each in `/usr/lib/clap/oscairn-<name>/`; oscairn
+itself installs `/usr/lib/clap/oscairn-*.clap` and the basic synth's `/usr/lib/clap/Layouts/`.
 
 ### clapjack: main's head
 

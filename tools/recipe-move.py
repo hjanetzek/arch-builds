@@ -99,6 +99,11 @@ HANDLERS = {
     # ease-mpe: the base is native/meson.build's project() version (= ease_mpe.__version__); moved
     # by arch-builds' ease-mpe-release.yml (nura-builds builds it from the zynthian target's checkout)
     "ease-mpe": {"scheme": "git-time", "version": ("native/meson.build", MESON_VERSION)},
+    # oscairn (hjanetzek/oscairn dev): the base is CMakeLists.txt's project() VERSION; samplepack,
+    # which CMake's FetchContent would clone, is a source archive at OSCAIRN_SAMPLEPACK_COMMIT;
+    # moved by arch-builds' oscairn-release.yml (no nura-builds recipe)
+    "oscairn": {"scheme": "git-time", "version": ("CMakeLists.txt", CMAKE_VERSION),
+                "file_pins": {"_samplepack": ("CMakeLists.txt", r"^set\(OSCAIRN_SAMPLEPACK_COMMIT ([0-9a-f]{40})\)")}},
 }
 # scheme "tool": the command per recipe kind ({sha}, {file}), run in the repository's root; it
 # rewrites the recipe when the commit is newer than the recipe's version (else leaves it)
