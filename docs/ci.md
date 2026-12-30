@@ -202,8 +202,8 @@ itself installs `/usr/lib/clap/oscairn-*.clap` and the basic synth's `/usr/lib/c
 oscairn's tests run here too (`oscairn-test.yml`, since 2026-12-30), in place of the fork CI's
 Ubuntu jobs: dispatched with `{"ref": "<full SHA>", "repo": "hjanetzek/oscairn"}` (optional
 `exclude` and `only`, ctest regexes; `^(devices-fantom|ui-)` and `^modular-cargo$` are always left out: its vectors were recorded with Ubuntu's glibc 2.39, whose libm rounds some math apart from Arch's), title
-`oscairn-test <SHA>`, its own concurrency group `oscairn-test` (a newer dispatch cancels the
-running one; never build.yml's). `tools/oscairn-test.sh build` (an Arch container from build.yml's
+`oscairn-test <SHA>`, one concurrency group per commit (`oscairn-test-<SHA>`, nothing
+cancelled: dev pushes and rebase candidates each wait for their own run; never build.yml's). `tools/oscairn-test.sh build` (an Arch container from build.yml's
 x86_64 image, `--shm-size=1g`, as the runner's uid) fetches the source archive, samplepack at its
 pin and the LV2 examples oscairn's ci.yml pins (their eg-* bundles built with meson: Arch's lv2 has
 none), installs the Rust release CMakeLists.txt pins (the commit's `tools/install-rust.sh`,

@@ -24,7 +24,8 @@
 # 3. timing: TIMING alone (-j1) on a runner of its own: they assert deadlines against the wall
 #    clock ("timed against the clock alone on the machine"), which a shared runner can miss; the
 #    result is reported in the summary but doesn't fail the run (oscairn-ease, 2026-12-30)
-# A newer dispatch cancels a running one (its own group, not build.yml's).
+# One concurrency group per commit (never build.yml's): runs for different commits don't cancel
+# each other.
 name: oscairn-test
 run-name: oscairn-test ${{ inputs.ref || github.event.client_payload.ref }}
 on:
@@ -45,7 +46,11 @@ on:
   repository_dispatch:
     types: [oscairn-test]
 
-concurrency: { group: oscairn-test, cancel-in-progress: true }
+# one group per commit, nothing cancelled: dev pushes and rebase candidates come close together
+# and each waits for its own run (oscairn-ease, 2026-12-30); the same commit twice queues
+concurrency:
+  group: oscairn-test-${{ inputs.ref || github.event.client_payload.ref }}
+  cancel-in-progress: false
 permissions: { contents: read }
 
 env:
