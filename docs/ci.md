@@ -15,7 +15,7 @@
 | `drivenbymoss-release.yml` | drivenbymoss-rust's CI, by hand | drivenbymoss from an exact commit of drivenbymoss-rust main (track.yml: the fallback) |
 | `norns-release.yml` | norns-ease's CI, by hand | norns from an exact commit of norns-ease main (track.yml: the fallback) |
 | `ease-mpe-release.yml` | ease-mpe's CI, by hand | ease-mpe from an exact commit of ease-mpe main (track.yml: the fallback) |
-| `oscairn-release.yml` | oscairn's fork workflow (`arch-package.yml`, tags `arch-package-*`), by hand | oscairn from an exact commit of hjanetzek/oscairn dev (track.yml: the fallback) |
+| `oscairn-release.yml` | oscairn's fork workflow (`arch-package.yml`, tags `arch-package-*`), by hand | oscairn from an exact commit of hjanetzek/oscairn dev (on request only: track.yml doesn't follow dev) |
 | `oscairn-test.yml` | oscairn's fork CI (repository_dispatch `oscairn-test`), by hand | oscairn's ctest suite at an exact commit in Arch containers (`tools/oscairn-test.sh`: one build, 4 test shards); publishes nothing, the logs are artifacts |
 | `mdt-release.yml` | mdt's CI, by hand | microdexed-touch from an exact commit of mdt main, when mdt's packaging has a newer version |
 | `mdt-testing.yml` | mdt's CI, by hand | microdexed-touch from an exact commit (testing-* branches) into the repository mdt-testing |
@@ -188,9 +188,9 @@ oscairn (hjanetzek/oscairn, branch `dev`: the engine, the UI, the CLAP tools and
 plugins; `pkgs/engines/oscairn`) is a tracked recipe since 2026-12-30. Its sender is oscairn's
 fork workflow `arch-package.yml`, run on a pushed tag `arch-package-*`, which dispatches
 `oscairn-release` with `{"ref": "<full SHA>", "branch": "dev", "repo": "hjanetzek/oscairn"}`
-(`branch` and `repo` optional; anything but `dev` and `hjanetzek/oscairn` is refused). track.yml
-(flags `dispatch,move`) is the fallback: it moves the recipe to dev's head once it is three hours
-old, tag or not. Both move it with `tools/recipe-move.py` (handler `oscairn`, scheme `git-time`):
+(`branch` and `repo` optional; anything but `dev` and `hjanetzek/oscairn` is refused). Packages
+are built on request only (the user: "create package when we need UI"): track.yml doesn't follow
+dev (flags `request,move`: moved only with `--ref`, the dispatch or by hand). The dispatch moves it with `tools/recipe-move.py` (handler `oscairn`, scheme `git-time`):
 `pkgver` `<base>_git<commit time>`, the base `CMakeLists.txt`'s `project()` VERSION (0.1.0), and
 `_samplepack` (oscairn/samplepack, which CMake's FetchContent would clone at configure time) from
 its `OSCAIRN_SAMPLEPACK_COMMIT`. The build fetches every cargo workspace's crates in `prepare()`

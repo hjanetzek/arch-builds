@@ -42,11 +42,13 @@ cd "$ROOT"
 # zynthian targets; also moved with every zynthian-ui release and testing build), ease-mpe (main,
 # as nura-builds' zynthian targets; normally moved by its CI: ease-mpe-release.yml) and clapjack (main: jalv with CLAP plugins; a pinned recipe in
 # nura-builds), norns (norns-ease main; normally moved by its CI: norns-release.yml) and oscairn
-# (dev; normally moved by oscairn's fork workflow arch-package.yml: oscairn-release.yml).
+# (dev; only by oscairn's fork workflow arch-package.yml, a tag arch-package-*: oscairn-release.yml).
 # zynthian-data and zynthian-sys-config follow upstream zynthian's repositories
 # (fixed commits): not here.
 # The fourth column: flags (time: pkgver with the commit's time; dispatch: normally moved by the
-# repository's CI (repository_dispatch), a tip younger than three hours is left to it; forced: a
+# repository's CI (repository_dispatch), a tip younger than three hours is left to it; request:
+# moved only with --ref (its dispatch or by hand), never to the branch's head (oscairn: packages
+# on request, "create package when we need UI", the user via oscairn-ease, 2026-12-30); forced: a
 # force-pushed branch, a head older than the recipe's commit is still moved to (pkgrel up); move:
 # moved by tools/recipe-move.py, whose handler also moves the recipe's other pinned sources and
 # takes the version's base from the source (norns: update/version.txt, the git submodules'
@@ -68,7 +70,7 @@ pkgs/zynthian/uniwidgets           hjanetzek/uniwidgets         master   time
 pkgs/zynthian/ease-mpe             hjanetzek/ease-mpe           main     dispatch,move
 pkgs/zynthian/clapjack             hjanetzek/clapjack           main     time
 pkgs/zynthian/norns                hjanetzek/norns-ease         main     dispatch,move
-pkgs/engines/oscairn               hjanetzek/oscairn            dev      dispatch,move
+pkgs/engines/oscairn               hjanetzek/oscairn            dev      request,move
 pkgs/zynthian/zynthian-ui-tomita   hjanetzek/zynthian-ui        strand/port time,forced
 "
 
@@ -116,6 +118,9 @@ while read -r dir repo branch flags; do
 	[[ -f $f ]] || die "$f is missing"
 	if [[ -n $ref ]]; then
 		tip=$ref what="commit ${ref:0:12}"
+	elif [[ ,$flags, == *,request,* ]]; then
+		note "${dir##*/}: $repo $branch: built on request only (its dispatch or --ref), not followed"
+		continue
 	else
 		tip=$(git ls-remote "https://github.com/$repo" "refs/heads/$branch" | cut -f1)
 		what="$branch at ${tip:0:12}"
