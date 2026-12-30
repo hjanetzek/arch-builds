@@ -52,7 +52,7 @@ _optdepends=('jack-example-tools: jack_connect/jack_lsp (else norns uses its own
 # clang with Arch's LTO flags (-flto=auto is GCC's)
 options=('!lto')
 source=("norns-ease-$_commit.tar.gz::https://github.com/hjanetzek/norns-ease/archive/$_commit.tar.gz"
-        "softcut-lib-$_crone_softcut.tar.gz::https://github.com/monome/softcut-lib/archive/$_crone_softcut.tar.gz"
+        "softcut-lib-$_crone_softcut.tar.gz::https://github.com/hjanetzek/softcut-lib/archive/$_crone_softcut.tar.gz"
         "link-$_third_party_link.tar.gz::https://github.com/Ableton/link/archive/$_third_party_link.tar.gz"
         "asio-$_third_party_link_modules_asio_standalone.tar.gz::https://github.com/chriskohlhoff/asio/archive/$_third_party_link_modules_asio_standalone.tar.gz"
         "lua-cjson-$_third_party_lua_cjson.tar.gz::https://github.com/mpx/lua-cjson/archive/$_third_party_lua_cjson.tar.gz"
