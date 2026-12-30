@@ -13,12 +13,14 @@ export HOME=/home/builder CARGO_HOME=/w/cargo CARGO_NET_OFFLINE=true CC=clang CX
 export CARGO_PROFILE_RELEASE_LTO=off CARGO_PROFILE_RELEASE_CODEGEN_UNITS=16 CARGO_PROFILE_RELEASE_DEBUG=0
 
 if [[ $who == root ]]; then
+	set -x
 	# the build's tools and libraries, and the tests': meson (the LV2 examples), x42-plugins,
 	# python's jsonschema, openssl (the test authority)
 	pacman -S --noconfirm --needed cmake ninja meson clang rust lv2 lilv pkgconf jack2 libsndfile \
-		libsamplerate x42-plugins python python-jsonschema openssl curl alsa-lib fontconfig git >/dev/null
-	groupadd -g "$HOST_GID" builder
-	useradd -m -u "$HOST_UID" -g builder builder
+		libsamplerate x42-plugins python python-jsonschema openssl curl alsa-lib fontconfig git sudo
+	# the runner's gid/uid may already exist in the image (-o: share it)
+	groupadd -o -g "$HOST_GID" builder
+	useradd -o -m -u "$HOST_UID" -g "$HOST_GID" builder
 	if [[ $cmd == test ]]; then
 		# a throwaway authority for the HTTPS tests (loopback servers), trusted in this container only
 		ca=/home/builder/test-ca
@@ -30,6 +32,7 @@ if [[ $who == root ]]; then
 		trust anchor --store "$ca/ca.pem"
 		export OSCAIRN_TEST_CA=$ca
 	fi
+	set +x
 	exec sudo -u builder --preserve-env=CARGO_HOME,CARGO_NET_OFFLINE,CC,CXX,CARGO_PROFILE_RELEASE_LTO,CARGO_PROFILE_RELEASE_CODEGEN_UNITS,CARGO_PROFILE_RELEASE_DEBUG,OSCAIRN_TEST_CA \
 		HOME=/home/builder bash "$0" builder "$cmd" "$@"
 fi
