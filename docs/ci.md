@@ -201,7 +201,7 @@ itself installs `/usr/lib/clap/oscairn-*.clap` and the basic synth's `/usr/lib/c
 
 oscairn's tests run here too (`oscairn-test.yml`, since 2026-12-30), in place of the fork CI's
 Ubuntu jobs: dispatched with `{"ref": "<full SHA>", "repo": "hjanetzek/oscairn"}` (optional
-`exclude` and `only`, ctest regexes; `^(devices-fantom|ui-)` is always left out), title
+`exclude` and `only`, ctest regexes; `^(devices-fantom|ui-)` and `^modular-cargo$` are always left out: its vectors were recorded with Ubuntu's glibc 2.39, whose libm rounds some math apart from Arch's), title
 `oscairn-test <SHA>`, its own concurrency group `oscairn-test` (a newer dispatch cancels the
 running one; never build.yml's). `tools/oscairn-test.sh build` (an Arch container from build.yml's
 x86_64 image, `--shm-size=1g`, as the runner's uid) fetches the source archive, samplepack at its

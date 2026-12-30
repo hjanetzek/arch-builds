@@ -9,7 +9,8 @@
 #   gh workflow run oscairn-test.yml -f ref=<full SHA> [-f exclude=<regex>] [-f only=<regex>]
 #
 # repo, exclude and only are optional (repo: hjanetzek/oscairn only). The tests always left out:
-# ^(devices-fantom|ui-) (the FANTOM-0's device tests; the UI isn't built); exclude adds to that,
+# ^(devices-fantom|ui-) (the FANTOM-0's device tests; the UI isn't built) and ^modular-cargo$ (its
+# vectors were recorded with Ubuntu's glibc, whose libm rounds apart); exclude adds to that,
 # only (ctest -R) narrows the run.
 #
 # 1. build (x86_64): the commit's source archive, samplepack at its pin, the LV2 examples, the
@@ -54,6 +55,9 @@ env:
   ONLY: ${{ inputs.only || github.event.client_payload.only }}
   SHARDS: 4
   TIMING: "^(control-rust-timing|audio-rust-workers)$"
+  # left out by default: modular-cargo's vectors were recorded with Ubuntu's glibc 2.39, whose libm
+  # rounds some math apart from Arch's (upstream's Modular; oscairn-ease, 2026-12-30)
+  ENV_EXCLUDE: "^modular-cargo$"
 
 jobs:
   build:
@@ -112,7 +116,7 @@ jobs:
         env:
           SHARD: ${{ matrix.shard }}
         run: |
-          exclude="^(devices-fantom|ui-)|$TIMING"
+          exclude="^(devices-fantom|ui-)|$TIMING|$ENV_EXCLUDE"
           [[ -z $EXCLUDE_MORE ]] || exclude="$exclude|$EXCLUDE_MORE"
           start=$SECONDS
           set +e
