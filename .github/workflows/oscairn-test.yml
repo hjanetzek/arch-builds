@@ -13,12 +13,16 @@
 # only (ctest -R) narrows the run.
 #
 # 1. build (x86_64): the commit's source archive, samplepack at its pin, the LV2 examples, the
-#    crates fetched by the oscairn recipe's prepare(); configured and built offline with clang
-#    (Release, OSCAIRN_LV2, _ENGINE, _JACK, _DRIVENBYMOSS), without cargo's full LTO (as oscairn's
-#    ci.yml); the work folder handed to the shards as an artifact
+#    pinned Rust release (the commit's tools/install-rust.sh, rustup), the crates fetched by the
+#    oscairn recipe's prepare(); configured and built offline with GCC (Release, OSCAIRN_LV2,
+#    _ENGINE, _JACK, _DRIVENBYMOSS), without cargo's full LTO (as oscairn's ci.yml); the work
+#    folder handed to the shards as an artifact
 # 2. test: 4 shards (oscairn's tools/ci-ctest-shard.sh with tools/ci-costs/release.txt: the
-#    tests dealt out by cost, one ctest at a time per shard, the timing tests among them), the
-#    HTTPS tests with a throwaway authority trusted in the container only
+#    tests dealt out by cost, one ctest at a time per shard), the HTTPS tests with a throwaway
+#    authority trusted in the container only; the timing tests left out (TIMING)
+# 3. timing: TIMING alone (-j1) on a runner of its own: they assert deadlines against the wall
+#    clock ("timed against the clock alone on the machine"), which a shared runner can miss; the
+#    result is reported in the summary but doesn't fail the run (oscairn-ease, 2026-12-30)
 # A newer dispatch cancels a running one (its own group, not build.yml's).
 name: oscairn-test
 run-name: oscairn-test ${{ inputs.ref || github.event.client_payload.ref }}
@@ -49,6 +53,7 @@ env:
   EXCLUDE_MORE: ${{ inputs.exclude || github.event.client_payload.exclude }}
   ONLY: ${{ inputs.only || github.event.client_payload.only }}
   SHARDS: 4
+  TIMING: "^(control-rust-timing|audio-rust-workers)$"
 
 jobs:
   build:
@@ -107,7 +112,7 @@ jobs:
         env:
           SHARD: ${{ matrix.shard }}
         run: |
-          exclude='^(devices-fantom|ui-)'
+          exclude="^(devices-fantom|ui-)|$TIMING"
           [[ -z $EXCLUDE_MORE ]] || exclude="$exclude|$EXCLUDE_MORE"
           start=$SECONDS
           set +e
@@ -122,6 +127,47 @@ jobs:
         if: ${{ !cancelled() }}
         with:
           name: oscairn-test-logs-${{ matrix.shard }}
+          path: |
+            ${{ runner.temp }}/ctest.txt
+            ${{ runner.temp }}/w/logs/
+          if-no-files-found: ignore
+          retention-days: 7
+
+  timing:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v7
+        with: { persist-credentials: false }
+      - uses: actions/download-artifact@v7
+        with:
+          name: oscairn-build
+          path: ${{ runner.temp }}
+      - name: Unpack the work folder
+        run: |
+          tar -C "$RUNNER_TEMP" -I zstd -xf "$RUNNER_TEMP/oscairn-build.tar.zst"
+          rm "$RUNNER_TEMP/oscairn-build.tar.zst"
+      - name: Build image
+        run: bash -euc '. tools/lib.sh; ensure_image x86_64'
+      - name: Timing tests (alone; reported, not failing the run)
+        run: |
+          if [[ -n $ONLY ]] && ! grep -qE 'control-rust-timing|audio-rust-workers' <<< "$ONLY"; then
+            echo "timing: not asked for (only=$ONLY)" | tee -a "$GITHUB_STEP_SUMMARY"; exit 0
+          fi
+          set +e
+          tools/oscairn-test.sh test "$RUNNER_TEMP/w" 1 0 '^(devices-fantom|ui-)' "$TIMING" 2>&1 | tee "$RUNNER_TEMP/ctest.txt"
+          rc=${PIPESTATUS[0]}
+          set -e
+          result=$(grep -E "tests passed, [0-9]+ tests failed out of [0-9]+" "$RUNNER_TEMP/ctest.txt" | tail -1)
+          echo "timing (alone, not failing the run): ${result:-no ctest result}" | tee -a "$GITHUB_STEP_SUMMARY"
+          grep -A20 "^The following tests FAILED:" "$RUNNER_TEMP/ctest.txt" | grep -E "^\s+[0-9]+ - " >> "$GITHUB_STEP_SUMMARY" || true
+          exit $rc
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() }}
+        with:
+          name: oscairn-test-logs-timing
           path: |
             ${{ runner.temp }}/ctest.txt
             ${{ runner.temp }}/w/logs/

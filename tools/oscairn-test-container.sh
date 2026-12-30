@@ -7,17 +7,19 @@ set -euo pipefail
 who=$1 cmd=$2
 shift 2
 
-# as oscairn's ci.yml: the tests build without full LTO. The same in both steps, or the tests'
-# cargo runs build again
-export HOME=/home/builder CARGO_HOME=/w/cargo CARGO_NET_OFFLINE=true CC=clang CXX=clang++
+# as oscairn's ci.yml (build-and-test): the tests build without full LTO, with the Rust release
+# CMakeLists.txt pins (tools/install-rust.sh: rustup, its toolchains in /w/rustup, handed to the
+# shards with the work folder) and the default C/C++ compiler (GCC). The same in both steps, or
+# the tests' cargo runs build again
+export HOME=/home/builder CARGO_HOME=/w/cargo RUSTUP_HOME=/w/rustup CARGO_NET_OFFLINE=true
 export CARGO_PROFILE_RELEASE_LTO=off CARGO_PROFILE_RELEASE_CODEGEN_UNITS=16 CARGO_PROFILE_RELEASE_DEBUG=0
 
 if [[ $who == root ]]; then
 	set -x
 	# the build's tools and libraries, and the tests': meson (the LV2 examples), x42-plugins,
 	# python's jsonschema, openssl (the test authority)
-	pacman -S --noconfirm --needed cmake ninja meson clang rust lv2 lilv pkgconf jack2 libsndfile \
-		libsamplerate x42-plugins python python-jsonschema openssl curl alsa-lib fontconfig ttf-dejavu git sudo
+	pacman -S --noconfirm --needed cmake ninja meson gcc rustup lv2 lilv pkgconf jack2 libsndfile \
+		libsamplerate x42-plugins python python-jsonschema openssl curl alsa-lib fontconfig ttf-dejavu unzip git sudo
 	# the runner's gid/uid may already exist in the image (-o: share it)
 	groupadd -o -g "$HOST_GID" builder
 	useradd -o -m -u "$HOST_UID" -g "$HOST_GID" builder
@@ -33,7 +35,7 @@ if [[ $who == root ]]; then
 		export OSCAIRN_TEST_CA=$ca
 	fi
 	set +x
-	exec sudo -u builder --preserve-env=CARGO_HOME,CARGO_NET_OFFLINE,CC,CXX,CARGO_PROFILE_RELEASE_LTO,CARGO_PROFILE_RELEASE_CODEGEN_UNITS,CARGO_PROFILE_RELEASE_DEBUG,OSCAIRN_TEST_CA \
+	exec sudo -u builder --preserve-env=CARGO_HOME,RUSTUP_HOME,CARGO_NET_OFFLINE,CARGO_PROFILE_RELEASE_LTO,CARGO_PROFILE_RELEASE_CODEGEN_UNITS,CARGO_PROFILE_RELEASE_DEBUG,OSCAIRN_TEST_CA \
 		HOME=/home/builder bash "$0" builder "$cmd" "$@"
 fi
 
@@ -65,8 +67,12 @@ if [[ $cmd == build ]]; then
 		# shellcheck disable=SC1091
 		. /arch-builds/pkgs/engines/oscairn/PKGBUILD
 		_commit=$ref _samplepack=$sp srcdir=/w/src
-		# prepare() fetches the crates (git dependencies too): online here, offline after
+		# prepare() fetches the crates (git dependencies too): online here, offline after; the
+		# pinned Rust first (prepare() then finds that release, nothing to rewrite)
 		unset CARGO_NET_OFFLINE
+		sh "/w/src/oscairn-$ref/tools/install-rust.sh"
+		rustup default "$(sed -n 's/^set(OSCAIRN_RUST_VERSION \([0-9.]*\))$/\1/p' "/w/src/oscairn-$ref/CMakeLists.txt")"
+		rustc -V
 		prepare
 	)
 	rm -rf /w/cargo && mv /w/src/cargo /w/cargo

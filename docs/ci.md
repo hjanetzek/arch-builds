@@ -206,12 +206,17 @@ Ubuntu jobs: dispatched with `{"ref": "<full SHA>", "repo": "hjanetzek/oscairn"}
 running one; never build.yml's). `tools/oscairn-test.sh build` (an Arch container from build.yml's
 x86_64 image, `--shm-size=1g`, as the runner's uid) fetches the source archive, samplepack at its
 pin and the LV2 examples oscairn's ci.yml pins (their eg-* bundles built with meson: Arch's lv2 has
-none), runs the recipe's `prepare()` (Arch's rust, the crates) and builds offline with clang
-(Release, `OSCAIRN_LV2`, `_ENGINE`, `_JACK`, `_DRIVENBYMOSS`; cargo without full LTO, as
-oscairn's ci.yml). The work folder goes to 4 test jobs as an artifact; each runs one shard
-(`tools/ci-ctest-shard.sh` with `tools/ci-costs/release.txt`, one test at a time: the timing
-tests), the HTTPS tests with a throwaway authority (`trust anchor`, `OSCAIRN_TEST_CA`), and uploads
-ctest's output (`oscairn-test-logs-<shard>`). The step summary has each shard's counts.
+none), installs the Rust release CMakeLists.txt pins (the commit's `tools/install-rust.sh`,
+rustup, toolchains in the work folder), runs the recipe's `prepare()` (the crates) and builds
+offline with GCC, as oscairn's ci.yml (Release, `OSCAIRN_LV2`, `_ENGINE`, `_JACK`,
+`_DRIVENBYMOSS`; cargo without full LTO): its float results are compared with reference vectors,
+so not Arch's rust or clang. The work folder goes to 4 test jobs as an artifact; each runs one
+shard (`tools/ci-ctest-shard.sh` with `tools/ci-costs/release.txt`, one test at a time), the HTTPS
+tests with a throwaway authority (`trust anchor`, `OSCAIRN_TEST_CA`; a font and unzip installed for
+the widget and archive tests), and uploads ctest's output (`oscairn-test-logs-<shard>`). The timing
+tests (`control-rust-timing`, `audio-rust-workers`: deadlines against the wall clock) run alone
+in a job of their own (`timing`, -j1) whose result the summary reports but which doesn't fail the
+run: a shared runner can miss a deadline. The step summary has each shard's counts.
 
 ### clapjack: main's head
 

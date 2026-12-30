@@ -8,8 +8,9 @@
 # build: the source archive of REF and samplepack at the commit its CMakeLists.txt pins (in
 # WORKDIR/src; the LV2 examples at the commit oscairn's ci.yml checks out, their eg-* bundles
 # built into WORKDIR/lv2-eg: Arch's lv2 has none), prepared by the recipe's own prepare()
-# (pkgs/engines/oscairn/PKGBUILD: Arch's rust for the pinned release, every cargo workspace's
-# crates fetched into WORKDIR/cargo), configured with clang (Release, OSCAIRN_LV2, _ENGINE, _JACK,
+# (pkgs/engines/oscairn/PKGBUILD: every cargo workspace's crates fetched into WORKDIR/cargo)
+# after the pinned Rust release (the commit's tools/install-rust.sh: rustup, WORKDIR/rustup),
+# configured with GCC as oscairn's ci.yml (Release, OSCAIRN_LV2, _ENGINE, _JACK,
 # _DRIVENBYMOSS; no UI) and built offline: all targets, the tests' fixtures, workers and tools.
 # As oscairn's ci.yml, cargo's release profile without LTO and with 16 codegen units for the
 # tests (samplepack keeps its LTO).
