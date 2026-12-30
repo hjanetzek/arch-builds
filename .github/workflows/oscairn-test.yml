@@ -1,0 +1,129 @@
+# oscairn's tests at an exact commit of hjanetzek/oscairn, in Arch Linux containers
+# (tools/oscairn-test.sh): oscairn's fork CI dispatches this in place of its own Ubuntu build and
+# test jobs and waits for the run, which it finds by its title. Publishes nothing; the ctest logs
+# are artifacts (oscairn-test-logs-<shard>); green or red is the answer (no dispatch back).
+#
+#   POST /repos/hjanetzek/arch-builds/dispatches
+#   {"event_type": "oscairn-test",
+#    "client_payload": {"ref": "<full SHA>", "repo": "hjanetzek/oscairn", "exclude": "<regex>", "only": "<regex>"}}
+#   gh workflow run oscairn-test.yml -f ref=<full SHA> [-f exclude=<regex>] [-f only=<regex>]
+#
+# repo, exclude and only are optional (repo: hjanetzek/oscairn only). The tests always left out:
+# ^(devices-fantom|ui-) (the FANTOM-0's device tests; the UI isn't built); exclude adds to that,
+# only (ctest -R) narrows the run.
+#
+# 1. build (x86_64): the commit's source archive, samplepack at its pin, the LV2 examples, the
+#    crates fetched by the oscairn recipe's prepare(); configured and built offline with clang
+#    (Release, OSCAIRN_LV2, _ENGINE, _JACK, _DRIVENBYMOSS), without cargo's full LTO (as oscairn's
+#    ci.yml); the work folder handed to the shards as an artifact
+# 2. test: 4 shards (oscairn's tools/ci-ctest-shard.sh with tools/ci-costs/release.txt: the
+#    tests dealt out by cost, one ctest at a time per shard, the timing tests among them), the
+#    HTTPS tests with a throwaway authority trusted in the container only
+# A newer dispatch cancels a running one (its own group, not build.yml's).
+name: oscairn-test
+run-name: oscairn-test ${{ inputs.ref || github.event.client_payload.ref }}
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: "oscairn commit (full 40-hex SHA) of hjanetzek/oscairn"
+        type: string
+        required: true
+      exclude:
+        description: "tests to leave out besides ^(devices-fantom|ui-) (a ctest regex)"
+        type: string
+        default: ""
+      only:
+        description: "only these tests (a ctest regex)"
+        type: string
+        default: ""
+  repository_dispatch:
+    types: [oscairn-test]
+
+concurrency: { group: oscairn-test, cancel-in-progress: true }
+permissions: { contents: read }
+
+env:
+  REF: ${{ inputs.ref || github.event.client_payload.ref }}
+  SRC_REPO: ${{ github.event.client_payload.repo }}
+  EXCLUDE_MORE: ${{ inputs.exclude || github.event.client_payload.exclude }}
+  ONLY: ${{ inputs.only || github.event.client_payload.only }}
+  SHARDS: 4
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v7
+        with: { persist-credentials: false }
+      - name: Check the request
+        run: |
+          [[ $REF =~ ^[0-9a-f]{40}$ ]] || { echo "ref '$REF' isn't a full commit SHA"; exit 1; }
+          [[ -z $SRC_REPO || $SRC_REPO == hjanetzek/oscairn ]] ||
+            { echo "repo '$SRC_REPO': this workflow tests hjanetzek/oscairn only"; exit 1; }
+          echo "### oscairn-test ${REF:0:12}" >> "$GITHUB_STEP_SUMMARY"
+      - name: Build image
+        run: bash -euc '. tools/lib.sh; ensure_image x86_64'
+      - name: Build
+        run: |
+          start=$SECONDS
+          tools/oscairn-test.sh build "$RUNNER_TEMP/w" "$REF"
+          echo "build: $(( (SECONDS - start) / 60 )) min" | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Pack the work folder
+        run: |
+          tar -C "$RUNNER_TEMP" -I 'zstd -T0 -3' -cf "$RUNNER_TEMP/oscairn-build.tar.zst" w
+          ls -l "$RUNNER_TEMP/oscairn-build.tar.zst"
+          df -h "$RUNNER_TEMP"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: oscairn-build
+          path: ${{ runner.temp }}/oscairn-build.tar.zst
+          retention-days: 1
+          compression-level: 0
+
+  test:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3]
+    steps:
+      - uses: actions/checkout@v7
+        with: { persist-credentials: false }
+      - uses: actions/download-artifact@v7
+        with:
+          name: oscairn-build
+          path: ${{ runner.temp }}
+      - name: Unpack the work folder
+        run: |
+          tar -C "$RUNNER_TEMP" -I zstd -xf "$RUNNER_TEMP/oscairn-build.tar.zst"
+          rm "$RUNNER_TEMP/oscairn-build.tar.zst"
+      - name: Build image
+        run: bash -euc '. tools/lib.sh; ensure_image x86_64'
+      - name: Test (shard ${{ matrix.shard }} of 4)
+        env:
+          SHARD: ${{ matrix.shard }}
+        run: |
+          exclude='^(devices-fantom|ui-)'
+          [[ -z $EXCLUDE_MORE ]] || exclude="$exclude|$EXCLUDE_MORE"
+          start=$SECONDS
+          set +e
+          tools/oscairn-test.sh test "$RUNNER_TEMP/w" "$SHARDS" "$SHARD" "$exclude" "$ONLY" 2>&1 | tee "$RUNNER_TEMP/ctest.txt"
+          rc=${PIPESTATUS[0]}
+          set -e
+          result=$(grep -E "tests passed, [0-9]+ tests failed out of [0-9]+" "$RUNNER_TEMP/ctest.txt" | tail -1)
+          echo "shard $SHARD: ${result:-no ctest result} ($(( (SECONDS - start) / 60 )) min)" | tee -a "$GITHUB_STEP_SUMMARY"
+          grep -A200 "^The following tests FAILED:" "$RUNNER_TEMP/ctest.txt" | grep -E "^\s+[0-9]+ - " >> "$GITHUB_STEP_SUMMARY" || true
+          exit $rc
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() }}
+        with:
+          name: oscairn-test-logs-${{ matrix.shard }}
+          path: |
+            ${{ runner.temp }}/ctest.txt
+            ${{ runner.temp }}/w/logs/
+          if-no-files-found: ignore
+          retention-days: 7

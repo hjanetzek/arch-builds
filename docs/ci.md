@@ -16,6 +16,7 @@
 | `norns-release.yml` | norns-ease's CI, by hand | norns from an exact commit of norns-ease main (track.yml: the fallback) |
 | `ease-mpe-release.yml` | ease-mpe's CI, by hand | ease-mpe from an exact commit of ease-mpe main (track.yml: the fallback) |
 | `oscairn-release.yml` | oscairn's fork workflow (`arch-package.yml`, tags `arch-package-*`), by hand | oscairn from an exact commit of hjanetzek/oscairn dev (track.yml: the fallback) |
+| `oscairn-test.yml` | oscairn's fork CI (repository_dispatch `oscairn-test`), by hand | oscairn's ctest suite at an exact commit in Arch containers (`tools/oscairn-test.sh`: one build, 4 test shards); publishes nothing, the logs are artifacts |
 | `mdt-release.yml` | mdt's CI, by hand | microdexed-touch from an exact commit of mdt main, when mdt's packaging has a newer version |
 | `mdt-testing.yml` | mdt's CI, by hand | microdexed-touch from an exact commit (testing-* branches) into the repository mdt-testing |
 | `zynthian-image.yml` | Sundays, after a successful `zynthian-release.yml` (when zynthian-ui or uniwidgets changed), by hand | the public QEMU image (`tools/image-qemu.sh`, no VM), a KVM boot test, published to the release `zynthian-latest` ([qemu-image.md](qemu-image.md)) |
@@ -49,6 +50,7 @@ SHA (a branch name is refused: the run would build whatever the branch is when i
 | `norns-release` | `norns-release.yml` | `norns-release <SHA>` | norns → releases `x86_64`, `aarch64` |
 | `ease-mpe-release` | `ease-mpe-release.yml` | `ease-mpe-release <SHA>` | ease-mpe → releases `x86_64`, `aarch64` |
 | `oscairn-release` | `oscairn-release.yml` | `oscairn-release <SHA>` | oscairn → releases `x86_64`, `aarch64` |
+| `oscairn-test` | `oscairn-test.yml` | `oscairn-test <SHA>` | none: oscairn's tests (x86_64), green or red; `client_payload` also `repo`, `exclude`, `only` |
 | `mdt-release` | `mdt-release.yml` | `mdt-release <SHA>` | microdexed-touch → releases `x86_64`, `aarch64` |
 | `mdt-testing` | `mdt-testing.yml` | `mdt-testing <SHA>` | microdexed-touch → releases `mdt-testing-x86_64`, `-aarch64` |
 
@@ -196,6 +198,20 @@ and runs offline; the pinned Rust (1.95.0, `rust-toolchain.toml` and CMake's che
 Arch's rust there. The separately released plugins are `pkgs/clap/oscairn-<name>`
 (`tools/oscairn-recipes.sh`, release tags), each in `/usr/lib/clap/oscairn-<name>/`; oscairn
 itself installs `/usr/lib/clap/oscairn-*.clap` and the basic synth's `/usr/lib/clap/Layouts/`.
+
+oscairn's tests run here too (`oscairn-test.yml`, since 2026-12-30), in place of the fork CI's
+Ubuntu jobs: dispatched with `{"ref": "<full SHA>", "repo": "hjanetzek/oscairn"}` (optional
+`exclude` and `only`, ctest regexes; `^(devices-fantom|ui-)` is always left out), title
+`oscairn-test <SHA>`, its own concurrency group `oscairn-test` (a newer dispatch cancels the
+running one; never build.yml's). `tools/oscairn-test.sh build` (an Arch container from build.yml's
+x86_64 image, `--shm-size=1g`, as the runner's uid) fetches the source archive, samplepack at its
+pin and the LV2 examples oscairn's ci.yml pins (their eg-* bundles built with meson: Arch's lv2 has
+none), runs the recipe's `prepare()` (Arch's rust, the crates) and builds offline with clang
+(Release, `OSCAIRN_LV2`, `_ENGINE`, `_JACK`, `_DRIVENBYMOSS`; cargo without full LTO, as
+oscairn's ci.yml). The work folder goes to 4 test jobs as an artifact; each runs one shard
+(`tools/ci-ctest-shard.sh` with `tools/ci-costs/release.txt`, one test at a time: the timing
+tests), the HTTPS tests with a throwaway authority (`trust anchor`, `OSCAIRN_TEST_CA`), and uploads
+ctest's output (`oscairn-test-logs-<shard>`). The step summary has each shard's counts.
 
 ### clapjack: main's head
 
