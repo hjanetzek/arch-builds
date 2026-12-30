@@ -38,6 +38,7 @@ if [[ $who == root ]]; then
 fi
 
 if [[ $cmd == build ]]; then
+	set -x
 	ref=$1
 	mkdir -p /w/src /w/logs
 	cd /w/src
@@ -53,8 +54,8 @@ if [[ $cmd == build ]]; then
 		curl -fsSL --retry 3 "https://github.com/lv2/lv2/archive/$lv2.tar.gz" | tar xz
 		mv "lv2-$lv2" upstream-lv2
 		meson setup -Dprefix=/w/lv2-eg -Dlv2dir=/w/lv2-eg/lib/lv2 -Dplugins=enabled -Ddocs=disabled \
-			-Dtests=disabled /w/lv2-build upstream-lv2 >/dev/null
-		meson install -C /w/lv2-build >/dev/null
+			-Dtests=disabled /w/lv2-build upstream-lv2
+		meson install -C /w/lv2-build
 		echo "LV2 examples ${lv2:0:12}: $(cd /w/lv2-eg/lib/lv2 && echo *)"
 		lv2opts=(-DOSCAIRN_LV2_EXAMPLE_DIR=/w/lv2-eg/lib/lv2 -DOSCAIRN_LV2_SOURCE_DIR=/w/src/upstream-lv2)
 	fi
