@@ -1,0 +1,13 @@
+// device-zynthian-rpi4: zynthian on the kit runs as a system service (no logind session), so
+// logind's default "active local session" rule doesn't let its user power off or reboot from the
+// Admin/Power menu (zynthian-ui: ZYNTHIAN_POWER_METHOD=logind -> systemctl poweroff|reboot). The
+// kit is an appliance, not a desktop: wheel users may (jeff on the kit's image).
+polkit.addRule(function(action, subject) {
+	if (subject.isInGroup("wheel") && (
+			action.id == "org.freedesktop.login1.power-off" ||
+			action.id == "org.freedesktop.login1.power-off-multiple-sessions" ||
+			action.id == "org.freedesktop.login1.reboot" ||
+			action.id == "org.freedesktop.login1.reboot-multiple-sessions")) {
+		return polkit.Result.YES;
+	}
+});

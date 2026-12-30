@@ -1,0 +1,3 @@
+# device-zynthian-rpi4: the kits' panel backlight (gpio-backlight "soc:backlight", the V4's
+# piscreen2r-backlight) comes up powered down (bl_power 4): on, and writable for group video
+ACTION=="add", SUBSYSTEM=="backlight", KERNEL=="soc:backlight", ATTR{bl_power}="0", RUN+="/bin/chgrp video /sys%p/bl_power /sys%p/brightness", RUN+="/bin/chmod g+w /sys%p/bl_power /sys%p/brightness"

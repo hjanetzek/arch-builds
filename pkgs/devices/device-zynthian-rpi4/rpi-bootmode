@@ -1,0 +1,36 @@
+#!/bin/sh
+# rpi-bootmode [net|sd]: how a Raspberry Pi 4 boots, set in its bootloader EEPROM (BOOT_ORDER; the
+# digits are read from the right: 1 SD card, 2 network, f start over).
+#   net  0xf12: the network first (TFTP from a netboot server, e.g. mdt's netboot/ on the PC or the
+#        Duet later), then the SD card; without a server the SD card only after the DHCP/TFTP
+#        timeouts
+#   sd   0xf21: the SD card first, the network only without a card
+# Without an argument: the EEPROM's setting and one waiting for the next boot. The change is
+# written by rpi-eeprom-config --apply (package rpi4-eeprom) into the newest bootloader image of
+# the package (so the bootloader is updated with it) and staged in /boot: it takes effect at the
+# next reboot, when the bootloader flashes it.
+set -eu
+order() { sed -n 's/^BOOT_ORDER=//p' | tail -n 1; }
+current=$(rpi-eeprom-config | order)
+case ${1:-} in
+"")
+	echo "EEPROM: BOOT_ORDER=${current:-unset}"
+	if [ -f /boot/pieeprom.upd ]; then
+		echo "waiting for the next boot: BOOT_ORDER=$(rpi-eeprom-config /boot/pieeprom.upd | order)"
+	fi
+	exit 0 ;;
+net) want=0xf12 ;;
+sd) want=0xf21 ;;
+*) echo "usage: rpi-bootmode [net|sd]" >&2; exit 2 ;;
+esac
+[ "$(id -u)" = 0 ] || exec sudo "$0" "$@"
+conf=$(mktemp)
+trap 'rm -f "$conf"' EXIT
+rpi-eeprom-config > "$conf"
+if grep -q '^BOOT_ORDER=' "$conf"; then
+	sed -i "s/^BOOT_ORDER=.*/BOOT_ORDER=$want/" "$conf"
+else
+	echo "BOOT_ORDER=$want" >> "$conf"
+fi
+rpi-eeprom-config --apply "$conf"
+echo "BOOT_ORDER=$want ($1) staged: the bootloader takes it at the next reboot"

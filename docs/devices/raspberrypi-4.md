@@ -39,6 +39,17 @@ device part of the root filesystem: `tools/image-rpi/raspberrypi-4-rootfs.sh`):
   console password in `out/images/raspberrypi-4/user-password.txt`. The root partition grows to the
   card at the first boot.
 
+## device-zynthian-rpi4
+
+`pkgs/devices/device-zynthian-rpi4` (2026-12-30; replaces nura-builds' device-zynthian-rpi4, which
+is no longer built): the ZynScreen's overlays compiled into `/boot/overlays/`, the backlight and
+touch udev rules, `rpi-bootmode net|sd` (the EEPROM's BOOT_ORDER: 0xf12 network first, 0xf21 SD
+first, staged with rpi-eeprom-config --apply, taken at the next reboot; the user's Pi: 0xf21, so it
+doesn't wait for the netboot timeout without mdt's netboot server), a polkit rule letting wheel
+users power off and reboot without a logind session (zynthian runs as a system service on the
+kit; its Admin/Power menu with ZYNTHIAN_POWER_METHOD=logind). The image installs it; config.txt
+and cmdline.txt stay the image's.
+
 ## The box master on it
 
 ```sh

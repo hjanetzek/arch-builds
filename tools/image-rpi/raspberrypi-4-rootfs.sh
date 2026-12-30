@@ -35,20 +35,12 @@ for c in /etc/pacman.conf /root/pacman.conf.orig; do
 done
 # zynthian-hw: zyncoder-hw (the kits' libzyncore builds), udev rules and groups for GPIO/I2C/SPI,
 # zynthian-kit; JACK is jack2 (the box master's jackd)
-pacman -Sy --noconfirm --needed zynthian-hw zynthian-desktop zynthian-ui zynthian-sys-config zynthian-data
+# device-zynthian-rpi4: the ZynScreen's overlays (/boot/overlays), backlight and touch rules,
+# rpi-bootmode, the power menu's polkit rule
+pacman -Sy --noconfirm --needed device-zynthian-rpi4 zynthian-hw zynthian-desktop zynthian-ui zynthian-sys-config zynthian-data
 # the kit's hardware settings into the user's zynthian configuration, the user's groups (gpio, i2c,
 # spi, audio, realtime, video, input); the boot lines it prints are in CONFIG_TXT already
 zynthian-kit --user "$user" V4
 
 # the panel: no text console on it, no cursor (ZynthianOS' kernel options)
 sed -i '1 s/$/ fbcon=map:22 vt.global_cursor_default=0/' /boot/cmdline.txt
-# its backlight comes up powered down (bl_power 4): on, writable for group video
-cat > /etc/udev/rules.d/92-zynthian-backlight.rules <<'EOT'
-# arch-builds raspberrypi-4: the ZynScreen's backlight (piscreen2r-backlight) on, writable for video
-ACTION=="add", SUBSYSTEM=="backlight", KERNEL=="soc:backlight", ATTR{bl_power}="0", RUN+="/bin/chgrp video /sys%p/bl_power /sys%p/brightness", RUN+="/bin/chmod g+w /sys%p/bl_power /sys%p/brightness"
-EOT
-# the ADS7846 reports both axes flipped: libinput's calibration (Qt uses libinput)
-cat > /etc/udev/rules.d/91-zynscreen-touch.rules <<'EOT'
-# arch-builds raspberrypi-4: the ZynScreen's ADS7846 touch, both axes flipped (as ZynthianOS' X calibration)
-ACTION=="add|change", KERNEL=="event*", ATTRS{name}=="ADS7846 Touchscreen", ENV{LIBINPUT_CALIBRATION_MATRIX}="-1 0 1 0 -1 1"
-EOT

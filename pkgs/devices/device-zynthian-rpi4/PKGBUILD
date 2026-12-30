@@ -1,0 +1,54 @@
+# Maintainer: arch-builds <https://github.com/hjanetzek/arch-builds>
+# A Raspberry Pi 4 with a zynthian kit (the V4 first) on Arch Linux ARM, docs/devices/raspberrypi-4.md:
+# what the device needs besides the kit's zynthian side (zynthian-hw: zyncoder-hw, zynthian-kit,
+# GPIO/I2C/SPI access) and the image (config.txt, cmdline.txt: tools/image-rpi/raspberrypi-4.conf).
+# The counterpart of nura-builds' device-zynthian-rpi4 (Nura), which is no longer built:
+# - the ZynScreen's overlays (zynthian-sys' piscreen2r-notouch, the backlight on GPIO 22), compiled
+#   into /boot/overlays/ (config.txt: dtoverlay=piscreen2r-notouch,rotate=270 and
+#   dtoverlay=piscreen2r-backlight; fbtft: the DRM ili9486 leaves this panel white)
+# - udev: the backlight on at boot (it comes up powered down), the ADS7846 touch calibration
+# - rpi-bootmode net|sd: the bootloader EEPROM's boot order (network first / SD first; rpi4-eeprom)
+# - polkit: wheel users may power off / reboot without a logind session (zynthian as a system
+#   service on the kit: its Admin/Power menu, ZYNTHIAN_POWER_METHOD=logind)
+pkgname=device-zynthian-rpi4
+pkgver=1
+pkgrel=1
+pkgdesc="Raspberry Pi 4 with a zynthian kit: ZynScreen overlays, backlight and touch, EEPROM boot mode, power menu"
+arch=('aarch64')
+url="https://github.com/hjanetzek/arch-builds/blob/main/docs/devices/raspberrypi-4.md"
+license=('MIT')
+depends=('linux-rpi' 'raspberrypi-bootloader' 'rpi4-eeprom' 'zynthian-hw' 'polkit' 'systemd')
+makedepends=('dtc')
+source=(piscreen2r-notouch.dts
+	piscreen2r-backlight.dts
+	91-zynscreen-touch.rules
+	92-zynthian-backlight.rules
+	50-zynthian-power.rules
+	rpi-bootmode
+	LICENSE)
+sha512sums=('3d2e65b60e0a4fc20a51c27c881b25833b9a74847f2ab69df986279afa4129f3d27e7c2dfdcc68000976871ca18e79b88398c081c0c118f5456dadca16ac6ff1'
+            '67293aac00e62cad118c02e06499ab2c6d1afafaa95f7a832dc43063997a644fd7c185867916565b04ac077758253253199424d214a25a5ab20a44b1cb31eb5c'
+            '6a668b9afe393b2fda0cc0c6938440e24e3c93cdae2c580cd7954fc848f8b8f0ed0516faad37ce5d50bd0d2d8e9c201bfc71cad25d1418e30d6b5e1ed166497b'
+            '89cd18b9df581222c574ec7c35c556dceff78159fa8beb69a1ced602f90e1cdec5511cfa0385fe5c3385e4e3c5aa6c98cef3449f3d0a7620e2e781431b910aac'
+            'ae867b52eaa21870cd86a7a44989538b7a7affaff1342bd6f9930190c2a3eee6e389610054264c72eb9e7e6b36b1c76d13305ee3439ad8ca72cf5b1b49b904a5'
+            '623bbf7b206f9ba997f4112471d3f8af92ba880ed6cea0a1a0d5b11a43f97adeaec8aac2c530701eb5942c233c4951fe3131f82dce2474fde72ceb36ee208ec4'
+            'de0bda53f38e0e77a19879165b48487d76b08d502f139700b4b64160b0ac745d82c4afd050381e33c1d006341ade15e5966f05a1f7ec04b015eec83b5ce1e2c5')
+
+build() {
+	local o
+	for o in piscreen2r-notouch piscreen2r-backlight; do
+		dtc -q -@ -I dts -O dtb -o "$o.dtbo" "$o.dts"
+	done
+}
+
+package() {
+	local o
+	for o in piscreen2r-notouch piscreen2r-backlight; do
+		install -Dm644 "$o.dtbo" "$pkgdir/boot/overlays/$o.dtbo"
+		install -Dm644 "$o.dts" "$pkgdir/usr/share/$pkgname/overlays/$o.dts"
+	done
+	install -Dm644 -t "$pkgdir/usr/lib/udev/rules.d" 91-zynscreen-touch.rules 92-zynthian-backlight.rules
+	install -Dm644 50-zynthian-power.rules "$pkgdir/usr/share/polkit-1/rules.d/50-zynthian-power.rules"
+	install -Dm755 rpi-bootmode "$pkgdir/usr/bin/rpi-bootmode"
+	install -Dm644 LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+}
