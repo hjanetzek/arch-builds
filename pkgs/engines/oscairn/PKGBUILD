@@ -1,0 +1,101 @@
+# Maintainer: arch-builds <https://github.com/hjanetzek/arch-builds>
+# Oscairn (hjanetzek/oscairn, branch dev): the audio/MIDI engine (oscairn-engine, JACK through a
+# dlopened libjack with a cpal/ALSA fallback, LV2 hosting through lilv, the DrivenByMoss
+# controllers), its plugin worker and scanner, the desktop UI (oscairn-ui, Slint with the
+# software renderer in a winit window; run-time widgets) with its launcher app, the CLAP tools
+# (kick-clap-*) and the built-in CLAP plugins (/usr/lib/clap/oscairn-*.clap, the basic synth's
+# layout in /usr/lib/clap/Layouts/: upstream's install rule; the basic synth reads its layouts
+# beside itself). The separately released plugins (oscairn-effects, -va, -fm, ...) are
+# pkgs/clap/oscairn-<name>, each in /usr/lib/clap/oscairn-<name>/: no file in common.
+#
+# Follows oscairn's branch dev: moved by oscairn's fork workflow (arch-package.yml on a pushed
+# tag arch-package-*: repository_dispatch oscairn-release, .github/workflows/oscairn-release.yml),
+# track.yml as the fallback; both through tools/recipe-move.py (handler oscairn): _commit, pkgver
+# <CMakeLists.txt's project() VERSION>_git<the commit's time, UTC>, _samplepack following
+# CMakeLists.txt's OSCAIRN_SAMPLEPACK_COMMIT, the checksums. Nothing to raise by hand.
+#
+# The build: CMake with clang. CMake's FetchContent would clone oscairn/samplepack (the .osp/.owf
+# reader, MIT, a Rust static library) at configure time: here a source archive at the pinned
+# commit (FETCHCONTENT_SOURCE_DIR_SAMPLEPACK, fully disconnected). Every cargo workspace the
+# build runs cargo in fetches its crates (and the git dependencies: drivenbymoss-rust at the rev
+# core/control/rust pins) in prepare(); build() is offline (CARGO_NET_OFFLINE). The sources pin
+# Rust 1.95.0 for rustup (rust-toolchain.toml) and CMake checks that cargo is that release:
+# prepare() sets both to Arch's rust. The build compiles the tests too (enable_testing() is
+# unconditional; the LV2 host's tests need libsndfile and libsamplerate); they aren't run.
+pkgname=oscairn
+_commit=a8892aeae15818acedc069fe5035b3b5e801f3c8
+_samplepack=c87aa70d2aec4445e70140172e7dfad038ae31d0
+pkgver=0.1.0_git20261230011140
+pkgrel=1
+pkgdesc="Oscairn: an audio/MIDI engine with CLAP and LV2 hosting, its touch UI and built-in CLAP plugins"
+arch=('x86_64' 'aarch64')
+url="https://github.com/hjanetzek/oscairn"
+# AGPL-3.0-or-later: Oscairn; LGPL-3.0-only: DrivenByMoss (statically linked into the engine);
+# ISC: the jalv worker code of the LV2 host (/usr/share/licenses/oscairn/jalv-worker-ISC.txt);
+# samplepack (MIT) is linked in too
+license=('AGPL-3.0-or-later' 'LGPL-3.0-only' 'ISC' 'MIT')
+# wayland, libxkbcommon: winit loads them at run time (namcap can't see that)
+depends=('glibc' 'gcc-libs' 'lilv' 'alsa-lib' 'curl' 'fontconfig' 'wayland' 'libxkbcommon')
+optdepends=('pipewire-jack: the JACK backend (oscairn-engine --audio jack; libjack is loaded at run time)'
+            'jack2: the JACK backend, as pipewire-jack')
+makedepends=('cmake' 'ninja' 'clang' 'rust' 'lv2' 'pkgconf' 'libsndfile' 'libsamplerate' 'python')
+# Rust's static libraries linked by clang: no cross-language LTO (Rust's own LTO is the crates')
+options=('!lto')
+source=("$pkgname-$_commit.tar.gz::https://github.com/hjanetzek/oscairn/archive/$_commit.tar.gz"
+        "samplepack-$_samplepack.tar.gz::https://github.com/oscairn/samplepack/archive/$_samplepack.tar.gz")
+sha512sums=('82738f7219f758d83cf45ea6b0dc0be8b424e1e8c279e2ce067b11e9c1b44e544b152f386317446f4bdd379d3d38fce40303ce79be4a62f317ea3042c80208ee'
+            '085bb75f55d16f43779d6bbcb0d1fb8dc2fd797737add90143241d57068e4ea6c6f861c20024ece987abeb770ed6183d4a8e5f3718e39dcba29bd5e5b032c1c3')
+
+# the cargo workspaces the build runs cargo in (the directories with a Cargo.lock), but the
+# vendored Slint crates (path dependencies of ui/), Android's host and the device compositor
+_workspaces() {
+	find . -name Cargo.lock -printf '%h\n' | grep -Ev '^\./(ui/vendor/|hosts/android/|ui/compositor$)' | sort
+}
+
+prepare() {
+	cd "$pkgname-$_commit"
+	# Arch's rust in place of the pinned release (no rustup here: the toolchain files only name it)
+	local pinned rustver
+	pinned=$(sed -n 's/^set(OSCAIRN_RUST_VERSION \([0-9.]*\))$/\1/p' CMakeLists.txt)
+	rustver=$(rustc -V | cut -d' ' -f2)
+	[[ -n $pinned ]] || { echo "CMakeLists.txt: no OSCAIRN_RUST_VERSION"; return 1; }
+	sed -i "s/^set(OSCAIRN_RUST_VERSION $pinned)\$/set(OSCAIRN_RUST_VERSION $rustver)/" CMakeLists.txt
+	find . "$srcdir/samplepack-$_samplepack" -name rust-toolchain.toml \
+		-exec sed -i "s/^channel = \"$pinned\"\$/channel = \"$rustver\"/" {} +
+
+	export CARGO_HOME="$srcdir"/cargo
+	local triple ws
+	triple=$(rustc -vV | sed -n 's/host: //p')
+	(cd "$srcdir/samplepack-$_samplepack" && cargo fetch --locked --target "$triple")
+	for ws in $(_workspaces); do
+		echo "cargo fetch: $ws"
+		(cd "$ws" && cargo fetch --locked --target "$triple")
+	done
+}
+
+build() {
+	cd "$pkgname-$_commit"
+	export CARGO_HOME="$srcdir"/cargo CARGO_NET_OFFLINE=true
+	export CC=clang CXX=clang++
+	# OSCAIRN_STANDALONE stays off (the macOS/Windows app bundle); the engine, the UI and the
+	# CLAP tools are the Linux install
+	cmake -S . -B build -G Ninja \
+		-DCMAKE_BUILD_TYPE=Release \
+		-DCMAKE_INSTALL_PREFIX=/usr \
+		-DFETCHCONTENT_FULLY_DISCONNECTED=ON \
+		-DFETCHCONTENT_SOURCE_DIR_SAMPLEPACK="$srcdir/samplepack-$_samplepack" \
+		-DOSCAIRN_SOURCE_COMMIT=$_commit \
+		-DOSCAIRN_ENGINE=ON \
+		-DOSCAIRN_UI=ON \
+		-DOSCAIRN_JACK=ON \
+		-DOSCAIRN_LV2=ON \
+		-DOSCAIRN_DRIVENBYMOSS=ON
+	cmake --build build
+}
+
+package() {
+	cd "$pkgname-$_commit"
+	DESTDIR="$pkgdir" cmake --install build
+	install -Dm644 LICENSE -t "$pkgdir/usr/share/licenses/$pkgname"
+	install -Dm644 "$srcdir/samplepack-$_samplepack/LICENSE" "$pkgdir/usr/share/licenses/$pkgname/samplepack-MIT.txt"
+}
