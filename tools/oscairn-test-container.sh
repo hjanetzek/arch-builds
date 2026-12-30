@@ -53,7 +53,7 @@ if [[ $cmd == build ]]; then
 	if [[ -n $lv2 ]]; then
 		curl -fsSL --retry 3 "https://github.com/lv2/lv2/archive/$lv2.tar.gz" | tar xz
 		mv "lv2-$lv2" upstream-lv2
-		meson setup -Dprefix=/w/lv2-eg -Dlv2dir=/w/lv2-eg/lib/lv2 -Dplugins=enabled -Ddocs=disabled \
+		meson setup -Dprefix=/w/lv2-eg -Dlv2dir=/w/lv2-eg/lib/lv2 -Dplugins=auto -Ddocs=disabled \
 			-Dtests=disabled /w/lv2-build upstream-lv2
 		meson install -C /w/lv2-build
 		echo "LV2 examples ${lv2:0:12}: $(cd /w/lv2-eg/lib/lv2 && echo *)"
