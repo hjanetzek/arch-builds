@@ -77,10 +77,17 @@ build() {
 	cd "$pkgname-$_commit"
 	export CARGO_HOME="$srcdir"/cargo CARGO_NET_OFFLINE=true
 	export CC=clang CXX=clang++
+	# core's profile has debug = 1 (stripped anyway): without it the dozen cargo target folders and
+	# the fat-LTO links fit the CI runner (the first build lost its x86_64 runner near the end)
+	export CARGO_PROFILE_RELEASE_DEBUG=0
 	# OSCAIRN_STANDALONE stays off (the macOS/Windows app bundle); the engine, the UI and the
 	# CLAP tools are the Linux install
+	# no C++ modules in oscairn: without these CMake (with clang 23 and libstdc++ 16) makes an
+	# `import std` target from a std.cc path it gets wrong (/include/c++/<ver>/bits/std.cc)
 	cmake -S . -B build -G Ninja \
 		-DCMAKE_BUILD_TYPE=Release \
+		-DCMAKE_CXX_SCAN_FOR_MODULES=OFF \
+		-DCMAKE_CXX_MODULE_STD=OFF \
 		-DCMAKE_INSTALL_PREFIX=/usr \
 		-DFETCHCONTENT_FULLY_DISCONNECTED=ON \
 		-DFETCHCONTENT_SOURCE_DIR_SAMPLEPACK="$srcdir/samplepack-$_samplepack" \
@@ -90,7 +97,10 @@ build() {
 		-DOSCAIRN_JACK=ON \
 		-DOSCAIRN_LV2=ON \
 		-DOSCAIRN_DRIVENBYMOSS=ON
-	cmake --build build
+	# two at a time: each cargo build uses every core itself, and several fat-LTO links of the
+	# UI's and the engine's crates at once are too much for the runner's memory
+	cmake --build build -j2
+	df -h . || true
 }
 
 package() {
