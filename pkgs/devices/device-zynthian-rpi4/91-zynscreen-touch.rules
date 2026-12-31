@@ -1,3 +1,4 @@
 # device-zynthian-rpi4: the ZynScreen's ADS7846 touch reports both axes flipped (as ZynthianOS' X
-# calibration): libinput's calibration matrix (Qt and the Wayland compositors use libinput)
-ACTION=="add|change", KERNEL=="event*", ATTRS{name}=="ADS7846 Touchscreen", ENV{LIBINPUT_CALIBRATION_MATRIX}="-1 0 1 0 -1 1"
+# calibration): libinput's calibration matrix (Qt and the Wayland compositors use libinput), and a
+# stable name for programs reading it directly (MDT: --touch /dev/input/zynscreen-touch:flip-x:flip-y)
+ACTION=="add|change", KERNEL=="event*", ATTRS{name}=="ADS7846 Touchscreen", ENV{LIBINPUT_CALIBRATION_MATRIX}="-1 0 1 0 -1 1", SYMLINK+="input/zynscreen-touch"

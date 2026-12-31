@@ -1,0 +1,29 @@
+# device-zynthian-rpi4: MicroDexed-touch on the kit (rebase-mdt's zynthian kit support, mdt >=
+# testing-ports ee05ead3): the panel's framebuffer, the touch (flipped), the V4's encoders and
+# switches (MCP23017, --input zynthian), a JACK client of the running jackd (the nura box master).
+# One UI owns the kit: rpi-kit-ui zynthian|mdt switches. Options: MDT_KIT_OPTS in
+# /etc/default/rpi-kit-mdt (e.g. --input zynthian:i2c=/dev/i2c-1,addr=0x20,int=27:4).
+[Unit]
+Description=MicroDexed-touch on the kit (device-zynthian-rpi4)
+After=nura-jackd.service systemd-user-sessions.service
+Wants=nura-jackd.service
+Conflicts=rpi-kit-zynthian.service
+
+[Service]
+User=jeff
+Group=jeff
+LimitRTPRIO=95
+LimitMEMLOCK=infinity
+Environment=HOME=/home/jeff JACK_NO_START_SERVER=1
+Environment="MDT_KIT_OPTS=--display fb --touch /dev/input/zynscreen-touch:flip-x:flip-y --input zynthian"
+EnvironmentFile=-/etc/default/rpi-kit-mdt
+ExecStartPre=-/bin/sh -c 'for i in $(seq 60); do ls /dev/shm/jack-$(id -u)* >/dev/null 2>&1 && exit 0; sleep 0.5; done'
+# MDT links its outputs itself; its SD card: the wrapper's, in the user's data directory
+ExecStart=/bin/sh -c 'exec /usr/bin/microdexed-touch $MDT_KIT_OPTS --audio-driver jack'
+Restart=on-failure
+RestartSec=5
+# MDT ignores SIGTERM (mdt-kiosk does the same)
+TimeoutStopSec=5
+
+[Install]
+WantedBy=multi-user.target

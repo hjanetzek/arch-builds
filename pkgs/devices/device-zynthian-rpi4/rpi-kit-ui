@@ -1,0 +1,21 @@
+#!/bin/sh
+# rpi-kit-ui [zynthian|mdt]: which program owns the zynthian kit (panel, encoders, touch) on a
+# Raspberry Pi 4, now and at boot (device-zynthian-rpi4: rpi-kit-zynthian.service,
+# rpi-kit-mdt.service; they conflict). Without an argument: the active one and the one for boot.
+set -eu
+case ${1:-} in
+"")
+	for u in zynthian mdt; do
+		a=$(systemctl is-active "rpi-kit-$u.service" 2>/dev/null || true)
+		e=$(systemctl is-enabled "rpi-kit-$u.service" 2>/dev/null || true)
+		echo "$u: $a, at boot: $e"
+	done
+	exit 0 ;;
+zynthian) other=mdt ;;
+mdt) other=zynthian ;;
+*) echo "usage: rpi-kit-ui [zynthian|mdt]" >&2; exit 2 ;;
+esac
+[ "$(id -u)" = 0 ] || exec sudo "$0" "$@"
+systemctl disable --now "rpi-kit-$other.service" 2>/dev/null || true
+systemctl enable --now "rpi-kit-$1.service"
+echo "the kit: $1 (now and at boot)"

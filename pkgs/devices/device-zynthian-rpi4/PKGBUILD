@@ -10,14 +10,20 @@
 # - rpi-bootmode net|sd: the bootloader EEPROM's boot order (network first / SD first; rpi4-eeprom)
 # - polkit: wheel users may power off / reboot without a logind session (zynthian as a system
 #   service on the kit: its Admin/Power menu, ZYNTHIAN_POWER_METHOD=logind)
+# - the kit's UI as a system service, as jeff, a JACK client of the running jackd (the nura box
+#   master's on the Pi): rpi-kit-zynthian.service (Qt linuxfb) or rpi-kit-mdt.service
+#   (MicroDexed-touch with the kit's panel, touch, encoders); they conflict, rpi-kit-ui
+#   zynthian|mdt switches (now and at boot); /dev/input/zynscreen-touch for MDT
 pkgname=device-zynthian-rpi4
 pkgver=1
-pkgrel=1
+pkgrel=2
 pkgdesc="Raspberry Pi 4 with a zynthian kit: ZynScreen overlays, backlight and touch, EEPROM boot mode, power menu"
 arch=('aarch64')
 url="https://github.com/hjanetzek/arch-builds/blob/main/docs/devices/raspberrypi-4.md"
 license=('MIT')
 depends=('linux-rpi' 'raspberrypi-bootloader' 'rpi4-eeprom' 'zynthian-hw' 'polkit' 'systemd')
+optdepends=('zynthian-desktop: rpi-kit-zynthian.service'
+	'microdexed-touch: rpi-kit-mdt.service (with the zynthian kit support, mdt >= ee05ead3)')
 makedepends=('dtc')
 source=(piscreen2r-notouch.dts
 	piscreen2r-backlight.dts
@@ -25,13 +31,19 @@ source=(piscreen2r-notouch.dts
 	92-zynthian-backlight.rules
 	50-zynthian-power.rules
 	rpi-bootmode
+	rpi-kit-ui
+	rpi-kit-zynthian.service
+	rpi-kit-mdt.service
 	LICENSE)
 sha512sums=('3d2e65b60e0a4fc20a51c27c881b25833b9a74847f2ab69df986279afa4129f3d27e7c2dfdcc68000976871ca18e79b88398c081c0c118f5456dadca16ac6ff1'
             '67293aac00e62cad118c02e06499ab2c6d1afafaa95f7a832dc43063997a644fd7c185867916565b04ac077758253253199424d214a25a5ab20a44b1cb31eb5c'
-            '6a668b9afe393b2fda0cc0c6938440e24e3c93cdae2c580cd7954fc848f8b8f0ed0516faad37ce5d50bd0d2d8e9c201bfc71cad25d1418e30d6b5e1ed166497b'
+            '2723a2f0dfc09e798365f88ce5057a67aa0180b00aba2208a7b75e0618162ef70f49c392a058e47a2441412b014469878c2fef91efeec24827c8d458a98414ac'
             '89cd18b9df581222c574ec7c35c556dceff78159fa8beb69a1ced602f90e1cdec5511cfa0385fe5c3385e4e3c5aa6c98cef3449f3d0a7620e2e781431b910aac'
             'ae867b52eaa21870cd86a7a44989538b7a7affaff1342bd6f9930190c2a3eee6e389610054264c72eb9e7e6b36b1c76d13305ee3439ad8ca72cf5b1b49b904a5'
             '623bbf7b206f9ba997f4112471d3f8af92ba880ed6cea0a1a0d5b11a43f97adeaec8aac2c530701eb5942c233c4951fe3131f82dce2474fde72ceb36ee208ec4'
+            '867d82b96718ab62d0bf45a31de7bc02431cff5d8af4ae24bbf757c979f72b52e7166dd0af7b539fdd961fd5b4a8edf8d84d0407329b3efc18b8346b4b5c66d1'
+            '1a94933cd416f83e1a6cb42f510811cb478dcdd7bf40281010ad517066b789c7bba9bc7c3e4f2e5d81acd3c675d12f7af51781ac36eb0643303f0f0926466ba0'
+            'ccb0d8e9984c10c086acffcb90523f9e12352f3c3b065cd871721cbf5ea292bc8faa721e73d4121fa96eb5245e390124ba8a4ce2649e39b8370732bfc891c994'
             'de0bda53f38e0e77a19879165b48487d76b08d502f139700b4b64160b0ac745d82c4afd050381e33c1d006341ade15e5966f05a1f7ec04b015eec83b5ce1e2c5')
 
 build() {
@@ -50,5 +62,7 @@ package() {
 	install -Dm644 -t "$pkgdir/usr/lib/udev/rules.d" 91-zynscreen-touch.rules 92-zynthian-backlight.rules
 	install -Dm644 50-zynthian-power.rules "$pkgdir/usr/share/polkit-1/rules.d/50-zynthian-power.rules"
 	install -Dm755 rpi-bootmode "$pkgdir/usr/bin/rpi-bootmode"
+	install -Dm755 rpi-kit-ui "$pkgdir/usr/bin/rpi-kit-ui"
+	install -Dm644 -t "$pkgdir/usr/lib/systemd/system" rpi-kit-zynthian.service rpi-kit-mdt.service
 	install -Dm644 LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
 }

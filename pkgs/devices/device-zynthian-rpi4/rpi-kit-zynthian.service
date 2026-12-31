@@ -1,0 +1,27 @@
+# device-zynthian-rpi4: zynthian on the kit's panel (Qt linuxfb on /dev/fb0, no DRM: not
+# zynthian-kiosk's greetd/cage), as jeff, a JACK client of the running jackd (the nura box master's
+# nura-jackd on the Pi; JACK_NO_START_SERVER). One UI owns the kit (panel, encoders, touch):
+# rpi-kit-ui zynthian|mdt switches (and enables it for boot).
+[Unit]
+Description=zynthian on the kit's panel (device-zynthian-rpi4)
+After=nura-jackd.service systemd-user-sessions.service
+Wants=nura-jackd.service
+Conflicts=rpi-kit-mdt.service
+
+[Service]
+User=jeff
+Group=jeff
+LimitRTPRIO=95
+LimitMEMLOCK=infinity
+Environment=HOME=/home/jeff QT_QPA_PLATFORM=linuxfb:fb=/dev/fb0 JACK_NO_START_SERVER=1
+# the Admin/Power menu's Shutdown/Reboot through systemctl (polkit: 50-zynthian-power.rules)
+Environment=ZYNTHIAN_POWER_METHOD=logind
+# the JACK server's ports first (at boot zynthian's MIDI router came up before jackd), at most 30 s
+ExecStartPre=-/bin/sh -c 'for i in $(seq 60); do ls /dev/shm/jack-$(id -u)* >/dev/null 2>&1 && exit 0; sleep 0.5; done'
+ExecStart=/usr/bin/zynthian-desktop --ui qt
+Restart=on-failure
+RestartSec=5
+TimeoutStopSec=20
+
+[Install]
+WantedBy=multi-user.target
