@@ -18,8 +18,10 @@ Environment=HOME=/home/jeff JACK_NO_START_SERVER=1
 Environment="MDT_KIT_OPTS=--display fb --touch /dev/input/zynscreen-touch:flip-x:flip-y --input zynthian"
 EnvironmentFile=-/etc/default/rpi-kit-mdt
 ExecStartPre=-/bin/sh -c 'for i in $(seq 60); do ls /dev/shm/jack-$(id -u)* >/dev/null 2>&1 && exit 0; sleep 0.5; done'
-# MDT links its outputs itself; its SD card: the wrapper's, in the user's data directory
-ExecStart=/bin/sh -c 'exec /usr/bin/microdexed-touch $MDT_KIT_OPTS --audio-driver jack'
+# MDT links its outputs itself (--jack-connect auto, the default) and here also the physical JACK
+# MIDI capture ports to midi_in (e.g. a NetJACK2 slave's system:midi_capture_N; ALSA hardware it
+# finds itself); its SD card: the wrapper's, in the user's data directory
+ExecStart=/bin/sh -c 'exec /usr/bin/microdexed-touch $MDT_KIT_OPTS --audio-driver jack --jack-midi-connect auto'
 Restart=on-failure
 RestartSec=5
 # MDT ignores SIGTERM (mdt-kiosk does the same)

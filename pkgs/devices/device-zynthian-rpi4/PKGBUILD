@@ -16,7 +16,7 @@
 #   zynthian|mdt switches (now and at boot); /dev/input/zynscreen-touch for MDT
 pkgname=device-zynthian-rpi4
 pkgver=1
-pkgrel=2
+pkgrel=3
 pkgdesc="Raspberry Pi 4 with a zynthian kit: ZynScreen overlays, backlight and touch, EEPROM boot mode, power menu"
 arch=('aarch64')
 url="https://github.com/hjanetzek/arch-builds/blob/main/docs/devices/raspberrypi-4.md"
@@ -43,7 +43,7 @@ sha512sums=('3d2e65b60e0a4fc20a51c27c881b25833b9a74847f2ab69df986279afa4129f3d27
             '623bbf7b206f9ba997f4112471d3f8af92ba880ed6cea0a1a0d5b11a43f97adeaec8aac2c530701eb5942c233c4951fe3131f82dce2474fde72ceb36ee208ec4'
             '867d82b96718ab62d0bf45a31de7bc02431cff5d8af4ae24bbf757c979f72b52e7166dd0af7b539fdd961fd5b4a8edf8d84d0407329b3efc18b8346b4b5c66d1'
             '1a94933cd416f83e1a6cb42f510811cb478dcdd7bf40281010ad517066b789c7bba9bc7c3e4f2e5d81acd3c675d12f7af51781ac36eb0643303f0f0926466ba0'
-            'ccb0d8e9984c10c086acffcb90523f9e12352f3c3b065cd871721cbf5ea292bc8faa721e73d4121fa96eb5245e390124ba8a4ce2649e39b8370732bfc891c994'
+            '45957a6bfa8f0e6212f4c23273774cab809648628ce3288d83aee18737e667322db46c0c659ecd9e777865ebe0728d56d059e2620b10d602c2cb973e43207d4c'
             'de0bda53f38e0e77a19879165b48487d76b08d502f139700b4b64160b0ac745d82c4afd050381e33c1d006341ade15e5966f05a1f7ec04b015eec83b5ce1e2c5')
 
 build() {
