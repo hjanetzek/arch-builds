@@ -1,0 +1,37 @@
+From c532510a9c712cfd269328c3dafd8de64c6465ae Mon Sep 17 00:00:00 2001
+From: falkTX <falktx@falktx.com>
+Date: Wed, 7 Jan 2026 21:56:13 +0100
+Subject: [PATCH] A bit better debugging for JackRequest fails
+
+Signed-off-by: falkTX <falktx@falktx.com>
+---
+ common/JackRequest.h          | 2 +-
+ common/JackRequestDecoder.cpp | 2 +-
+ 2 files changed, 2 insertions(+), 2 deletions(-)
+
+diff --git a/common/JackRequest.h b/common/JackRequest.h
+index 7b831d40..171588d1 100644
+--- a/common/JackRequest.h
++++ b/common/JackRequest.h
+@@ -46,7 +46,7 @@ namespace Jack
+     int reserr = (exp); \
+     if (reserr < 0) { \
+         if (reserr != JACK_REQUEST_ERR_ABORTED) \
+-            jack_error("CheckRes error"); \
++            jack_error("CheckRes error for " #exp "in %s", __PRETTY_FUNCTION__); \
+         return reserr; \
+     } \
+ }
+diff --git a/common/JackRequestDecoder.cpp b/common/JackRequestDecoder.cpp
+index 9f231107..73fd16bf 100644
+--- a/common/JackRequestDecoder.cpp
++++ b/common/JackRequestDecoder.cpp
+@@ -347,7 +347,7 @@ int JackRequestDecoder::HandleRequest(detail::JackChannelTransactionInterface* s
+         }
+ 
+         default:
+-            jack_error("Unknown request %ld", type);
++            jack_error("Unknown request %d", type_aux);
+             return -1;
+     }
+ 

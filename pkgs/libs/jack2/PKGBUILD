@@ -1,0 +1,169 @@
+# Maintainer: arch-builds <https://github.com/hjanetzek/arch-builds>
+# Arch's jack2 1.9.22-2 (extra; gitlab.archlinux.org/archlinux/packaging/packages/jack2 at
+# 362fd07) with jack2 develop's posix socket and JackRequest fixes, in place of Arch's package
+# (the user, 2027-01-01, via qt6-port): with Arch's, a NetJACK2 slave's clients (zynthian on the
+# Duet) got stuck in a libjack request after the master restarted (1 of 2 Pi reboots, zynthian's
+# watchdog restarted it); with these 0 of 3 (odroid-n2's A/B, zynthian-stuff
+# results/2027-01-01-jack2-ab/). Tested first as 1.9.22-2.1 (branch jack2-posix-test). ALARM has
+# no jack2 override (archlinuxarm/PKGBUILDs), so aarch64 is Arch's recipe with
+# arch=(x86_64 aarch64). Drop this recipe once Arch ships a jack2 with these commits (1.9.23?).
+#
+# The fixes are upstream 05b2304a29ce, b29a8692f7bd and 17959465a722 (0010-0012). They don't apply
+# to 1.9.22 alone: 0001-0009 are the upstream commits they need for context (git format-patch -1
+# of each, in upstream order; with all twelve, common/JackRequest.h and posix/JackSocket.{cpp,h}
+# are identical to develop at 9c87dbac):
+#   0001 ac334fab Fix startup and shutdown when server is not running (JACK_REQUEST_ERR_ABORTED)
+#   0002 c46c1b16 macOS related fixes (JackSocket.cpp: ENOTCONN as aborted; the rest is macOS)
+#   0003-0009 ef634c0d 9704fd3b 9cc1877b 91445dc7 cd632b40 04bd4773 c532510a: the JackRequest
+#        rework that 05b2304a builds on
+# JACK_PROTOCOL_VERSION stays 9. Differences to Arch's recipe: pkgrel 3, the pkgdesc note, the
+# patches, arch, and no ?signed on the git source (arch-builds' build container has no keyring
+# for falkTX's key; the tag object is pinned by its hash).
+
+pkgbase=jack2
+pkgname=(jack2 jack2-dbus jack2-docs)
+pkgdesc="The JACK low-latency audio server (with jack2 develop's socket/JackRequest fixes)"
+pkgver=1.9.22
+_commit=80149e552b56d6d57d754dc04d119b8170d27313  # refs/tags/v1.9.22
+pkgrel=3
+arch=(x86_64 aarch64)
+url="https://github.com/jackaudio/jack2"
+license=(GPL-2.0-or-later)
+makedepends=(alsa-lib db5.3 dbus doxygen expat git libffado libsamplerate opus systemd waf)
+# jack breaks when built with LTO: https://github.com/jackaudio/jack2/issues/485
+options=(!lto)
+_patches=(
+  0001-Fix-startup-and-shutdown-when-server-is-not-running.patch
+  0002-macOS-related-fixes.patch
+  0003-Mark-JackRequest-Size-as-const.patch
+  0004-Add-override-keyword-to-all-JackRequest-implementati.patch
+  0005-Make-JackRequest-methods-pure-virtual.patch
+  0006-Always-set-JackRequest-type.patch
+  0007-Split-JackRequest-details-into-new-JackRequestImpl-c.patch
+  0008-Use-template-arg-in-JackRequestImpl-making-Size-a-co.patch
+  0009-A-bit-better-debugging-for-JackRequest-fails.patch
+  0010-Rework-JackRequest-so-it-always-writes-complete-pack.patch
+  0011-Handle-incomplete-read-writes-in-posix-code.patch
+  0012-posix-treat-as-error-if-blocking-sockets-return-EAGA.patch
+)
+source=(
+  git+$url#tag=$_commit
+  $pkgbase-1.9.22-db-5.3.patch
+  "${_patches[@]}"
+)
+sha512sums=('SKIP'
+            'f5a5abaf6a0c0a7326b60b8bfe2eff84251d27037cfec7e6dc3194c7ceb296290779fdb26dca188cfbcf49f0a8a62707506584a1f7b0ed36c39f8a794154c4eb'
+            '3cbf45ed6f7b3d6d154f044dadf3804815c3127279298bbfb26f6c896d29b96674b03c4477c2440fb1b6fa9a4667a309ddd487f3c44767719342b72dd9a21dec'
+            '46672e5050c19fa8e9939a8676e1c612fbbfc4ba7cb28bdadfbd6801ad0b45fc27645ee63cfc8e6f8f9dde6d06fea44f62d4eb922a4f3ee2427334d46b82fe84'
+            'e40b62951147fb73494bad251c6853f418f226297b5f86e4659c37e9c605e1a215a400175c9f395c7d6fab595a87527252e0d41162bf6d693e7790d3ac9f21a6'
+            '6588d238d4ac8fad7d93aa851cc97f96de74c33e79f8f555c7f0435754b9b5193f6d5067cd33da0a24099951fd8d790a83f8588c65ddc42addff2d69b29e53e8'
+            '4568e214095dfcaaf0955d5479157d84f3e1b5cf00049ae9b957f84504bcc88fd01e38707234b72a963e1c3fe1fb70fbac5d010888a751bc0a77869f8f02fe2e'
+            '1941298fa4b2e288d4f12188e98dc55a043b34496bdfda3b884d6123ae36eed0d7b83ee98d90c63ff47833ffd7aca3215fc227cbbc5bda2efce82b26dbb50269'
+            '1f6731ea56cd03115cf3780089371e6da8da6f1026d2e03a265816ae006a79a532f34c1425e11668a2bcc95b9b87f66217b333a795a56ebe44c65d051e1f99ef'
+            '272c525f9f07b0ecf05fc6fd05c29d8ab0e265b2275b2ee8cb0aae5a3d63de0a6304b8a9176f7ecbe991d0cfa0196f095e0d86f3a8507664f2e02a1d9b7a36cd'
+            '2eca7794c028867be7ae967bfb0375fb170f00534a73c8dc505704efd14660847b5404e8ac9be4334d157c8187667423a4e868c4fcd78f4ce21b563b64a395cf'
+            'e11e2ac3438e74104aee4964a28c7a79b8a79a2ac3282da331e7e6c3ffc5b98408c114d2c18f32224a49bfbea1f969a532c672b8d5375ca2985d81afee20f227'
+            'aaa22455339c43cc8b75ea14d68feae58a21673aad891c606ab9720ff7573ee6798b7a8b11668dd78ab02dec5203e1822c3d13372c201aa970f213d145d8d712'
+            '3200fbdb9008e0f83e8b04d89a2eecc02860809ff9949c378df53ccc813e993730717bb629f370eb0eded09fa91fab4734bbadd8380990876c4e799ca9a44490')
+
+_pick() {
+  local p="$1" f d; shift
+  for f; do
+    d="$srcdir/$p/${f#$pkgdir/}"
+    mkdir -p "$(dirname "$d")"
+    mv "$f" "$d"
+    rmdir -p --ignore-fail-on-non-empty "$(dirname "$f")"
+  done
+}
+
+prepare() {
+  local p
+  for p in "${_patches[@]}"; do
+    echo "applying $p"
+    patch -Np1 -d $pkgbase -i ../$p
+  done
+
+  patch -Np1 -d $pkgbase -i ../$pkgbase-1.9.22-db-5.3.patch
+
+  # remove custom waflib, as we are using system provided waf
+  rm -rv $pkgbase/waflib
+}
+
+build() {
+  local waf_options=(
+    --prefix=/usr
+    --htmldir=/usr/share/doc/$pkgbase/html
+    --autostart=none
+    --doxygen=yes
+    --systemd-unit
+    --classic
+    --dbus
+  )
+
+  cd $pkgbase
+  export CXXFLAGS="$CXXFLAGS -I/usr/include/db5.3"
+  export LDFLAGS="$LDFLAGS -ldb-5.3"
+  export LINKFLAGS="$LDFLAGS"
+  export PYTHONPATH="$PWD:$PYTHONPATH"
+  waf configure "${waf_options[@]}"
+  waf build
+}
+
+package_jack2() {
+  license+=(LGPL2.1)
+  depends=(
+    alsa-lib libasound.so
+    db5.3
+    dbus libdbus-1.so
+    glibc
+    libgcc
+    libsamplerate libsamplerate.so
+    libstdc++
+    opus libopus.so
+    systemd-libs libsystemd.so
+  )
+  optdepends=(
+    'a2jmidid: for ALSA MIDI to JACK MIDI bridging'
+    'libffado: for firewire support using FFADO'
+    'jack-example-tools: for official JACK example-clients and tools'
+    'jack2-dbus: for dbus integration'
+    'jack2-docs: for developer documentation'
+    'realtime-privileges: for realtime privileges'
+  )
+  conflicts=(jack)
+  provides=(jack libjack.so libjacknet.so libjackserver.so)
+
+  cd $pkgbase
+  export PYTHONPATH="$PWD:$PYTHONPATH"
+  waf install --destdir="$pkgdir"
+
+  (
+    cd $pkgdir
+
+    _pick jack2-dbus usr/bin/jack{dbus,_control}
+    _pick jack2-dbus usr/share/dbus-1/services/*
+    _pick jack2-docs usr/share/doc/$pkgbase/html
+  )
+}
+
+package_jack2-dbus() {
+  pkgdesc+=" (dbus integration)"
+  depends=(
+    dbus libdbus-1.so
+    expat libexpat.so
+    glibc
+    jack2 libjackserver.so
+    libstdc++
+    python-dbus
+  )
+
+  mv -v jack2-dbus/* "$pkgdir"
+}
+
+package_jack2-docs() {
+  pkgdesc+=" (documentation)"
+
+  mv -v jack2-docs/* "$pkgdir"
+}
+
+# vim:set ts=2 sw=2 et:
