@@ -46,7 +46,8 @@ on:
 
 permissions: { contents: read }
 # one run at a time: a run's plan has to see what the run before it published (a newer pending run
-# replaces an older pending one, which is fine: the plan is made when a run starts)
+# replaces an older pending one, which is fine: the plan is made when a run starts, and a
+# publishing run for given packages builds the plan's too)
 concurrency: { group: build, cancel-in-progress: false }
 
 jobs:
@@ -68,6 +69,7 @@ jobs:
           EVENT: ${{ github.event_name }}
           ARCH_INPUT: ${{ inputs.arch }}
           PACKAGES_INPUT: ${{ inputs.packages }}
+          PUBLISH_INPUT: ${{ inputs.publish }}
           REPO: ${{ github.repository }}
         run: |
           words=plan
@@ -80,17 +82,27 @@ jobs:
             esac
           fi
           echo "arches=$arches" >> "$GITHUB_OUTPUT"
+          # a publishing run for given packages takes the plan's along: a newer pending run replaces
+          # an older pending one (the group build), and a receiver's run for one package replacing
+          # a push's or track.yml's would drop theirs (jack2 1.9.22-3 and three others, 2027-01-01)
+          withplan=
+          [ "$words" != plan ] && [ "$PUBLISH_INPUT" = true ] && withplan=1
           for a in x86_64 aarch64; do
-            if [ "$words" = plan ]; then
+            planned=
+            if [ "$words" = plan ] || [ -n "$withplan" ]; then
               base=https://github.com/$REPO/releases/download/$a
               # retried: the assets can be unreachable for a moment while a publish replaces them
               curl -fsSL --retry 5 --retry-delay 20 --retry-all-errors -o "$a.db" "$base/arch-builds.db" || rm -f "$a.db"
               curl -fsSL --retry 5 --retry-delay 20 --retry-all-errors -o "$a.manifest.json" "$base/manifest.json" || rm -f "$a.manifest.json"
-              list=$(tools/ci-plan.py --plan --arch "$a" --db "$a.db" --manifest "$a.manifest.json" \
+              planned=$(tools/ci-plan.py --plan --arch "$a" --db "$a.db" --manifest "$a.manifest.json" \
                 --summary "$GITHUB_STEP_SUMMARY" | tr '\n' ' ')
+            fi
+            if [ "$words" = plan ]; then
+              list=$planned
             else
+              [ -z "$planned" ] || echo "$a: also the plan's: $planned"
               # shellcheck disable=SC2086 # a list
-              list=$(tools/ci-plan.py --arch "$a" $words | tr '\n' ' ')
+              list=$(tools/ci-plan.py --arch "$a" $(printf '%s\n' $words $planned | awk '!seen[$0]++') | tr '\n' ' ')
             fi
             echo "$a=$list" >> "$GITHUB_OUTPUT"
             echo "$a: $list"
