@@ -1,0 +1,28 @@
+# Rebuild a release's repository database from the package files it holds (tools/ci-reindex.sh):
+# by hand, for a database that lost entries. Builds and deletes nothing.
+#   gh workflow run reindex.yml -f arch=x86_64
+name: reindex
+run-name: reindex ${{ inputs.arch }}
+on:
+  workflow_dispatch:
+    inputs:
+      arch:
+        type: choice
+        options: [x86_64, aarch64]
+        required: true
+
+permissions: { contents: read }
+
+jobs:
+  reindex:
+    runs-on: ubuntu-24.04
+    permissions: { contents: write }
+    # serialized with the publications into the same release
+    concurrency: { group: "publish-${{ inputs.arch }}", cancel-in-progress: false }
+    steps:
+      - uses: actions/checkout@v7
+        with: { persist-credentials: false }
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          ARCH_BUILDS_GPG_KEY: ${{ secrets.ARCH_BUILDS_GPG_KEY }}
+        run: tools/ci-reindex.sh "${{ inputs.arch }}"
