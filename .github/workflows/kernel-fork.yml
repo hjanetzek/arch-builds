@@ -65,7 +65,7 @@ jobs:
             *) echo "series not from the fork's releases: $SERIES"; exit 1 ;;
           esac
           [[ -z $RECIPE || $RECIPE =~ ^pkgs/[a-z0-9-]+/[a-z0-9-]+$ ]] || { echo "bad recipe '$RECIPE'"; exit 1; }
-          [[ -z $PKGVER || $PKGVER =~ ^[0-9][0-9a-z.]*$ ]] || { echo "bad pkgver '$PKGVER'"; exit 1; }
+          [[ -z $PKGVER || $PKGVER =~ ^[0-9][0-9a-z._]*$ ]] || { echo "bad pkgver '$PKGVER'"; exit 1; }
           [ "$TARGET" = main ] || { echo "commits go to main here, not '$TARGET'"; exit 1; }
           curl -fsSL --retry 3 -o "$RUNNER_TEMP/series.tar.gz" "$SERIES"
           tar -xzOf "$RUNNER_TEMP/series.tar.gz" --wildcards '*series.env' | grep -qx "SHA=$SHA" \
