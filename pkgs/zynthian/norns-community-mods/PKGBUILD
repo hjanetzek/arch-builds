@@ -68,7 +68,7 @@
 #   warmreload  schollz/warmreload  MIT  [home_we_sh]
 pkgname=norns-community-mods
 pkgver=260819_p20270102031429
-pkgrel=1
+pkgrel=2
 _manifest=ddc5a63abdb3c0717787621a2ca99e5e599672ed
 pkgdesc="norns community mods: 16 MIT/GPL mods from the norns community catalog"
 arch=('any')
@@ -203,12 +203,17 @@ check() {
 	done
 	kill $p 2>/dev/null || true
 	wait $p 2>/dev/null || true
-	# sclang only warns about a comment open at the end of a file (lissadron), but it breaks norns
-	grep -E "ERROR|Open ended|norns-community check" "$c"/log || true
-	if grep -qE 'ERROR|Open ended' "$c"/log || ! grep -qF 'norns-community check: class library compiled' "$c"/log; then
+	# sclang only warns about a comment open at the end of a file (lissadron), but it breaks norns:
+	# "Open ended" (3.14), "Unclosed string." (3.15's lexer, comments too). 3.15's compiler prints
+	# "Error:" boxes that still compile, each followed by "From version 3.16.0 onwards the preceding
+	# error will be a compilation failure" (duplicate identifiers: splnkr, Eastwind): a warning here
+	grep -E "ERROR|Error:|Open ended|Unclosed|From version|norns-community check" "$c"/log || true
+	if grep -qE 'ERROR|Open ended|Unclosed' "$c"/log || ! grep -qF 'norns-community check: class library compiled' "$c"/log; then
 		tail -n 60 "$c"/log
 		return 1
 	fi
+	n=$(grep -c 'From version .* onwards the preceding error will be a compilation failure' "$c"/log || true)
+	[ "$n" = 0 ] || echo "norns-community check: WARNING: $n error(s) above that a later SuperCollider (3.16) rejects"
 }
 
 package() {
