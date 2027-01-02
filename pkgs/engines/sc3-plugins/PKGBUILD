@@ -1,0 +1,86 @@
+# Maintainer: arch-builds <https://github.com/hjanetzek/arch-builds>
+# sc3-plugins from its main branch, built for our supercollider (develop, 3.15.0-dev: plugin API
+# 8), in place of Arch's sc3-plugins 3.14.1 (built for 3.14's API, which 3.15's scsynth refuses).
+# After Arch's PKGBUILD (gitlab.archlinux.org/archlinux/packaging/packages/sc3-plugins, 3.14.1-1):
+# the same options (the installed headers as SC_PATH, supernova plugins, the system's STK); the
+# differences are the source (a commit of main), nova-simd as an archive at main's gitlink, arch=(),
+# the exact supercollider dependency and check().
+#
+# Coupled to supercollider: depends on exactly the supercollider pkgver in _scver, which
+# tools/supercollider-bump.py sets together with supercollider's (and raises pkgrel then; it
+# moves _commit too). Don't edit _scver or _commit by hand (docs/supercollider.md).
+# pkgver 3.14.1.r<the commit's committer time, UTC>.g<7 hex>: main is past Version-3.14.1 (the
+# last tag), so newer than Arch's 3.14.1-1 and older than a 3.14.2 or 3.15.0 release.
+pkgname=sc3-plugins
+pkgver=3.14.1.r20261222230924.gd79bd21
+pkgrel=1
+_commit=d79bd21a2b31f8f12c96244307bbf2dc8b4a7de3
+_novasimd=b61e579ffd24004cc5c9f517714cbd30b14d0148
+_scver=3.14.99.dev.r20261227151439.g9311a66
+pkgdesc="Extension plugins for the SuperCollider3 audio synthesis server (main branch, for SuperCollider develop)"
+arch=('x86_64' 'aarch64')
+url="https://github.com/supercollider/sc3-plugins"
+license=('GPL-2.0-or-later')
+groups=('pro-audio')
+depends=('glibc' 'libgcc' 'libstdc++' "supercollider=$_scver")
+makedepends=('cmake' 'fftw' 'stk')
+source=("sc3-plugins-$_commit.tar.gz::https://github.com/supercollider/sc3-plugins/archive/$_commit.tar.gz"
+        "nova-simd-$_novasimd.tar.gz::https://github.com/timblechmann/nova-simd/archive/$_novasimd.tar.gz")
+sha512sums=('6a1ce2c089acee1ed8fb9e962e4ddc1d555a6a61933be157d06943b8aedd5da227eaa659ff106e05b98d3059b4c92408b56a556d90d5f3b19bd5218950686724'
+            '53d6cadb232ce410571e2b58d25a847a3846958b390de513362dd552e6ee80b0525e277017d08363974e6ddbe9f237fa00733f0082256e485006e4b441bc4a74')
+
+_src=sc3-plugins-$_commit
+
+prepare() {
+	local have
+	# the headers are the installed supercollider's: the one _scver names (depends), no other
+	have=$(pacman -Q supercollider | awk '{print $2}')
+	have=${have#*:}
+	have=${have%-*}
+	if [[ $have != "$_scver" ]]; then
+		echo "supercollider $have is installed, the recipe builds against $_scver: tools/supercollider-bump.py" >&2
+		return 1
+	fi
+	cd $_src
+	rm -rf external_libraries/nova-simd
+	cp -a "$srcdir"/nova-simd-$_novasimd external_libraries/nova-simd
+}
+
+build() {
+	local cmake_options=(
+		-B build
+		-D CMAKE_BUILD_TYPE=None
+		-D CMAKE_INSTALL_PREFIX=/usr
+		-D SC_PATH=/usr/include/SuperCollider/
+		-D SUPERNOVA=ON
+		-D SYSTEM_STK=ON
+		-D NATIVE=OFF
+		-S $_src
+		-W no-dev
+	)
+
+	cmake "${cmake_options[@]}"
+	cmake --build build --verbose
+}
+
+check() {
+	local n so
+	# scsynth's plugins (.scx on Linux since plugin API 8) with the entry points it looks up
+	n=$(find build -name '*.scx' ! -name '*_supernova.scx' | wc -l)
+	echo "sc3-plugins: $n scsynth plugins"
+	((n >= 150))
+	so=$(find build -name 'JoshUGens.scx' -print -quit)
+	[[ -n $so ]]
+	nm -D --defined-only "$so" | grep -qw load
+	nm -D --defined-only "$so" | grep -qw api_version
+}
+
+package() {
+	depends+=(
+		fftw libfftw3f.so
+		stk libstk-5.0.0.so
+	)
+
+	DESTDIR="$pkgdir" cmake --install build
+	install -vDm 644 $_src/{{DEVELOPING,README}.md,TODO} -t "$pkgdir/usr/share/doc/$pkgname/"
+}
