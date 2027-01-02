@@ -194,9 +194,13 @@ gh release upload "$tag" -R "$repo" --clobber ./*.pkg.tar.zst ./*.pkg.tar.zst.si
 gh release upload "$tag" -R "$repo" --clobber "$name.db" "$name.db.sig" \
 	"$name.files" "$name.files.sig" "$name.db.tar.gz" "$name.db.tar.gz.sig" \
 	"$name.files.tar.gz" "$name.files.tar.gz.sig" "$name.superseded" $manifest
+# cleanup after the publication: a failed deletion (GitHub's HTTP 500 at times) only warns, the
+# database and the packages are up already; the file stays unlisted and the next publication finds
+# it again (kept another KEEP_SUPERSEDED seconds, then deleted)
 for a in "${obsolete[@]}"; do
 	echo ">> removing $a (not in the database for ${keep}s or more)" >&2
-	gh release delete-asset "$tag" "$a" -R "$repo" -y
+	gh release delete-asset "$tag" "$a" -R "$repo" -y ||
+		echo "::warning::$tag: removing $a failed; the next publication tries again" >&2
 done
 echo ">> published to release $tag:" >&2
 printf '  %s\n' "${!newfile[@]}" | sort >&2
