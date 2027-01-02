@@ -7,7 +7,7 @@
 # Add a plugin here when a test performance needs it.
 pkgname=zynthian-test-plugins
 pkgver=1
-pkgrel=6
+pkgrel=7
 pkgdesc="Plugins for zynthian's test and demo performances (test VMs)"
 arch=('any')
 url="https://github.com/hjanetzek/arch-builds"
@@ -26,7 +26,9 @@ depends=('amyx-dsp-lv2'
          'norns'
          # scenarios 120-122 (fm1player's norns scenarios): the scripts zyntest_grid, amenbreak
          # (with its audio and data) and molly_the_poly, which the runner links/copies into dust
-         'norns-test-scripts')
+         'norns-test-scripts'
+         # scenarios 100-105 (Anton's MIDI tools AT/Echo, AT/MPE Arp: its shipped presets)
+         'anton-ctrl')
 install=zynthian-test-plugins.install
 
 package() {
