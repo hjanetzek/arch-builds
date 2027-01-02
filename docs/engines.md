@@ -1,5 +1,7 @@
 # Engines that aren't nura-builds conversions
 
+SuperCollider (develop) and the packages built against its plugin API: [supercollider.md](supercollider.md).
+
 ## MicroDexed-touch (pkgs/engines/microdexed-touch)
 
 MicroDexed-touch (MDT, a Teensy 4.1 synthesizer and groovebox) as a Linux program: the desktop
