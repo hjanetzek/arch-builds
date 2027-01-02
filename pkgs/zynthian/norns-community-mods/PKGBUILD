@@ -35,6 +35,10 @@
 #     into ~/.local/share/SuperCollider/Extensions and asks for a restart; the plugin comes as a
 #     package (supercollider-ptr-plugins). patch: accept the system's plugin
 #     (/usr/share/SuperCollider/Extensions) and don't copy
+#   transport_sync: the script runs its own step count and play flag: on norns-ease's host clock
+#     (JACK transport, zynthian's sequencer) its position and play state don't follow the
+#     transport. patch: while the source is host, play while the transport rolls
+#     (clock.host_playing) and take each step from the transport's beat (clock.get_beats)
 #   splash_clock: the script's redraw calls clock.sleep (an animation), which needs a coroutine:
 #     the first redraw comes from the menu at the end of init, outside one ("attempt to yield from
 #     outside a coroutine"). patch: the animation in a clock.run of its own
@@ -76,9 +80,9 @@
 #   passthrough  nattog/passthrough  GPL-2.0-or-later
 #   warmreload  schollz/warmreload  MIT  [home_we_sh]
 pkgname=norns-community-mods
-pkgver=260819_p20270102125729
+pkgver=260819_p20270102131614
 pkgrel=1
-_manifest=116361812313e8e4c74a39235d125319331b22a8
+_manifest=94332d7e015cf1b7bf75c2ae43dd488d7012428e
 pkgdesc="norns community mods: 16 MIT/GPL mods from the norns community catalog"
 arch=('any')
 url="https://github.com/monome/norns-community"
@@ -103,7 +107,7 @@ source=("combiner-3cbfb8aee132d80de42ff895683a91f3d1384af6.tar.gz::https://githu
         "oblique-dd1c6b599aa96b5b3d3a5869382e84017d7db600.tar.gz::https://github.com/stvnrlly/oblique/archive/dd1c6b599aa96b5b3d3a5869382e84017d7db600.tar.gz"
         "passthrough-3ddfdcd852cca9c562e88f7028f4c95392d27248.tar.gz::https://github.com/nattog/passthrough/archive/3ddfdcd852cca9c562e88f7028f4c95392d27248.tar.gz"
         "warmreload-2623fb313dfd3e276d878d25ab0589c2594db65b.tar.gz::https://github.com/schollz/warmreload/archive/2623fb313dfd3e276d878d25ab0589c2594db65b.tar.gz"
-        "norns-ease-116361812313e8e4c74a39235d125319331b22a8.tar.gz::https://github.com/hjanetzek/norns-ease/archive/116361812313e8e4c74a39235d125319331b22a8.tar.gz")
+        "norns-ease-94332d7e015cf1b7bf75c2ae43dd488d7012428e.tar.gz::https://github.com/hjanetzek/norns-ease/archive/94332d7e015cf1b7bf75c2ae43dd488d7012428e.tar.gz")
 sha512sums=('27f1f9031faefd7e52970fa78bfac26b9a5557a9a62b135e156a582f63b34d27979b298cc9be73303861c5e5c38a77455c6af320b3eab049081fd07f8658ba4c'
             'a747a94ece1a4f4a636976e0fe20ad2ae589a06995a1889a9291f84112e198cf1a07d1afc93fb8630b9d5c08394e4c27a316b8e8d067b4e66d3f54e524accc29'
             '3bd619d1ef96c2756f212ce928fe52b2238357ebcfdce98cc86c20fc85afb40bc67d1296b3520a9d25b2987194a65cb64abe6fe36a74ac87b6116b0b4096803b'
@@ -120,7 +124,7 @@ sha512sums=('27f1f9031faefd7e52970fa78bfac26b9a5557a9a62b135e156a582f63b34d27979
             '1953db4c7492a6b61615f22adb685e3157829d6cfca2e9dc789e4ea052117802faf4af9a61e2e84b74377fd2c7e8576da00986490dea1f29c64368469864393e'
             '023c20cfc134ad9de5c17b2f9d80f7dd4a9fd8bd9f84019eaceeb2cf1d23ac0706a4b16bf7980799a64d03455046b8b77ab4c64aff5469f8438c3b6b9c21b78b'
             '6f1469948f0109579ba92019a71da3592374f70414c6ec7ad3ef4ec42cbe14396ef6aa8284feac59654c980514eca2cf3a3096d528c7f626fac2f6b2243a5033'
-            '06dcb552afc0664dff34cca523016dbfc0913d941a63d4b2a7f94da300768bcecbb77d001a41dc695d1f330c6aa0e129e02ca22412529c08062331a643ecf46f')
+            '622d53b072d28694dc288c06cfff252a59e8090cc821766a66fa98204212dd9c97c808e666b752aa41c32b36bc20a5cc5363cadb72e49d27f970b046250ff88c')
 
 # _sub TREE PATH FROM: a git submodule's archive into its place (copied: archives may be shared)
 _sub() {
@@ -143,7 +147,7 @@ _put() {
 
 prepare() {
 	cd "$srcdir"
-	local p="$srcdir"/norns-ease-116361812313e8e4c74a39235d125319331b22a8/linux/community
+	local p="$srcdir"/norns-ease-94332d7e015cf1b7bf75c2ae43dd488d7012428e/linux/community
 	patch -d monomaniac-9157479aa35406ea130f2ec144f776dd06f9c644 -p1 -i "$p"/patches/monomaniac/01-jack_names.patch
 	patch -d nb_fluid-97f6cbb8d73eb670b873443ec47772c839b67682 -p1 -i "$p"/patches/nb_fluid/01-jack_names.patch
 	patch -d nb_monamie-c0824a613f6194b75925d732320941d6af1d3e8c -p1 -i "$p"/patches/nb_monamie/01-nb_instance.patch

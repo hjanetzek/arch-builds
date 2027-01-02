@@ -35,6 +35,10 @@
 #     into ~/.local/share/SuperCollider/Extensions and asks for a restart; the plugin comes as a
 #     package (supercollider-ptr-plugins). patch: accept the system's plugin
 #     (/usr/share/SuperCollider/Extensions) and don't copy
+#   transport_sync: the script runs its own step count and play flag: on norns-ease's host clock
+#     (JACK transport, zynthian's sequencer) its position and play state don't follow the
+#     transport. patch: while the source is host, play while the transport rolls
+#     (clock.host_playing) and take each step from the transport's beat (clock.get_beats)
 #   splash_clock: the script's redraw calls clock.sleep (an animation), which needs a coroutine:
 #     the first redraw comes from the menu at the end of init, outside one ("attempt to yield from
 #     outside a coroutine"). patch: the animation in a clock.run of its own
@@ -77,7 +81,7 @@
 #   beets  mattb/beets  MIT
 #   bitebeet  midouest/bitebeet  GPL-3.0-or-later
 #   bitters  ryleelyman/bitters  MIT  [plugin_copy]
-#   bline  toneburst/bline  GPL-3.0-or-later  [splash_clock]
+#   bline  toneburst/bline  GPL-3.0-or-later  [splash_clock, transport_sync]
 #   blndr  schollz/blndr  MIT
 #   bloom  schollz/bloom  MIT  [sc_home_we, port_10111, sc_bus0, sc_server_group]
 #   buoys  lylepmills/buoys  GPL-3.0-or-later
@@ -185,9 +189,9 @@
 #   Ygg  spgarbet/Ygg  GPL-3.0-or-later
 #   yggdrasil  northern-information/yggdrasil  GPL-3.0-or-later
 pkgname=norns-community-scripts
-pkgver=260819_p20270102125729
+pkgver=260819_p20270102131614
 pkgrel=1
-_manifest=116361812313e8e4c74a39235d125319331b22a8
+_manifest=94332d7e015cf1b7bf75c2ae43dd488d7012428e
 pkgdesc="norns community scripts: 125 MIT/GPL scripts from the norns community catalog"
 arch=('any')
 url="https://github.com/monome/norns-community"
@@ -323,7 +327,7 @@ source=("3d-b8b9dc8a10b48d15ada9a9926b04e1bdf4ef516f.tar.gz::https://github.com/
         "wobblewobble-46291711266311c083b075a1d05080bdd9ae7bcb.tar.gz::https://github.com/schollz/wobblewobble/archive/46291711266311c083b075a1d05080bdd9ae7bcb.tar.gz"
         "Ygg-7c0ef3c123145d6fb6829d64fc3752e04d4b7dc0.tar.gz::https://github.com/spgarbet/Ygg/archive/7c0ef3c123145d6fb6829d64fc3752e04d4b7dc0.tar.gz"
         "yggdrasil-0991adfd46c77886e82a85056f41b03815a01f97.tar.gz::https://github.com/northern-information/yggdrasil/archive/0991adfd46c77886e82a85056f41b03815a01f97.tar.gz"
-        "norns-ease-116361812313e8e4c74a39235d125319331b22a8.tar.gz::https://github.com/hjanetzek/norns-ease/archive/116361812313e8e4c74a39235d125319331b22a8.tar.gz")
+        "norns-ease-94332d7e015cf1b7bf75c2ae43dd488d7012428e.tar.gz::https://github.com/hjanetzek/norns-ease/archive/94332d7e015cf1b7bf75c2ae43dd488d7012428e.tar.gz")
 sha512sums=('3d01ae1e1630fed24f26c0a7bfa87563d8287c6acd75f7f41c357203c837b27618127013f5e034e0eeec80d25516c208a98d69d7fc60ed5e798aabe74a3409e7'
             '0727093769e00cd012c4910276b5295400704b7e0cadb98aff36565c8d767e685fd51d617c596633c6d381e08faab9fd74ca5796ac5f7fc91d5aa6a57e517cfc'
             '529da00a1927816e17d9cea0274b490d83cf326fef75617f0dda7ffa714d231da2a4396a13edd7f9a16a5e72e5d47d980c43041751a247289ef77e67ad369e04'
@@ -451,7 +455,7 @@ sha512sums=('3d01ae1e1630fed24f26c0a7bfa87563d8287c6acd75f7f41c357203c837b276181
             '2c3e2e92e1c6320bf0f1ca5abc2a828db95f6abf65da20cf6ee1aa0281f5a14451b38934fe8caa3da12c902ef765a025fddb7a892ded2c3fb79931b071b1892c'
             'abbf0ee4943e9809e7f424cdfe789c1516a23fae03d4977eeeffe52de44a8b762db98c5afa8c901642adc60619681b65430fa8b8d5a19b826d80ae63dc2c7e22'
             '5c0d2cfac612833c6f6dde36c9af150df49b210af1ccc9779bb436e28458d16589f74d487b8b5cf14ba2e15299b5f073596c7866c33b9959b64d63c8ef55fc86'
-            '06dcb552afc0664dff34cca523016dbfc0913d941a63d4b2a7f94da300768bcecbb77d001a41dc695d1f330c6aa0e129e02ca22412529c08062331a643ecf46f')
+            '622d53b072d28694dc288c06cfff252a59e8090cc821766a66fa98204212dd9c97c808e666b752aa41c32b36bc20a5cc5363cadb72e49d27f970b046250ff88c')
 
 # _sub TREE PATH FROM: a git submodule's archive into its place (copied: archives may be shared)
 _sub() {
@@ -474,7 +478,7 @@ _put() {
 
 prepare() {
 	cd "$srcdir"
-	local p="$srcdir"/norns-ease-116361812313e8e4c74a39235d125319331b22a8/linux/community
+	local p="$srcdir"/norns-ease-94332d7e015cf1b7bf75c2ae43dd488d7012428e/linux/community
 	rm acid-test-ad3e2f9ef5202c52cb262d11620c240bb7a89a92/lib/cjson.so
 	patch -d acid-test-ad3e2f9ef5202c52cb262d11620c240bb7a89a92 -p1 -i "$p"/patches/acid-test/01-sc_bus0.patch
 	rm acrostic-d3aee8c0937e566df41146835ccb58d0f0cea721/lib/cjson.so
@@ -491,6 +495,7 @@ prepare() {
 	rm bitters-e94dca0217429177fff3b9959f0f304578df26a2/ignore/TrianglePTR_scsynth.so
 	patch -d bitters-e94dca0217429177fff3b9959f0f304578df26a2 -p1 -i "$p"/patches/bitters/01-plugin_copy.patch
 	patch -d bline-3482894d88a84962c8a8f39a881ec82db43360de -p1 -i "$p"/patches/bline/01-splash_clock.patch
+	patch -d bline-3482894d88a84962c8a8f39a881ec82db43360de -p1 -i "$p"/patches/bline/02-transport_sync.patch
 	patch -d bloom-7dae4dccfbc8c4efe58d11976b53ad9a041d6deb -p1 -i "$p"/patches/bloom/01-port_10111.patch
 	patch -d bloom-7dae4dccfbc8c4efe58d11976b53ad9a041d6deb -p1 -i "$p"/patches/bloom/02-sc_home_we.patch
 	patch -d bloom-7dae4dccfbc8c4efe58d11976b53ad9a041d6deb -p1 -i "$p"/patches/bloom/03-sc_bus0.patch
