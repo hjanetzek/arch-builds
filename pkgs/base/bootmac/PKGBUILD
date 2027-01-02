@@ -1,0 +1,25 @@
+# Maintainer: arch-builds <https://github.com/hjanetzek/arch-builds>
+# postmarketOS' bootmac: stable Wi-Fi and Bluetooth MAC addresses derived from the device (Qualcomm
+# phones' Wi-Fi/Bluetooth chips have none: ath10k "invalid MAC address; choosing random"), set by udev
+# when wlan0/hci0 appear (bootmac@wlan/@bluetooth.service), as pmOS' bootmac 0.7.1 (Pixel 3:
+# docs/devices/google-blueline.md).
+pkgname=bootmac
+pkgver=0.7.1
+pkgrel=1
+pkgdesc="Configure MAC addresses at boot (postmarketOS)"
+arch=('any')
+url="https://gitlab.postmarketos.org/postmarketOS/bootmac"
+license=('GPL-3.0-or-later')
+depends=('sh' 'iproute2' 'bluez-utils' 'bluez-deprecated-tools')
+source=("$pkgname-$pkgver.tar.gz::https://gitlab.postmarketos.org/postmarketOS/bootmac/-/archive/v$pkgver/bootmac-v$pkgver.tar.gz"
+	bootmac@.service)
+sha512sums=('1831fa7c7f1e485ee272bcc1ed800de51f368dc5a024e572b1e5d8a9085f7ac73bb05ad13f41d0691859b634625c76c810cda815eeb558f24e67884924532ad5'
+	'b2c813e7e36a33df5864daa0e240607ff0e5a2e178b8b8031f64094f63197f7b71338bdd5abb1aa47bf796d08fa557acec90c1562d07bd0b477ee8e44d21e1de')
+
+package() {
+	cd $pkgname-v$pkgver
+	install -Dm755 bootmac -t "$pkgdir"/usr/bin/
+	install -Dm644 bootmac-wifi.rules "$pkgdir"/usr/lib/udev/rules.d/90-bootmac-wifi.rules
+	install -Dm644 bootmac-bluetooth.rules "$pkgdir"/usr/lib/udev/rules.d/90-bootmac-bluetooth.rules
+	install -Dm644 "$srcdir"/bootmac@.service -t "$pkgdir"/usr/lib/systemd/system/
+}

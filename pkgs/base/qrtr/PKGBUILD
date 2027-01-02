@@ -1,0 +1,25 @@
+# Maintainer: arch-builds <https://github.com/hjanetzek/arch-builds>
+# Qualcomm IPC Router (QRTR) userspace: libqrtr and its tools, for the Qualcomm daemons (rmtfs,
+# tqftpserv) of Qualcomm phones such as the Pixel 3 (docs/devices/google-blueline.md). The name
+# service runs in the kernel today (qrtr-ns not built, as Alpine's qrtr 1.2 used by pmOS).
+pkgname=qrtr
+pkgver=1.2
+pkgrel=1
+pkgdesc="Userspace for the Qualcomm IPC Router (libqrtr, qrtr-cfg, qrtr-lookup)"
+arch=('aarch64' 'x86_64')
+url="https://github.com/linux-msm/qrtr"
+license=('BSD-3-Clause')
+depends=('glibc')
+makedepends=('meson')
+source=("$pkgname-$pkgver.tar.gz::https://github.com/linux-msm/qrtr/archive/refs/tags/v$pkgver.tar.gz")
+sha512sums=('aec1dfc598a70f0128d81a56faab74a2a7676dc0c4ff2e858f76aaf815afb5b785af0cf18427212f92aec3c61297af3f94a64671ec5e161c4a340d2edcfaabdd')
+
+build() {
+	arch-meson $pkgname-$pkgver build -Dqrtr-ns=disabled -Dsystemd-service=disabled
+	meson compile -C build
+}
+
+package() {
+	meson install -C build --destdir "$pkgdir"
+	install -Dm644 $pkgname-$pkgver/LICENSE -t "$pkgdir"/usr/share/licenses/$pkgname/
+}

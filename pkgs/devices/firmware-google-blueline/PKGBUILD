@@ -1,0 +1,31 @@
+# Maintainer: arch-builds <https://github.com/hjanetzek/arch-builds>
+# The Google Pixel 3's (google-blueline, SDM845) device-specific firmware, docs/devices/google-blueline.md:
+# the signed remoteproc images (ADSP, CDSP, modem with mba/ipa, SLPI), the Adreno zap shader, Venus,
+# the Wi-Fi firmware behind the modem (wlanmdsp) and the Bluetooth firmware (qca/crbtfw21.tlv in
+# pmOS' firmware path /usr/lib/firmware/postmarketos, which postmarketos-initramfs sets as the
+# kernel's firmware_class.path), from sdm845-mainline's firmware-google-pixel3 at $_commit: the
+# file list and the commit of pmaports' firmware-google-blueline 2-r0. The generic Qualcomm and
+# Atheros firmware (GPU sqe/gmu, ath10k board data, qca) comes from ALARM.
+pkgname=firmware-google-blueline
+pkgver=2
+pkgrel=1
+_commit=2a15e29129a607ee066b3950c578aab64e9bd82a
+pkgdesc="Firmware for the Google Pixel 3 (blueline)"
+arch=('aarch64')
+url="https://gitlab.com/sdm845-mainline/firmware-google-pixel3"
+license=('LicenseRef-proprietary')
+depends=('linux-firmware-qcom' 'linux-firmware-atheros')
+options=('!strip')
+source=("firmware-google-pixel3-$_commit.tar.gz::https://gitlab.com/sdm845-mainline/firmware-google-pixel3/-/archive/$_commit/firmware-google-pixel3-$_commit.tar.gz"
+	firmware.files)
+sha512sums=('ada19a0bda67e91cfed337045cc2b95505914e4732491d28fb6d8e38318bd51822222b12ed0337509da5d20fce5b592f9736b5039e67bfeaa7ac9de4109a9453'
+	'05114af30b7207c76bd3f217abbb6cd2e45be22419d19dee5405bc25810664e009c24ebc03f5364874b99f2ce09f2f664624fb506219934494f53de769b6da02')
+
+package() {
+	cd firmware-google-pixel3-$_commit
+	local f
+	while IFS="" read -r f || [ -n "$f" ]; do
+		[ -n "$f" ] || continue
+		install -Dm644 "$f" "$pkgdir/usr/${f#./}"
+	done < "$srcdir"/firmware.files
+}

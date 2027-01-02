@@ -1,0 +1,26 @@
+# Maintainer: arch-builds <https://github.com/hjanetzek/arch-builds>
+# The Google Pixel 3's dtbo.img for mainline (google-blueline, docs/devices/google-blueline.md):
+# the bootloader (ABL) applies the dtbo partition's overlays to the kernel's DTB; Android's overlays
+# don't fit a mainline DTB, this one is empty for it. Built as pmaports' firmware-google-blueline-dtbo
+# 1-r1 (dtc, mkdtboimg); /boot/dtbo-google-blueline.img, flashed once to dtbo_a/dtbo_b.
+pkgname=firmware-google-blueline-dtbo
+pkgver=1
+pkgrel=1
+_commit=88468ea69b2598551861cb48f0785463a61f066c
+pkgdesc="dtbo.img needed to boot mainline on the Google Pixel 3"
+arch=('aarch64')
+url="https://gitlab.com/phodina/dtbo-google-blueline"
+license=('GPL-2.0-only')
+makedepends=('dtc' 'android-tools')
+source=("$pkgname-$_commit.tar.gz::https://gitlab.com/phodina/dtbo-google-blueline/-/archive/$_commit.tar.gz")
+sha512sums=('7c8e27ab8c29027b53a699954f62571a6750a3c7337659d166507b063a843feff9e357f0b5f5ebbb30ffbb8ae7f4bc7fe3da267cb86b0c77c2e36d62fb471061')
+
+build() {
+	cd dtbo-google-blueline-$_commit
+	dtc -O dtb -o sdm845-b1-dvt1.1.dtbo -b 0 -@ sdm845-b1-dvt.dts
+	mkdtboimg cfg_create dtbo.img dtboimg.cfg
+}
+
+package() {
+	install -Dm644 dtbo-google-blueline-$_commit/dtbo.img "$pkgdir"/boot/dtbo-google-blueline.img
+}

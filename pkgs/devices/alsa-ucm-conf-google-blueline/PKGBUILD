@@ -1,0 +1,26 @@
+# Maintainer: arch-builds <https://github.com/hjanetzek/arch-builds>
+# ALSA UCM for the Google Pixel 3 (sound card "Google Pixel 3", google-blueline,
+# docs/devices/google-blueline.md): Google/blueline/ and its conf.d/sdm845 entry from sdm845-mainline's
+# alsa-ucm-conf fork at $_commit (pmaports' alsa-ucm-conf-sdm845 3-r0). pmOS installs that whole
+# fork in place of alsa-ucm-conf; here only the Pixel's files on top of Arch's alsa-ucm-conf (1.2.16.1
+# has no Pixel 3; the two lib/ files the Pixel's config includes are identical in both).
+pkgname=alsa-ucm-conf-google-blueline
+pkgver=3
+pkgrel=1
+_commit=1b8d290e5aa2ca16b7f2fa8d74910ad19ef88b3a
+pkgdesc="ALSA UCM configuration for the Google Pixel 3"
+arch=('any')
+url="https://gitlab.com/sdm845-mainline/alsa-ucm-conf"
+license=('BSD-3-Clause')
+depends=('alsa-ucm-conf')
+source=("alsa-ucm-conf-sdm845-$_commit.tar.gz::https://gitlab.com/sdm845-mainline/alsa-ucm-conf/-/archive/$_commit/alsa-ucm-conf-$_commit.tar.gz")
+sha512sums=('6efa31efc346bdd2c6b07b56ee9b70374745fc4cb8b1585a5125d4674a67cb88ee32f8ae61cad33f2ba4cb54d884d48450fc7e6bcddef8aab7837ff089dad26d')
+
+package() {
+	cd alsa-ucm-conf-$_commit/ucm2
+	install -Dm644 Google/blueline/blueline.conf Google/blueline/HiFi.conf \
+		-t "$pkgdir"/usr/share/alsa/ucm2/Google/blueline/
+	install -d "$pkgdir"/usr/share/alsa/ucm2/conf.d/sdm845
+	ln -s ../../Google/blueline/blueline.conf "$pkgdir/usr/share/alsa/ucm2/conf.d/sdm845/Google Pixel 3.conf"
+	install -Dm644 ../LICENSE -t "$pkgdir"/usr/share/licenses/$pkgname/
+}

@@ -1,0 +1,28 @@
+# Maintainer: arch-builds <https://github.com/hjanetzek/arch-builds>
+# Qualcomm A/B boot slot control (the GPT attributes ABL reads): show, switch and mark slots, for
+# A/B Qualcomm phones such as the Pixel 3 (docs/devices/google-blueline.md). qbootctl.service marks
+# the booted slot successful once the system is up (qbootctl -m, RemainAfterExit: no hook reruns it),
+# as pmOS' qbootctl-systemd; device-google-blueline enables it.
+pkgname=qbootctl
+pkgver=0.2.2
+pkgrel=1
+pkgdesc="Qualcomm A/B boot slot control"
+arch=('aarch64')
+url="https://github.com/linux-msm/qbootctl"
+license=('GPL-3.0-or-later')
+depends=('glibc')
+makedepends=('meson')
+source=("$pkgname-$pkgver.tar.gz::https://github.com/linux-msm/qbootctl/archive/refs/tags/$pkgver.tar.gz"
+	qbootctl.service)
+sha512sums=('95f56e1eb7b19da2e9ac6accc57b1470928e765591299cc381c9440c61a2722622c83a3b2b511c2d302f4797f79bee21298043eb801c2479934229cc802f9864'
+	'b5f6604090d918ca6a143fcfa51c4eaafb19519720a888c2a646a7833c505bdb5a20c02f7d1aa7c4d7cdf3cffa8a5fbb69105ff741a325eb082e658ff81072ae')
+
+build() {
+	arch-meson $pkgname-$pkgver build
+	meson compile -C build
+}
+
+package() {
+	meson install -C build --destdir "$pkgdir"
+	install -Dm644 qbootctl.service -t "$pkgdir"/usr/lib/systemd/system/
+}

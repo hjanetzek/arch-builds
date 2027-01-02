@@ -1,0 +1,26 @@
+# Maintainer: arch-builds <https://github.com/hjanetzek/arch-builds>
+# Qualcomm TFTP server over QRTR: the modem (and the Wi-Fi firmware behind it) loads its
+# configuration through it (Pixel 3: docs/devices/google-blueline.md). tqftpserv.service and
+# tqftpserv-populate-readwrite.service (the modem's files from the persist partition), as Alpine's
+# tqftpserv 1.3 used by pmOS.
+pkgname=tqftpserv
+pkgver=1.3
+pkgrel=1
+pkgdesc="Trivial File Transfer Protocol server over QRTR (Qualcomm)"
+arch=('aarch64')
+url="https://github.com/linux-msm/tqftpserv"
+license=('BSD-3-Clause')
+depends=('glibc' 'qrtr' 'xz' 'zstd')
+makedepends=('meson' 'systemd')
+source=("$pkgname-$pkgver.tar.gz::https://github.com/linux-msm/tqftpserv/archive/refs/tags/v$pkgver.tar.gz")
+sha512sums=('1e43ef53633baf8b06132dc84bf8274ab9cf96c7d5c4c99b31d908f03ed6e90fc1a67ade76220ef2ed87eac8be50f5ac2de554ec3a604f026054ba6609364a74')
+
+build() {
+	arch-meson $pkgname-$pkgver build -Dsystemd-unit-prefix=/usr/lib/systemd/system
+	meson compile -C build
+}
+
+package() {
+	meson install -C build --destdir "$pkgdir"
+	install -Dm644 $pkgname-$pkgver/LICENSE -t "$pkgdir"/usr/share/licenses/$pkgname/
+}
