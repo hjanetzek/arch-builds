@@ -1,0 +1,96 @@
+# Maintainer: arch-builds <https://github.com/hjanetzek/arch-builds>
+# Sonic Pi's sounds for norns' SonicPi engine (norns-ease sc/engines/Engine_SonicPi.sc, since
+# 8c1a6e28): the compiled SynthDefs (etc/synthdefs/compiled and compiled/gated), the samples
+# (etc/samples/*.flac) and the random stream etc/buffers/rand-stream.wav, in
+# /usr/share/norns/sonicpi/{synthdefs,synthdefs/gated,samples,buffers}. The engine looks in
+# $NORNS_SONICPI, else $HOME/norns/sonicpi: norns-run's HOME is the norns home, whose "norns" link
+# is norns' /usr/share/norns. Plain files from Sonic Pi's source archive, nothing built.
+# The sc808 drum defs (sonic-pi-sc808_*) are the subpackage norns-sonicpi-assets-sc808 (their
+# licence is only the author's permission for free use); the engine loads them when they're
+# there (NORNS_SONICPI_SC808=0 leaves them out).
+# Licences (Sonic Pi's LICENSE.md, "Sounds, docs and artwork", at desktop-v5.1.0):
+#   synth designs MIT, except bass_foundation, bass_highend, winwood_lead, organ_tonewheel,
+#     autotuner (and the gated bass_foundation/bass_highend/winwood_lead): GPL v3 (the designs'
+#     headers: "GPL v3", no "or later": GPL-3.0-only); the Overtone designs EPL-2.0 or
+#     GPL-2.0-or-later with the Classpath exception (designs/overtone/sonic-pi/README.md)
+#   samples CC0-1.0 (etc/samples/README.md: each sample's source)
+#   etc/buffers: LICENSE.md names no licence for it, so Sonic Pi's overall one (the Summary:
+#     AGPL-3.0-or-later; rand-stream.wav is generated noise, etc/buffers/generate_noise.py)
+# Sonic Pi's release tags are desktop-vX.Y.Z since 5.1 (v5.0.0 is SuperSonic's).
+pkgbase=norns-sonicpi-assets
+pkgname=(norns-sonicpi-assets norns-sonicpi-assets-sc808)
+pkgver=5.1.0
+pkgrel=1
+_tag=desktop-v$pkgver
+pkgdesc="Sonic Pi's synths, FX, samples and buffers for norns' SonicPi engine"
+arch=('any')
+url="https://github.com/sonic-pi-net/sonic-pi"
+license=('MIT' 'GPL-3.0-only' 'EPL-2.0 OR GPL-2.0-or-later WITH Classpath-exception-2.0' 'CC0-1.0'
+         'AGPL-3.0-or-later')
+# data: nothing to strip; purge would drop *.pod files anywhere
+options=('!strip' '!debug' '!purge')
+source=("sonic-pi-$_tag.tar.gz::https://github.com/sonic-pi-net/sonic-pi/archive/refs/tags/$_tag.tar.gz")
+sha512sums=('59e6f482c80a38f74f90e83e194391062fcfb6211ce9fa2092d413d48e27965213dc8ef600db7960463c4bc5f96a51f577be0a6e92c0c47130c6560e582a4ecc')
+
+# the counts at desktop-v5.1.0 (checked in check(): a new version that changes them is looked at)
+_n_defs=104 _n_sc808=16 _n_gated=44 _n_samples=206
+
+check() {
+	cd "$srcdir/sonic-pi-$_tag/etc"
+	local defs sc808 gated samples
+	defs=$(find synthdefs/compiled -maxdepth 1 -name '*.scsyndef' ! -name 'sonic-pi-sc808_*' | wc -l)
+	sc808=$(find synthdefs/compiled -maxdepth 1 -name 'sonic-pi-sc808_*.scsyndef' | wc -l)
+	gated=$(find synthdefs/compiled/gated -maxdepth 1 -name '*.scsyndef' | wc -l)
+	samples=$(find samples -maxdepth 1 -name '*.flac' | wc -l)
+	echo "norns-sonicpi-assets: source: $defs synthdefs, $sc808 sc808, $gated gated, $samples samples"
+	[ "$defs/$sc808/$gated/$samples" = "$_n_defs/$_n_sc808/$_n_gated/$_n_samples" ]
+	[ -f buffers/rand-stream.wav ]
+	grep -q '^The sc808 drum synths' ../LICENSE.md
+}
+
+package_norns-sonicpi-assets() {
+	optdepends=('norns-sonicpi-assets-sc808: the sc808 drum synths')
+	cd "$srcdir/sonic-pi-$_tag"
+	local d="$pkgdir"/usr/share/norns/sonicpi l="$pkgdir"/usr/share/licenses/$pkgname f n
+	install -dm755 "$d"/synthdefs/gated "$d"/samples "$d"/buffers
+	for f in etc/synthdefs/compiled/*.scsyndef; do
+		case ${f##*/} in sonic-pi-sc808_*) continue ;; esac
+		install -m644 "$f" "$d"/synthdefs/
+	done
+	install -m644 etc/synthdefs/compiled/gated/*.scsyndef "$d"/synthdefs/gated/
+	install -m644 etc/samples/*.flac "$d"/samples/
+	install -m644 etc/buffers/rand-stream.wav "$d"/buffers/
+	install -Dm644 LICENSE.md COPYING -t "$l"/
+	install -Dm644 etc/samples/README.md "$l"/README-samples.md
+	install -Dm644 etc/synthdefs/designs/overtone/sonic-pi/README.md "$l"/README-overtone.md
+	install -Dm644 etc/synthdefs/designs/overtone/sonic-pi/LICENSE "$l"/LICENSE-overtone
+	n="$(find "$d"/synthdefs -maxdepth 1 -name '*.scsyndef' | wc -l) synthdefs"
+	n="$n, $(find "$d"/synthdefs/gated -name '*.scsyndef' | wc -l) gated"
+	n="$n, $(find "$d"/samples -name '*.flac' | wc -l) samples, $(find "$d"/buffers -type f | wc -l) buffers"
+	echo "norns-sonicpi-assets: installed $n"
+	[ "$n" = "$_n_defs synthdefs, $_n_gated gated, $_n_samples samples, 1 buffers" ]
+}
+
+package_norns-sonicpi-assets-sc808() {
+	pkgdesc="Sonic Pi's sc808 drum synths (after Yoshinosuke Horiuchi's SC-808) for norns' SonicPi engine"
+	license=('LicenseRef-SC-808')
+	depends=('norns-sonicpi-assets')
+	cd "$srcdir/sonic-pi-$_tag"
+	local d="$pkgdir"/usr/share/norns/sonicpi/synthdefs l="$pkgdir"/usr/share/licenses/$pkgname n
+	install -dm755 "$d" "$l"
+	install -m644 etc/synthdefs/compiled/sonic-pi-sc808_*.scsyndef "$d"/
+	# the licence: LICENSE.md's paragraph (there is no licence text) and the design's header
+	{
+		echo "Sonic Pi's sc808 synths ($url, tag $_tag)."
+		echo "From LICENSE.md, \"Sounds, docs and artwork\" / \"Synth designs\":"
+		echo
+		sed -n '/^The sc808 drum synths/,/^$/p' LICENSE.md
+		echo "The header of etc/synthdefs/designs/supercollider/sc808.scd:"
+		echo
+		sed -n '1,/^\*\//p' etc/synthdefs/designs/supercollider/sc808.scd
+	} > "$l"/LicenseRef-SC-808
+	grep -q 'permission for free use' "$l"/LicenseRef-SC-808
+	n=$(find "$d" -name 'sonic-pi-sc808_*.scsyndef' | wc -l)
+	echo "norns-sonicpi-assets-sc808: installed $n synthdefs"
+	[ "$n" = "$_n_sc808" ]
+}
