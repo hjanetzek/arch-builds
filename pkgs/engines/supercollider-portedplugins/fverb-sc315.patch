@@ -1,0 +1,36 @@
+--- a/plugins/Fverb/fverb.cpp	2027-01-02 05:42:34.498391699 +0100
++++ b/plugins/Fverb/fverb.cpp	2027-01-02 05:42:34.513085962 +0100
+@@ -1742,9 +1742,7 @@
+ 
+ extern "C" {
+ #ifdef SC_API_EXPORT
+-FAUST_EXPORT int api_version(void);
+ #endif
+-FAUST_EXPORT void load(InterfaceTable*);
+ void Faust_next(Faust*, int);
+ void Faust_next_copy(Faust*, int);
+ void Faust_next_clear(Faust*, int);
+@@ -1928,11 +1926,9 @@
+   RTFree(unit->mWorld, unit->mDSP);
+ }
+ 
+-#ifdef SC_API_EXPORT
+-FAUST_EXPORT int api_version(void) { return sc_api_version; }
+-#endif
+ 
+-FAUST_EXPORT void load(InterfaceTable* inTable) {
++// SuperCollider 3.15: plugin_info, api_version, server_type and load(inTable, inContext)
++PluginLoad(Fverb) {
+   ft = inTable;
+ 
+   MetaData meta;
+@@ -1984,9 +1980,7 @@
+ }
+ 
+ #ifdef SUPERNOVA
+-extern "C" FAUST_EXPORT int server_type(void) { return sc_server_supernova; }
+ #else
+-extern "C" FAUST_EXPORT int server_type(void) { return sc_server_scsynth; }
+ #endif
+ 
+ /******************* END supercollider.cpp ****************/

@@ -18,7 +18,7 @@
 # instead (CPM_daisysp_SOURCE, DaisySP at v0.0.2, upstream main's pin).
 pkgname=supercollider-portedplugins
 pkgver=0.4.2
-pkgrel=2
+pkgrel=3
 _scver=3.14.99.dev.r20261227151439.g9311a66
 _novasimd=b61e579ffd24004cc5c9f517714cbd30b14d0148
 _novatt=b497ec33a733c84d53e4295955d1033e0add7dae
@@ -36,13 +36,18 @@ source=("portedplugins-$pkgver.tar.gz::$url/archive/refs/tags/v$pkgver.tar.gz"
 	"nova-simd-$_novasimd.tar.gz::https://github.com/timblechmann/nova-simd/archive/$_novasimd.tar.gz"
 	"nova-tt-$_novatt.tar.gz::https://github.com/timblechmann/nova-tt/archive/$_novatt.tar.gz"
 	"DaisySP-$_daisysp.tar.gz::https://github.com/electro-smith/DaisySP/archive/refs/tags/v$_daisysp.tar.gz"
-	"CPM-$_cpm.cmake::https://github.com/cpm-cmake/CPM.cmake/releases/download/v$_cpm/CPM.cmake")
+	"CPM-$_cpm.cmake::https://github.com/cpm-cmake/CPM.cmake/releases/download/v$_cpm/CPM.cmake"
+	# Fverb (Faust-generated) exports api_version and load(InterfaceTable*) itself: SuperCollider
+	# 3.15 (develop ba9751c08) has no sc_api_version and refuses plugins without plugin_info, so
+	# its exports become PluginLoad(Fverb) (plugin_info, api_version, server_type, load)
+	fverb-sc315.patch)
 noextract=("CPM-$_cpm.cmake")
 sha512sums=('f919b38053d22f2f344f6ee106db02d93b08a2dc573c4d883cd9bc95ae1c10975683a4ffca3184da5b27098f17eb284e131f41ce658f0b43c9e9997f4d97d96f'
             '53d6cadb232ce410571e2b58d25a847a3846958b390de513362dd552e6ee80b0525e277017d08363974e6ddbe9f237fa00733f0082256e485006e4b441bc4a74'
             'af43ecc1f2a2688f6d761eb2a5f3ffcff58bfcc8e41d616ee6d9f053221f18b3ae4cee89f39e01a017426708cdca807d386c5450a2de2ae83170c761f999fc29'
             '5a0b3c7c4ced7a45f5e5cfa2decd9dcf3d7c9244746930a9e81e30745dd7377d0e0d315cf17a7e265bc1cb336177b3c51b7c5c86df0392419042e584cb77ec60'
-            '01635c08fb5417be6a3138060eedd2d45b320f0cd91d8bff58a4e159dc669a5362e149d38a84c47f6fa9cf5c054f62212525357dba6159acebfda542dfe0dc2e')
+            '01635c08fb5417be6a3138060eedd2d45b320f0cd91d8bff58a4e159dc669a5362e149d38a84c47f6fa9cf5c054f62212525357dba6159acebfda542dfe0dc2e'
+            'a2b10af89158f21c3fc001407759db431c8dbc5cb1f6e7d60a7fca249a7470e801d584b911799507289dbb07fa22dfb405d3600106ecdcaf003d662a1825a537')
 
 prepare() {
 	local have
@@ -63,6 +68,7 @@ prepare() {
 	ln -s "$srcdir"/nova-tt-$_novatt sc/external_libraries/nova-tt
 	# what CMakeLists.txt would download
 	install -Dm644 CPM-$_cpm.cmake build/cmake/CPM_$_cpm.cmake
+	patch -d portedplugins-$pkgver -p1 < fverb-sc315.patch
 }
 
 build() {
