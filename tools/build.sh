@@ -2,10 +2,13 @@
 # Build one PKGBUILD directory in a fresh Arch Linux container, never on the host.
 #
 #   tools/build.sh PKGDIR [--arch x86_64] [--cflags "..."] [--nocheck] [--jobs N] [--published]
+#                  [--overlay NAME]
 #
 # --arch aarch64 (or armv7h) builds in an Arch Linux ARM container: natively on an arm64 machine,
 # under qemu-user elsewhere (lib.sh). --published adds the published repository (the GitHub release
-# <arch>) after the local one, for dependencies built earlier (CI).
+# <arch>) after the local one, for dependencies built earlier (CI). --overlay NAME adds the overlay
+# repository NAME (the release NAME-<arch>, e.g. supercollider-dev) between the local and the
+# published one, so that its packages win over the main repository's (lib.sh).
 # The container (arch-builds-build-<pkgname>-<pid>, removed afterwards) starts from
 # arch-builds-<arch>:<date> (lib.sh: the official archlinux image plus base-devel), installs our
 # makepkg.conf fragment (conf/makepkg-<arch>.conf), adds out/<arch>/ as the [arch-builds]
@@ -18,7 +21,7 @@
 set -euo pipefail
 . "$(dirname "$0")/lib.sh"
 
-arch=x86_64 cflags= nocheck= jobs= pkgdir= published=
+arch=x86_64 cflags= nocheck= jobs= pkgdir= published= overlay=
 while (($#)); do
 	case $1 in
 	--arch) arch=$2; shift ;;
@@ -26,12 +29,14 @@ while (($#)); do
 	--nocheck) nocheck=--nocheck ;;
 	--jobs) jobs=$2; shift ;;
 	--published) published=1 ;;
+	--overlay) overlay=$2; shift ;;
 	-h|--help) sed -n '2,/^set /{/^set /d;s/^# \{0,1\}//;p}' "$0"; exit 0 ;;
 	-*) die "unknown option $1" ;;
 	*) [[ -z $pkgdir ]] || die "one PKGDIR only"; pkgdir=$1 ;;
 	esac
 	shift
 done
+[[ -z $overlay || $overlay =~ ^[a-z0-9][a-z0-9-]*$ ]] || die "overlay name $overlay"
 [[ -n $pkgdir && -f $pkgdir/PKGBUILD ]] || die "usage: $0 PKGDIR (a directory with a PKGBUILD)"
 pkgdir=$(cd "$pkgdir" && pwd)
 name=$(basename "$pkgdir")
@@ -50,7 +55,7 @@ docker run --rm --name "$c" "${DOCKER_ARCH_OPTS[@]}" \
 	-v "$ROOT/cache/pkg/$arch:/var/cache/pacman/pkg" \
 	-v "$ROOT/conf:/conf:ro" \
 	-v "$ROOT/keys:/keys:ro" \
-	-e ARCH_BUILDS_PUBLISHED="$published" \
+	-e ARCH_BUILDS_PUBLISHED="$published" -e ARCH_BUILDS_OVERLAY="$overlay" \
 	--ulimit nofile=1024:524288 \
 	-e HOST_UID="$(id -u)" -e HOST_GID="$(id -g)" \
 	-e ARCH_BUILDS_CFLAGS="$cflags" -e ARCH_BUILDS_JOBS="$jobs" -e NOCHECK="$nocheck" \

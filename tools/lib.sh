@@ -169,20 +169,27 @@ PUBLISHED_KEY=42B659DCF79126CDDCA7F28A78B1BEB69719E799
 # Inside the container (as root), with ARCH set: our local repository (out/<arch>/ mounted as
 # /repo) first, so its packages win over Arch's, as [arch-builds-local] (pacman fetches
 # <repo name>.db, hence the symlinks in /localrepo); with ARCH_BUILDS_PUBLISHED=1 the published
-# repository as [arch-builds] after it (keys/ mounted as /keys). The local database may not exist
-# yet (first build).
+# repository as [arch-builds] after it (keys/ mounted as /keys); with ARCH_BUILDS_OVERLAY=NAME an
+# overlay repository (the release NAME-<arch>, database NAME.db, the same key; e.g.
+# supercollider-dev, docs/supercollider.md) between the two: local, [NAME], [arch-builds], [core].
+# The local database may not exist yet (first build).
 CONTAINER_PACMAN_SETUP='
-if [[ -n ${ARCH_BUILDS_PUBLISHED:-} ]]; then
+if [[ -n ${ARCH_BUILDS_PUBLISHED:-}${ARCH_BUILDS_OVERLAY:-} ]]; then
 	pacman-key --add /keys/arch-builds.asc
 	pacman-key --lsign-key '$PUBLISHED_KEY'
+fi
+if [[ -n ${ARCH_BUILDS_PUBLISHED:-} ]]; then
 	sed -i "0,/^\[core\]/s||[arch-builds]\nServer = '"${PUBLISHED_URL//\$arch/\$ARCH}"'\n\n[core]|" /etc/pacman.conf
+fi
+if [[ -n ${ARCH_BUILDS_OVERLAY:-} ]]; then
+	sed -i "0,/^\[\(arch-builds\|core\)\]/s||[$ARCH_BUILDS_OVERLAY]\nServer = '"${PUBLISHED_URL%/*}"'/$ARCH_BUILDS_OVERLAY-$ARCH\n\n&|" /etc/pacman.conf
 fi
 if [[ -f /repo/arch-builds.db ]]; then
 	mkdir -p /localrepo
 	ln -sf /repo/*.pkg.tar.zst /localrepo/
 	ln -sf /repo/arch-builds.db /localrepo/arch-builds-local.db
 	[[ ! -e /repo/arch-builds.files ]] || ln -sf /repo/arch-builds.files /localrepo/arch-builds-local.files
-	sed -i "0,/^\[\(arch-builds\|core\)\]/s||[arch-builds-local]\nSigLevel = Optional TrustAll\nServer = file:///localrepo\n\n&|" /etc/pacman.conf
+	sed -i "0,/^\[\(arch-builds\|core\|${ARCH_BUILDS_OVERLAY:-core}\)\]/s||[arch-builds-local]\nSigLevel = Optional TrustAll\nServer = file:///localrepo\n\n&|" /etc/pacman.conf
 fi
 # retried: the published database can be unreachable for a moment while a publish replaces it
 for try in 1 2 3 4 5; do

@@ -2,16 +2,20 @@
 # Build package directories in order with tools/build.sh, keep going after a failure, and summarise
 # (CI's build job; works locally too).
 #
-#   tools/ci-build.sh ARCH PKGDIR...
+#   tools/ci-build.sh [--overlay NAME] ARCH PKGDIR...
 #
-# Uses the published repository (release ARCH) for dependencies when it exists, and the set's
+# Uses the published repository (release ARCH) for dependencies when it exists (--overlay NAME:
+# also the overlay repository NAME, release NAME-ARCH, before it, when that exists; e.g.
+# supercollider-dev, .github/workflows/supercollider-dev.yml), and the set's
 # CFLAGS_<arch> (sets/, tools/ci-plan.py --cflags). Prints a table
 # (package, result, minutes; namcap's dependency errors below it) and appends it to $GITHUB_STEP_SUMMARY if set; exits 1 if a package
 # failed.
 set -uo pipefail
 . "$(dirname "$0")/lib.sh"
 
-(($# >= 2)) || die "usage: $0 ARCH PKGDIR..."
+overlay=
+[[ ${1:-} == --overlay ]] && { overlay=$2; shift 2; }
+(($# >= 2)) || die "usage: $0 [--overlay NAME] ARCH PKGDIR..."
 arch=$1; shift
 # The published database: 200 = use it, 404 = no release yet (build without it); anything else is
 # retried (GitHub answers oddly while the asset is being replaced: a publish running at the same time,
@@ -30,6 +34,22 @@ for try in 1 2 3 4 5 6; do
 	sleep 20
 done
 
+# the overlay's database, as the published one's (a new overlay has no release yet: without it)
+overlay_opt=()
+if [[ -n $overlay ]]; then
+	db_url="${PUBLISHED_URL%/*}/$overlay-$arch/$overlay.db"
+	for try in 1 2 3 4 5 6; do
+		code=$(curl -sSIL -o /dev/null -w '%{http_code}' "$db_url" 2>/dev/null) || code=000
+		case $code in
+		200) overlay_opt=(--overlay "$overlay"); echo ">> using the overlay repository $overlay (release $overlay-$arch)" >&2; break ;;
+		404) echo ">> no overlay repository $overlay yet (release $overlay-$arch): building without it" >&2; break ;;
+		esac
+		((try < 6)) || die "the overlay's database answers HTTP $code: $db_url"
+		echo ">> the overlay's database answers HTTP $code, retrying in 20 s ($try/6)" >&2
+		sleep 20
+	done
+fi
+
 summary="| package | $arch | minutes |"$'\n'"|---|---|---|"$'\n'
 failed=()
 notes=
@@ -46,7 +66,7 @@ for d in "$@"; do
 	start=$SECONDS
 	echo "::group::$name"
 	cflags=$("$ROOT/tools/ci-plan.py" --cflags --arch "$arch" "$d")
-	if "$ROOT/tools/build.sh" "$d" --arch "$arch" $published --cflags "$cflags"; then
+	if "$ROOT/tools/build.sh" "$d" --arch "$arch" $published "${overlay_opt[@]}" --cflags "$cflags"; then
 		result=ok
 	else
 		result=FAILED

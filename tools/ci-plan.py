@@ -5,6 +5,9 @@
       Order the given recipes: each after the ones among them whose packages it depends on.
   tools/ci-plan.py --plan --arch ARCH [--db FILE] [--manifest FILE] [--sets "a b"] [--summary FILE]
       The recipes of the package sets (sets/) that have to be built for ARCH, in that order.
+  tools/ci-plan.py --plan --arch ARCH --dirs "DIR..." [--db FILE] [--summary FILE]
+      The recipes in DIR/*/ (an overlay repository's, overlays/<name>, docs/supercollider.md) that
+      the database lacks or has at another version, in that order; no sets, no manifest.
   tools/ci-plan.py --cflags --arch ARCH PKGDIR
       The extra compiler flags of the recipe's set on ARCH (sets/*.sh CFLAGS_<arch>).
   tools/ci-plan.py --update-manifest OUT --arch ARCH [--db FILE] [--manifest FILE] PKGBASE...
@@ -231,7 +234,42 @@ def read_manifest(path):
         return json.load(f).get("packages", {})
 
 
+def plan_dirs(args):
+    """--plan --dirs: an overlay's recipes against its database (versions only: an overlay has no
+    manifest, a changed recipe needs a new version anyway, pacman wouldn't take it otherwise)"""
+    published = read_db(args.db)
+    todo, reasons, info = [], {}, {}
+    for top in args.dirs.split():
+        top = top.rstrip("/")
+        for name in sorted(os.listdir(os.path.join(ROOT, top))):
+            d = f"{top}/{name}"
+            if not os.path.isfile(os.path.join(ROOT, d, "PKGBUILD")):
+                continue
+            i = info[d] = read(d)
+            if not arch_ok(i, args.arch):
+                continue
+            pub = published.get(i["base"])
+            if pub == i["version"]:
+                continue
+            todo.append(d)
+            reasons[d] = "new" if pub is None else f"{pub} -> {i['version']}"
+    result = order(todo, info)
+    for d in result:
+        note(f"{args.arch}: {d} ({reasons[d]})")
+    if not result:
+        note(f"{args.arch}: nothing to build")
+    if args.summary:
+        with open(args.summary, "a") as f:
+            f.write(f"### plan {args.arch} ({args.dirs})\n\n")
+            f.write("".join(f"- {d}: {reasons[d]}\n" for d in result) or "nothing to build\n")
+            f.write("\n")
+    if result:
+        print("\n".join(result))
+
+
 def plan(args):
+    if args.dirs:
+        return plan_dirs(args)
     published = read_db(args.db)
     manifest = read_manifest(args.manifest)
     members = set_members()
@@ -316,6 +354,7 @@ def main():
     ap.add_argument("--db")
     ap.add_argument("--manifest")
     ap.add_argument("--sets")
+    ap.add_argument("--dirs")
     ap.add_argument("--summary")
     ap.add_argument("words", nargs="*")
     args = ap.parse_args()
