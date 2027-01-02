@@ -1,0 +1,118 @@
+# Maintainer: arch-builds <https://github.com/hjanetzek/arch-builds>
+# SuperCollider from its develop branch (3.15.0-dev) for norns-ease (the user, 2027-01-02:
+# zynthian-stuff research/2027-01-02-supercollider-3.15-dev-for-norns.md), in place of Arch's
+# supercollider 3.14.1 wherever arch-builds is used ([arch-builds] comes before [extra]; Arch's
+# sc3-plugins and other plugins built for 3.14's plugin API must not meet this scsynth, so
+# sc3-plugins is ours too). After Arch's PKGBUILD (gitlab.archlinux.org/archlinux/packaging/
+# packages/supercollider, 3.14.1-7): the same options, depends and files; the differences are the
+# source (a commit of develop, not a release), the submodules as pinned archives and arch=().
+#
+# The plugin API (8.0 at 9311a66, plugins are .scx; 3.14's are refused) still moves on develop:
+# every package that builds against it (sc3-plugins, supercollider-ptr-plugins,
+# supercollider-portedplugins, mi-ugens) depends on exactly this pkgver and is rebuilt with each
+# new commit here. Don't edit _commit or pkgver by hand: tools/supercollider-bump.py moves this
+# recipe and all the plugin recipes together (docs/supercollider.md).
+#
+# pkgver 3.14.99.dev.r<the commit's committer time, UTC>.g<7 hex>: newer than every 3.14.x (Arch's
+# 3.14.1-7) and older than any 3.15.0 (3.15.0alpha/beta/rc too: vercmp), so Arch's release
+# replaces it once we drop this recipe; the time orders develop's commits.
+#
+# Submodules (archives at the gitlinks of _commit): nova-simd, nova-tt, hidapi and utf8proc (new
+# on develop); Ableton Link, yaml-cpp and boost are the system's (Arch's SYSTEM_* options, so
+# Link's nested asio-standalone isn't needed), portaudio and portmidi are for Windows/macOS,
+# editors/sc-el and scvim aren't built (Arch's recipe doesn't either). develop dropped the bundled
+# libsndfile: the system's, as before.
+pkgname=supercollider
+pkgver=3.14.99.dev.r20261227151439.g9311a66
+pkgrel=1
+_commit=9311a66ebeb36a9db20ac22c2a973710e89eb0ca
+_novasimd=b61e579ffd24004cc5c9f517714cbd30b14d0148
+_novatt=b497ec33a733c84d53e4295955d1033e0add7dae
+_hidapi=399ceb4c66fb9efb05149588ee14953cbcf51b1d
+_utf8proc=b3e0f28adaec943ac25e3e27514dd6037e7a022e
+pkgdesc="Platform for audio synthesis and algorithmic composition (develop branch, 3.15.0-dev)"
+arch=('x86_64' 'aarch64')
+url="https://supercollider.github.io"
+license=('GPL-2.0-or-later' 'GPL-3.0-or-later')
+groups=('pro-audio')
+depends=('glibc' 'hicolor-icon-theme' 'libx11' 'qt6-base' 'qt6-svg' 'qt6-webchannel'
+         'qt6-webengine' 'qt6-websockets')
+makedepends=('abletonlink' 'alsa-lib' 'avahi' 'boost' 'boost-libs' 'cmake' 'fftw' 'glib2-devel'
+             'jack' 'libsndfile' 'qt6-tools' 'readline' 'systemd-libs' 'yaml-cpp')
+checkdepends=('xorg-server-xvfb')
+optdepends=('sc3-plugins: additional extension plugins for scsynth')
+provides=('libscsynth.so' "sclang=$pkgver" "scsynth=$pkgver")
+source=("supercollider-$_commit.tar.gz::https://github.com/supercollider/supercollider/archive/$_commit.tar.gz"
+        "nova-simd-$_novasimd.tar.gz::https://github.com/timblechmann/nova-simd/archive/$_novasimd.tar.gz"
+        "nova-tt-$_novatt.tar.gz::https://github.com/timblechmann/nova-tt/archive/$_novatt.tar.gz"
+        "hidapi-$_hidapi.tar.gz::https://github.com/supercollider/hidapi/archive/$_hidapi.tar.gz"
+        "utf8proc-$_utf8proc.tar.gz::https://github.com/JuliaStrings/utf8proc/archive/$_utf8proc.tar.gz")
+sha512sums=('9267a118ebfa26a76317a88f65c794a27a7ebd05453f58ad083d8b6c0153531794e0cfeb1d96e359d834c947fc85ec53b69d6446a7ff1ff30d68350f1e9a63a3'
+            '53d6cadb232ce410571e2b58d25a847a3846958b390de513362dd552e6ee80b0525e277017d08363974e6ddbe9f237fa00733f0082256e485006e4b441bc4a74'
+            'af43ecc1f2a2688f6d761eb2a5f3ffcff58bfcc8e41d616ee6d9f053221f18b3ae4cee89f39e01a017426708cdca807d386c5450a2de2ae83170c761f999fc29'
+            '77d4f103d03441bab1fca526be7b8dc454f94d1d2dc81ee06ccf103de9260ea04c17c0dfb6178e7e9978c346f6b78bf3d08d4031b1955cfdf280ac5b6d7f3c61'
+            '8efdb562d2c60c2d1700c091c45e3c4e3348b215b5562870143e7a785fe8bcf7d89ab690c05164f01722a436c0e0a74c00188e4660a7443a383a603869bf89df')
+
+_src=supercollider-$_commit
+
+prepare() {
+	local d sub
+	cd $_src
+	for sub in nova-simd:$_novasimd nova-tt:$_novatt hidapi:$_hidapi utf8proc:$_utf8proc; do
+		d=external_libraries/${sub%%:*}
+		rm -rf $d
+		cp -a "$srcdir"/${sub%%:*}-${sub#*:} $d
+	done
+	# not a git checkout: the version sclang and scsynth report (Main.version, -v) names the commit
+	sed -i -e 's/^  SET(GIT_BRANCH not_a_git_checkout)$/  set(GIT_REF_TYPE "branch")\n  set(GIT_BRANCH_OR_TAG "develop")/' \
+		-e "s/^  SET(GIT_COMMIT_HASH na)\$/  set(GIT_COMMIT_HASH \"${_commit::9}\")/" SCVersion.txt
+	grep -q "GIT_COMMIT_HASH \"${_commit::9}\"" SCVersion.txt
+	grep -q 'set(SC_VERSION_MINOR 15)' SCVersion.txt
+}
+
+build() {
+	local cmake_options=(
+		-B build
+		-D CMAKE_INSTALL_PREFIX=/usr
+		-D CMAKE_BUILD_TYPE=None
+		-D Boost_NO_BOOST_CMAKE=ON
+		-D LIBSCSYNTH=ON
+		-D FORTIFY=ON
+		-D SYSTEM_ABLETON_LINK=ON
+		-D SYSTEM_BOOST=ON
+		-D SYSTEM_YAMLCPP=ON
+		-D NATIVE=OFF
+		-S $_src
+		-W no-dev
+	)
+	export CFLAGS+=" -DNDEBUG"
+	export CXXFLAGS+=" -DNDEBUG"
+	cmake "${cmake_options[@]}"
+	cmake --build build --verbose
+}
+
+check() {
+	xvfb-run make test ARGS="-VV -j1" -C build
+}
+
+package() {
+	depends+=(
+		alsa-lib libasound.so
+		avahi libavahi-common.so libavahi-client.so
+		boost-libs libboost_{program_options,thread}.so
+		fftw libfftw3f.so
+		jack libjack.so
+		libgcc libgcc_s.so
+		libsndfile libsndfile.so
+		libstdc++ libstdc++.so
+		readline libreadline.so
+		systemd-libs libudev.so
+		yaml-cpp libyaml-cpp.so
+	)
+
+	DESTDIR="$pkgdir" cmake --install build
+	install -vDm 644 $_src/{AUTHORS,{CHANGELOG,README,README_LINUX}.md} -t "$pkgdir/usr/share/doc/$pkgname/"
+	# what the plugin recipes build against (SC_PATH): the headers and SCVersion.txt
+	[[ -f "$pkgdir"/usr/include/SuperCollider/plugin_interface/SC_PlugIn.h ]]
+	grep -q 'set(SC_VERSION_MINOR 15)' "$pkgdir"/usr/include/SuperCollider/SCVersion.txt
+}
