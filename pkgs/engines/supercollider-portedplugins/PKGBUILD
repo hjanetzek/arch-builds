@@ -7,16 +7,21 @@
 # /usr/share/SuperCollider/Extensions/PortedPlugins, the system extension directory of Arch's
 # supercollider (sc3-plugins' classes are in .../Extensions/SC3plugins); scsynth and sclang
 # search it recursively.
-# The plugins build against SuperCollider's sources (SC_PATH: the plugin interface headers and
-# nova-simd/nova-tt): the release tarball of the version Arch's supercollider has (_scver, same
-# sha512 as Arch's PKGBUILD); prepare() stops when the installed supercollider is another
-# version, so that a supercollider update shows up here as a failed build: raise _scver and
-# pkgrel then. Upstream's CMakeLists fetches CPM.cmake and DaisySP at configure time: both are
-# sources here instead (CPM_daisysp_SOURCE, DaisySP at v0.0.2, upstream main's pin).
+# Built against our supercollider (develop, 3.15.0-dev; pkgs/engines/supercollider): its
+# installed headers as SC_PATH (prepare() makes a tree in the layout of SuperCollider's source,
+# with nova-simd and nova-tt, which the supernova plugins need, at supercollider's gitlinks).
+# Coupled to it: depends on exactly the supercollider pkgver in _scver (develop's plugin API still
+# moves: a build for another commit's scsynth mustn't be installable with it); prepare() stops
+# when another one is installed. tools/supercollider-bump.py sets _scver, _novasimd and _novatt
+# with supercollider's pkgver and raises pkgrel: don't edit them by hand (docs/supercollider.md).
+# Upstream's CMakeLists fetches CPM.cmake and DaisySP at configure time: both are sources here
+# instead (CPM_daisysp_SOURCE, DaisySP at v0.0.2, upstream main's pin).
 pkgname=supercollider-portedplugins
 pkgver=0.4.2
-pkgrel=1
-_scver=3.14.1
+pkgrel=2
+_scver=3.14.99.dev.r20261227151439.g9311a66
+_novasimd=b61e579ffd24004cc5c9f517714cbd30b14d0148
+_novatt=b497ec33a733c84d53e4295955d1033e0add7dae
 _daisysp=0.0.2
 _cpm=0.36.0
 pkgdesc="SuperCollider plugins ported and remixed from other projects (AnalogTape and others)"
@@ -24,16 +29,18 @@ arch=('x86_64' 'aarch64')
 url="https://github.com/madskjeldgaard/portedplugins"
 license=('GPL-3.0-only')
 groups=('pro-audio' 'supercollider-plugins')
-depends=('supercollider' 'glibc' 'libgcc' 'libstdc++')
+depends=("supercollider=$_scver" 'glibc' 'libgcc' 'libstdc++')
 makedepends=('cmake')
 conflicts=('supercollider-mkplugins' 'supercollider-mkplugins-git' 'supercollider-portedplugins-git')
 source=("portedplugins-$pkgver.tar.gz::$url/archive/refs/tags/v$pkgver.tar.gz"
-	"https://github.com/supercollider/supercollider/releases/download/Version-$_scver/SuperCollider-$_scver-Source.tar.bz2"
+	"nova-simd-$_novasimd.tar.gz::https://github.com/timblechmann/nova-simd/archive/$_novasimd.tar.gz"
+	"nova-tt-$_novatt.tar.gz::https://github.com/timblechmann/nova-tt/archive/$_novatt.tar.gz"
 	"DaisySP-$_daisysp.tar.gz::https://github.com/electro-smith/DaisySP/archive/refs/tags/v$_daisysp.tar.gz"
 	"CPM-$_cpm.cmake::https://github.com/cpm-cmake/CPM.cmake/releases/download/v$_cpm/CPM.cmake")
 noextract=("CPM-$_cpm.cmake")
 sha512sums=('f919b38053d22f2f344f6ee106db02d93b08a2dc573c4d883cd9bc95ae1c10975683a4ffca3184da5b27098f17eb284e131f41ce658f0b43c9e9997f4d97d96f'
-            'de3c303feaeb8555859c3bef603214df98b920808b72d0790372147e127d69a721462b358e78fcd006eefcfe08a4818bc144161fff7253a6772cef55b1f0d9ac'
+            '53d6cadb232ce410571e2b58d25a847a3846958b390de513362dd552e6ee80b0525e277017d08363974e6ddbe9f237fa00733f0082256e485006e4b441bc4a74'
+            'af43ecc1f2a2688f6d761eb2a5f3ffcff58bfcc8e41d616ee6d9f053221f18b3ae4cee89f39e01a017426708cdca807d386c5450a2de2ae83170c761f999fc29'
             '5a0b3c7c4ced7a45f5e5cfa2decd9dcf3d7c9244746930a9e81e30745dd7377d0e0d315cf17a7e265bc1cb336177b3c51b7c5c86df0392419042e584cb77ec60'
             '01635c08fb5417be6a3138060eedd2d45b320f0cd91d8bff58a4e159dc669a5362e149d38a84c47f6fa9cf5c054f62212525357dba6159acebfda542dfe0dc2e')
 
@@ -43,10 +50,17 @@ prepare() {
 	have=${have#*:}
 	have=${have%-*}
 	if [[ $have != "$_scver" ]]; then
-		echo "supercollider $have is installed, the recipe builds against $_scver: raise _scver" >&2
+		echo "supercollider $have is installed, the recipe builds against $_scver: tools/supercollider-bump.py" >&2
 		return 1
 	fi
-	grep -q "SC_VERSION_MAJOR $(cut -d. -f1 <<<"$_scver")" SuperCollider-$_scver-Source/SCVersion.txt
+	# SC_PATH: the installed supercollider's headers and SCVersion.txt in the layout of its source
+	# tree, with nova-simd and nova-tt (the supernova plugins) at supercollider's gitlinks
+	rm -rf sc
+	mkdir -p sc/external_libraries
+	ln -s /usr/include/SuperCollider sc/include
+	ln -s /usr/include/SuperCollider/SCVersion.txt sc/SCVersion.txt
+	ln -s "$srcdir"/nova-simd-$_novasimd sc/external_libraries/nova-simd
+	ln -s "$srcdir"/nova-tt-$_novatt sc/external_libraries/nova-tt
 	# what CMakeLists.txt would download
 	install -Dm644 CPM-$_cpm.cmake build/cmake/CPM_$_cpm.cmake
 }
@@ -57,7 +71,7 @@ build() {
 		-DCMAKE_BUILD_TYPE=Release \
 		-DCMAKE_INSTALL_PREFIX=/usr/share/SuperCollider/Extensions \
 		-DCMAKE_POSITION_INDEPENDENT_CODE=ON \
-		-DSC_PATH="$srcdir/SuperCollider-$_scver-Source" \
+		-DSC_PATH="$srcdir/sc" \
 		-DCPM_daisysp_SOURCE="$srcdir/DaisySP-$_daisysp" \
 		-DSUPERNOVA=ON \
 		-DNATIVE=OFF
