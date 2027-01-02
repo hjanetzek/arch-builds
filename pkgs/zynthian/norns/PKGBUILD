@@ -18,9 +18,9 @@
 # clang: the sources use designated initializers g++ rejects.
 pkgbase=norns
 pkgname=(norns norns-desktop)
-pkgver=260819_p20270102015626
-pkgrel=2
-_commit=8c1a6e28cf81d00e8390bce525f8d47575893229
+pkgver=260819_p20270102021730
+pkgrel=1
+_commit=c026a2e7487d0d2914885832cf673c36e7624889
 _crone_softcut=6124b3878b389cbcd45581518074f158bc6327e1
 _third_party_link=adbbb529831c22edecba20e983343b3b23a73f60
 _third_party_link_modules_asio_standalone=01b4e87c04abd4daec58e40463bcdc150085b269
@@ -61,7 +61,7 @@ source=("norns-ease-$_commit.tar.gz::https://github.com/hjanetzek/norns-ease/arc
         "readerwriterqueue-$_third_party_readerwriterqueue.tar.gz::https://github.com/cameron314/readerwriterqueue/archive/$_third_party_readerwriterqueue.tar.gz"
         "libmonome-$_libmonome.tar.gz::https://github.com/monome/libmonome/archive/$_libmonome.tar.gz"
         "ease-mpe-$_third_party_ease_mpe.tar.gz::https://github.com/hjanetzek/ease-mpe/archive/$_third_party_ease_mpe.tar.gz")
-sha512sums=('97889e6701d8daf2666f439e1462958a2f82a5400407183dc81bffe0df66b479c85688d77b8e8d6198a58e45e481d8a4bf9687085613bffe2ce2ebacb6108f49'
+sha512sums=('cf5ee94ac52be7f11742502075f492a658b9484610b01d3a37335f875f6d93157f3f76589073ecb94b3509fe31971531d81078216ba01c32c87d4230a6ca2de7'
             'd51b45c539d63722f607571193bdda755534116d66238f84ea8ee601cf43429d9d9e892175962e04faa5907ef840907fabdcc2d762a7e33753affc80aa5690aa'
             'ae0930a7c9d131f33f6d7fcaaae16de78ee550765cd958311249b40a1cb4c8c158d0bd9c0b413ee5b79d64f2aa854ed385930bcce9d9f4000ed5c78d7855ee5a'
             'c44e02a88c60e055b3398618335fe0e0d64162fe364d543212331f2717edcc68d348b4c72e4eabe180f3ef48082c1b7eb1406ac57c07fe1f45963093bd25b887'
