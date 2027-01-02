@@ -62,6 +62,11 @@ trap 'rm -rf "$work"' EXIT
 if gh release view "$tag" -R "$repo" >/dev/null 2>&1; then
 	gh release download "$tag" -R "$repo" -D "$work" \
 		-p "$name.db.tar.gz" -p "$name.files.tar.gz"
+	# gh downloads what matches and is quiet about a pattern that doesn't: without the database
+	# repo-add starts a new one with only this publication's packages, and the next publication
+	# an hour later deletes every other package file (x86_64, 2027-01-02 00:33)
+	[[ -s $work/$name.db.tar.gz && -s $work/$name.files.tar.gz ]] ||
+		die "release $tag: no $name.db.tar.gz or $name.files.tar.gz downloaded"
 	gh release download "$tag" -R "$repo" -D "$work" -p "$name.superseded" 2>/dev/null || true
 	[[ -n $prerelease ]] || gh release download "$tag" -R "$repo" -D "$work" -p manifest.json 2>/dev/null || true
 else
@@ -161,6 +166,12 @@ while read -r a; do
 done < <(gh release view "$tag" -R "$repo" --json assets --jq '.assets[].name')
 { echo "# <unix time> <file>: unlisted since"; sort -k2 "$work/superseded.new"; } > "$work/$name.superseded"
 echo ">> unlisted, kept (< ${keep}s): $(wc -l < "$work/superseded.new"), deleted now: ${#obsolete[@]}" >&2
+# a database that lost entries (not a normal publication's few replaced versions): stop before
+# anything is uploaded or deleted; MAX_UNLISTED raises the limit for a deliberate cleanup
+max=${MAX_UNLISTED:-40}
+unlisted=$(($(wc -l < "$work/superseded.new") + ${#obsolete[@]}))
+((unlisted <= max)) ||
+	die "$unlisted package files (with signatures) the new database doesn't list (limit $max): a broken database? nothing published"
 
 # the manifest: the built pkgbases' recipe hashes (and adopted entries), against the new database
 manifest=
