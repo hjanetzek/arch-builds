@@ -22,6 +22,9 @@
 # more (tools/ci-plan.py --unbuilt) leave the database (repo-remove) and the release (their files)
 # with this publication; pacman -Syu then offers the new package on installed systems. A name
 # that a recipe still builds stays (a -testing variant that replaces the release's package).
+# Removed recipes: the names in sets/removed (the main repository only) leave it the same way,
+# at each publication while no recipe in pkgs/ builds them (supercollider and sc3-plugins since
+# 2027-01-02: Arch's again, the 3.15.0-dev builds are the overlay supercollider-dev's).
 #
 # Order (pacman must never see a database entry without its file): the new packages (+ .sig)
 # first, then the database, then the old files. Old = the package files the database no longer
@@ -99,10 +102,12 @@ cp "${pkgs[@]}" "$work/"
 replaced=$(for f in "${pkgs[@]}"; do
 	tar --zstd -xOf "$f" .PKGINFO | sed -n 's/^replaces = \([^<>=]*\).*/\1/p'
 done | sort -u)
+removed=
+[[ $name != arch-builds || ! -f $ROOT/sets/removed ]] || removed=$(sed 's/#.*//' "$ROOT/sets/removed" | xargs)
 drop=
 # shellcheck disable=SC2086 # a list of names
-[[ -z $replaced ]] || drop=$("$ROOT/tools/ci-plan.py" --unbuilt $replaced | tr '\n' ' ')
-[[ -z $drop ]] || echo ">> replaced, without a recipe: $drop" >&2
+[[ -z $replaced$removed ]] || drop=$("$ROOT/tools/ci-plan.py" --unbuilt $replaced $removed | sort -u | tr '\n' ' ')
+[[ -z $drop ]] || echo ">> replaced or removed, without a recipe: $drop" >&2
 
 docker run --rm -v "$work:/work" -e ARCH_BUILDS_GPG_KEY -e KEY="$PUBLISHED_KEY" -e NAME="$name" \
 	-e DROP="$drop" -e HOST_UID="$(id -u)" -e HOST_GID="$(id -g)" \
