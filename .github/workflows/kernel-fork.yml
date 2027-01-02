@@ -59,7 +59,7 @@ jobs:
         id: recipe
         run: |
           [[ $SHA =~ ^[0-9a-f]{40}$ ]] || { echo "sha '$SHA' isn't a full commit SHA"; exit 1; }
-          [[ $BRANCH =~ ^linux-[a-z0-9-]+-[0-9]+\.[0-9]+(\.[0-9]+)?$ ]] || { echo "bad branch '$BRANCH'"; exit 1; }
+          [[ $BRANCH =~ ^linux-[a-z0-9-]+-[0-9]+\.[0-9]+(\.[0-9]+)?(_rc[0-9]+)?$ ]] || { echo "bad branch '$BRANCH'"; exit 1; }
           case $SERIES in
             https://github.com/hjanetzek/linux/releases/download/*.tar.gz) ;;
             *) echo "series not from the fork's releases: $SERIES"; exit 1 ;;

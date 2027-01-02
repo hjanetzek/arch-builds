@@ -133,7 +133,7 @@ def main():
     branch = a.branch or one("_fork_branch")
     if not branch:
         sys.exit("no --branch and no _fork_branch in the PKGBUILD")
-    m = re.match(r"^.*-(\d+\.\d+(?:\.\d+)?)$", branch)
+    m = re.match(r"^.*-(\d+\.\d+(?:\.\d+)?(?:_rc\d+)?)$", branch)
     if not m and not a.pkgver:
         sys.exit(f"{branch}: no kernel version at the end of the branch name (--pkgver)")
     pkgver = a.pkgver or m.group(1)
