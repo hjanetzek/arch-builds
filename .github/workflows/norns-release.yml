@@ -5,7 +5,7 @@
 #
 #   POST /repos/hjanetzek/arch-builds/dispatches
 #   {"event_type": "norns-release", "client_payload": {"ref": "<full SHA>"}}
-#   gh workflow run norns-release.yml -f ref=<full SHA> [-f only=bundles]
+#   gh workflow run norns-release.yml -f ref=<full SHA> [-f only=bundles] [-f channel=sc-dev]
 #
 # only=bundles (client_payload "only", or the input; norns-ease's CI sends it for a push that
 # changes only linux/community/): steps 1-3 are skipped (norns' own recipe isn't moved or built),
@@ -27,8 +27,20 @@
 # Red when 2 or 3 fails: norns-ease's CI can watch this run (it finds it by the title).
 # track.yml still follows norns-ease main as the fallback (a tip younger than three hours is left
 # to this workflow).
+#
+# channel=sc-dev (client_payload "channel"; norns-ease's CI sends it for pushes to ease-sc-dev,
+# norns on SuperCollider's develop; the title gets " sc-dev"): the job sc-dev instead of the above,
+# for the overlay repository supercollider-dev (docs/supercollider.md). The commit must be on
+# ease-sc-dev (GitHub's compare; else red); overlays/supercollider-dev/norns is moved to it
+# (tools/recipe-move.py --recipes overlays/supercollider-dev: the same handler and version scheme
+# as main's norns; an older commit than the recipe's: green, nothing to do), committed and pushed
+# to main ("supercollider-dev: norns ..."), built and published by supercollider-dev.yml
+# ("supercollider-dev: norns (norns-release <SHA>)", waited for) and checked in the releases
+# supercollider-dev-x86_64/-aarch64. It never touches pkgs/zynthian/norns, the bundles or the main
+# repository's releases. No track.yml fallback for ease-sc-dev. Any other channel: red. Its own
+# concurrency group (norns-release-sc-dev): a pending sc-dev run never replaces a pending main one.
 name: norns-release
-run-name: norns-release ${{ inputs.ref || github.event.client_payload.ref }}${{ (inputs.only || github.event.client_payload.only) && format(' {0}', inputs.only || github.event.client_payload.only) || '' }}
+run-name: norns-release ${{ inputs.ref || github.event.client_payload.ref }}${{ (inputs.only || github.event.client_payload.only) && format(' {0}', inputs.only || github.event.client_payload.only) || '' }}${{ (inputs.channel || github.event.client_payload.channel) && format(' {0}', inputs.channel || github.event.client_payload.channel) || '' }}
 on:
   workflow_dispatch:
     inputs:
@@ -40,16 +52,24 @@ on:
         description: "empty: norns and the bundles; bundles: only the community bundles"
         type: string
         default: ""
+      channel:
+        description: "empty: norns-ease main into the main repository; sc-dev: ease-sc-dev into the overlay supercollider-dev"
+        type: string
+        default: ""
   repository_dispatch:
     types: [norns-release]
 
-# one release at a time, never cancelled (GitHub keeps one pending run per group: a third
-# dispatch replaces the pending one, whose commit the newer one contains)
-concurrency: { group: norns-release, cancel-in-progress: false }
+# one release at a time per channel, never cancelled (GitHub keeps one pending run per group: a
+# third dispatch replaces the pending one, whose commit the newer one contains)
+concurrency:
+  group: norns-release${{ (inputs.channel || github.event.client_payload.channel) && format('-{0}', inputs.channel || github.event.client_payload.channel) || '' }}
+  cancel-in-progress: false
 permissions: { contents: read }
 
 jobs:
   release:
+    # no channel: norns-ease main, the main repository (unchanged)
+    if: ${{ (inputs.channel || github.event.client_payload.channel || '') == '' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 300
     permissions: { contents: write, actions: write }
@@ -136,3 +156,83 @@ jobs:
           for pv in $VERSIONS; do
             tools/ci-check-release.sh "${pv%%=*}" "${pv#*=}" x86_64 aarch64
           done
+
+  # channel sc-dev: ease-sc-dev's norns into the overlay supercollider-dev (the header)
+  sc-dev:
+    if: ${{ (inputs.channel || github.event.client_payload.channel) == 'sc-dev' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 300
+    permissions: { contents: write, actions: write }
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REF: ${{ inputs.ref || github.event.client_payload.ref }}
+      ONLY: ${{ inputs.only || github.event.client_payload.only || '' }}
+      SLUG: hjanetzek/norns-ease
+      BRANCH: ease-sc-dev
+      DIR: overlays/supercollider-dev/norns
+      RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+    steps:
+      - uses: actions/checkout@v7
+        with: { ref: main }
+      - name: Overlay recipe at the commit
+        id: recipe
+        run: |
+          [[ $REF =~ ^[0-9a-f]{40}$ ]] || { echo "ref '$REF' isn't a full commit SHA"; exit 1; }
+          [ -z "$ONLY" ] || { echo "only=$ONLY: channel sc-dev has no bundles (they come from main)"; exit 1; }
+          # a commit of ease-sc-dev: the branch's head or an ancestor of it
+          st=$(gh api "repos/$SLUG/compare/$REF...$BRANCH" --jq .status) || st="no $BRANCH?"
+          case $st in
+            ahead | identical) ;;
+            *) echo "::error::$SLUG ${REF:0:12} isn't a commit of $BRANCH (compare: $st)"; exit 1 ;;
+          esac
+          git config user.name "arch-builds norns-release"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          # tools/recipe-move.py in the overlay's recipes only (pkgs/zynthian/norns stays as it
+          # is); its commit subject marked as the overlay's
+          tools/ci-push.sh moved.txt bash -euc '
+            old=$(bash -c ". \"\$1\"; echo \$_commit" - "$DIR/PKGBUILD")
+            if [ "$old" != "$REF" ] && [ "$(gh api "repos/$SLUG/compare/$old...$REF" --jq .status)" = behind ]; then
+              echo "${REF:0:12} is older than the recipe'"'"'s ${old:0:12}: not moved" >&2
+              exit 0
+            fi
+            before=$(git rev-parse HEAD)
+            tools/recipe-move.py --recipes "${DIR%/*}" --commit --via "norns-release.yml sc-dev ($RUN_URL)" -- "norns=$SLUG@$REF"
+            [ "$(git rev-parse HEAD)" = "$before" ] || git commit -q --amend -m "supercollider-dev: $(git log -1 --format=%B)"
+          '
+          read -r commit ver < <(bash -c '. "$1"; echo "$_commit $pkgver-$pkgrel"' - "$DIR/PKGBUILD")
+          if [ "$commit" != "$REF" ]; then
+            echo "### supercollider-dev norns ${REF:0:12}: the recipe is past it (${commit:0:12}, $ver): nothing to do" | tee -a "$GITHUB_STEP_SUMMARY"
+            echo "go=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          echo "### supercollider-dev norns $ver (${REF:0:12}, $BRANCH)" >> "$GITHUB_STEP_SUMMARY"
+          { echo "go=true"; echo "version=$ver"; } >> "$GITHUB_OUTPUT"
+          if tools/ci-check-release.sh --release-prefix supercollider-dev- norns "$ver" x86_64 aarch64 2>/dev/null; then
+            echo "already published" | tee -a "$GITHUB_STEP_SUMMARY"
+            echo "build=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "build=true" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Build and publish (supercollider-dev.yml)
+        if: ${{ steps.recipe.outputs.build == 'true' }}
+        run: |
+          tools/ci-run-workflow.sh --retry-cancelled 3 supercollider-dev.yml "norns-release $REF" \
+            -f packages=norns -f publish=true -f reason="norns-release $REF"
+      - name: Published?
+        if: ${{ steps.recipe.outputs.go == 'true' && !cancelled() }}
+        env:
+          VERSION: ${{ steps.recipe.outputs.version }}
+        run: |
+          tools/ci-check-release.sh --release-prefix supercollider-dev- norns "$VERSION" x86_64 aarch64
+          echo "norns $REF ($BRANCH) in supercollider-dev" | tee -a "$GITHUB_STEP_SUMMARY"
+
+  # any other channel: red, nothing built
+  unknown-channel:
+    if: ${{ (inputs.channel || github.event.client_payload.channel || '') != '' && (inputs.channel || github.event.client_payload.channel) != 'sc-dev' }}
+    runs-on: ubuntu-24.04
+    steps:
+      - env:
+          CHANNEL: ${{ inputs.channel || github.event.client_payload.channel }}
+        run: |
+          echo "::error::channel '$CHANNEL': unknown (empty: main; sc-dev: ease-sc-dev into supercollider-dev)"
+          exit 1
