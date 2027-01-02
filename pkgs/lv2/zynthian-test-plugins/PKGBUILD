@@ -7,7 +7,7 @@
 # Add a plugin here when a test performance needs it.
 pkgname=zynthian-test-plugins
 pkgver=1
-pkgrel=7
+pkgrel=8
 pkgdesc="Plugins for zynthian's test and demo performances (test VMs)"
 arch=('any')
 url="https://github.com/hjanetzek/arch-builds"
@@ -28,7 +28,9 @@ depends=('amyx-dsp-lv2'
          # (with its audio and data) and molly_the_poly, which the runner links/copies into dust
          'norns-test-scripts'
          # scenarios 100-105 (Anton's MIDI tools AT/Echo, AT/MPE Arp: its shipped presets)
-         'anton-ctrl')
+         'anton-ctrl'
+         # scenarios 120/121: the norns grid comes from ease-mpe's surface host (python module ease_mpe)
+         'ease-mpe')
 install=zynthian-test-plugins.install
 
 package() {
