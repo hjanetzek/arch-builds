@@ -63,6 +63,11 @@ prepare() {
 		rm -rf $d
 		cp -a "$srcdir"/${sub%%:*}-${sub#*:} $d
 	done
+	# the LinkUGen (new on develop) includes the bundled Link's config even with
+	# SYSTEM_ABLETON_LINK: the system's, as lang/CMakeLists.txt does it
+	sed -i 's|^    include(../../external_libraries/link/AbletonLinkConfig.cmake)$|    if(SYSTEM_ABLETON_LINK)\n        find_package(AbletonLink NAMES AbletonLink ableton-link link REQUIRED)\n    else()\n        include(../../external_libraries/link/AbletonLinkConfig.cmake)\n    endif()|' \
+		server/plugins/CMakeLists.txt
+	grep -q 'find_package(AbletonLink' server/plugins/CMakeLists.txt
 	# not a git checkout: the version sclang and scsynth report (Main.version, -v) names the commit
 	sed -i -e 's/^  SET(GIT_BRANCH not_a_git_checkout)$/  set(GIT_REF_TYPE "branch")\n  set(GIT_BRANCH_OR_TAG "develop")/' \
 		-e "s/^  SET(GIT_COMMIT_HASH na)\$/  set(GIT_COMMIT_HASH \"${_commit::9}\")/" SCVersion.txt
