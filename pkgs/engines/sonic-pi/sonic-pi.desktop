@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Sonic Pi
+GenericName=Live Coding Music Synth
+Comment=The Live Coding Music Synth for Everyone
+Exec=sonic-pi %F
+Icon=sonic-pi
+Terminal=false
+Categories=AudioVideo;Audio;Music;Education;
+Keywords=music;livecoding;synth;programming;
+StartupWMClass=sonic-pi
