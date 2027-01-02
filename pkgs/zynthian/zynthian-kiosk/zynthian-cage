@@ -21,5 +21,10 @@ if [ -f /etc/default/zynthian-cage ]; then
 		echo "zynthian-cage: syntax error in /etc/default/zynthian-cage, not sourced" | systemd-cat -t zynthian-kiosk -p warning
 	fi
 fi
-# -d: no client-side decorations; -s: VT switching
-exec systemd-cat -t zynthian-kiosk cage -d -s -- /usr/lib/zynthian-kiosk/zynthian-kiosk
+# -d: no client-side decorations; -s: VT switching. Under zynthian-ui's zynthian_session.sh: greetd's
+# SIGTERM (systemctl stop/restart greetd) and the VT's hangup stop zynthian (its last state saved)
+# before cage; signalled directly, cage quit at once and Qt's Wayland client ended zynthian with
+# status 255 ("The Wayland connection broke", 2027-01-02). zynthian-ui-tomita has no such script.
+session=/usr/share/zynthian/zynthian-ui/desktop/zynthian_session.sh
+[ -x "$session" ] || session=
+exec systemd-cat -t zynthian-kiosk $session cage -d -s -- /usr/lib/zynthian-kiosk/zynthian-kiosk

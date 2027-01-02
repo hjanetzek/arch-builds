@@ -23,7 +23,7 @@
 # (tools/zynthian-kiosk.sh, tools/image-qemu/setup.sh, tools/vm-zynthian-setup.sh).
 pkgname=zynthian-kiosk
 pkgver=1
-pkgrel=4
+pkgrel=5
 pkgdesc="zynthian synthesizer platform as a kiosk (greetd, cage, the Qt UI full-screen)"
 arch=('any')
 url="https://github.com/hjanetzek/arch-builds/blob/main/docs/qemu-image.md"
@@ -57,7 +57,7 @@ source=(zynthian-cage
 	zynthian.default
 	zynthian-kiosk.default
 	zynthian-cage.example)
-sha512sums=('88d73d56dc62487b787ff2cc593cf1e313bdb1af908267d5a6cd361404b30c314c0cebf4a8a3f3ee7eb7ac939a5c13af22fd2cbc48e4044e1bb7cd360dcc1a80'
+sha512sums=('b321b2eea9929bc0534e73a5dccd98844d8f251f63acf5cd3a4394d4a4b07412805f220ed18aa79e671a43675972d578ea39963339030aa93e5d4c0e153c9c56'
             'a1c3c1a5a0170663ed7e934bec62505e490aedcb69198b624e31924bc0a146c616f9ce1471998324c8903463bdc2a544b54455fb514f9cae78bf7b425e46f1ad'
             '398530832e2cf7886d5a6de0e2c1a04fbd6b0dac784e14a0487707db2ed824b2b189066c0f30785e1155e2213bc86e505738197ac2e8e607fe925ccfe12bf2d9'
             'a62d9735bf83b4d278918e3063e1ef349a42ae1937065d2f13969fefe7452a75b4dcd500251449bed18ddc6b449e38cc5d360b440022a715c4b1576317b0c8c9'
