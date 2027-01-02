@@ -23,10 +23,10 @@
 pkgbase=linux-google-kukui
 pkgname=linux-google-kukui
 pkgver=7.3.7
-pkgrel=3
+pkgrel=4
 _fork_branch=linux-google-kukui-7.3.7
-_fork_commit=f2f6f6e311c22588a5f71417ba96e038588b6472
-_fork_series="https://github.com/hjanetzek/linux/releases/download/series/linux-google-kukui-7.3.7/linux-google-kukui-7.3.7-f2f6f6e311c2.tar.gz"
+_fork_commit=d48d973ae2d0523b9131715b9ace2d55cffc81ac
+_fork_series="https://github.com/hjanetzek/linux/releases/download/series/linux-google-kukui-7.3.7/linux-google-kukui-7.3.7-d48d973ae2d0.tar.gz"
 pkgdesc="Mainline kernel for the Lenovo IdeaPad Duet and other MT8183 (kukui) Chromebooks"
 arch=('aarch64')
 url="https://github.com/hjanetzek/linux/tree/$_fork_branch"
@@ -44,7 +44,7 @@ source=("https://cdn.kernel.org/pub/linux/kernel/v${pkgver%%.*}.x/linux-$pkgver.
 	"$_fork_series"
 	kukui-arch.config)
 sha512sums=('059559fee90cab22a85530deb5c336633be7f710691bf242e05082d48820b8e56c9335cf2e0c87dbadf5fd562fd0c0a2aa2f539931129dc4437e53bf56ace0d6'
-	'6e325c494a6ff5f187343e40ae431bcf969d3ef8f2893dc63e1221a4a768dd90e00cfc2ca4e08c74d165cf5d4dd91bef89fa9eaa7ae7ee57f701b19baa7b2079'
+	'96583a0c222acaf8d9d6ae6db5ba7b950c782e911d875845b9758ea4ed8cbe1d06a34f5d944882d674f66d0fdd03eac2d78f700cbb42ffbc2020a39b4c6c8dc4'
 	'3155afd4595434cc6269d28c6ed3bf6b66f39f5742d941207b61273acd113097de42d6653a6f07a9e7701cbcab6c712a8bc08405793e70010a1ccc2190c32857')
 _make() {
 	make ARCH=arm64 LLVM=1 KBUILD_BUILD_HOST=arch-builds KBUILD_BUILD_USER="$pkgbase" \
