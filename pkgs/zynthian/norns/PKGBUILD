@@ -19,7 +19,7 @@
 pkgbase=norns
 pkgname=(norns norns-desktop)
 pkgver=260819_p20270102015626
-pkgrel=1
+pkgrel=2
 _commit=8c1a6e28cf81d00e8390bce525f8d47575893229
 _crone_softcut=6124b3878b389cbcd45581518074f158bc6327e1
 _third_party_link=adbbb529831c22edecba20e983343b3b23a73f60
@@ -48,7 +48,9 @@ makedepends=("${_depends[@]}" 'sdl2-compat' 'curl' 'avahi' 'python-pytest'
              'clang' 'cmake' 'ninja' 'pkgconf' 'concurrentqueue' 'glib2')
 checkdepends=('lua53' 'python')
 _optdepends=('jack-example-tools: jack_connect/jack_lsp (else norns uses its own in /usr/lib/norns/bin)'
-            'pyside6: the Qt viewer norns_host.display (or python-pyqt6, python-pyqt5)')
+            'pyside6: the Qt viewer norns_host.display (or python-pyqt6, python-pyqt5)'
+            "norns-sonicpi-assets: Sonic Pi's synths, FX and samples for Engine_SonicPi"
+            "norns-sonicpi-assets-sc808: Sonic Pi's SC-808 drums for Engine_SonicPi")
 # clang with Arch's LTO flags (-flto=auto is GCC's)
 options=('!lto')
 source=("norns-ease-$_commit.tar.gz::https://github.com/hjanetzek/norns-ease/archive/$_commit.tar.gz"
