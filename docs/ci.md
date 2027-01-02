@@ -378,6 +378,7 @@ update moves `_fork_commit`, `_fork_series` and the tarball's sha512.
 | `linux-raspberrypi-rpi4-<ver>` | `pkgs/devices/linux-rpi4-rt` | [devices/rpi4.md](devices/rpi4.md) |
 | `linux-hardkernel-odroid-n2-<ver>` | `pkgs/devices/linux-odroid-n2-rt` | [devices/odroid-n2.md](devices/odroid-n2.md) |
 | `linux-google-kukui-<ver>` | `pkgs/devices/linux-google-kukui` | [devices/google-kukui.md](devices/google-kukui.md) |
+| `linux-google-blueline-<ver>` | `pkgs/devices/linux-google-blueline` (series mode; base: sdm845-mainline's tag, its GitLab tarball) | [devices/google-blueline.md](devices/google-blueline.md) |
 
 Without `recipe` in the payload, the recipe is the one whose `_fork_branch` is the branch's
 device (the branch without its version).

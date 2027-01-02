@@ -1,0 +1,84 @@
+# Maintainer: arch-builds <https://github.com/hjanetzek/arch-builds>
+# Mainline kernel for the Google Pixel 3 (google-blueline, Qualcomm SDM845), docs/devices/google-blueline.md:
+# sdm845-mainline's tree at the tag $_tag (the base pmOS' kernel for the Pixel 3 uses; a merge-window
+# snapshot before v7.1-rc1, not a kernel.org release, so the tarball is sdm845-mainline's GitLab
+# archive, byte-reproducible) plus the series of the kernel fork (https://github.com/hjanetzek/linux,
+# branch $_fork_branch at $_fork_commit, on upstream-sdm845-7.1-rc1 = the tag): the config as
+# arch/arm64/configs/google_blueline_defconfig (nura-builds' linux-postmarketos-qcom-sdm845
+# 7.1_rc1-r105: pmaports' config plus the ALSA sequencer; plus Landlock for pacman's sandbox and the
+# USB gadget built in for the initramfs' USB network). The kernel the Pixel 3 has run for weeks (Wi-Fi,
+# audio, USB); sdm845-mainline's 7.3.7 breaks Wi-Fi and audio on it (2027-01-02), an update waits.
+# Series mode (tools/kernel-fork-pkgbuild.py): source=() pins the fork CI's series tarball (the release
+# asset series/$_fork_branch, byte-reproducible, never replaced) by its sha512, prepare() applies its
+# patches/; a fork push updates it through kernel-fork.yml.
+# Boot image kernel (/usr/lib/modules/<release>/vmlinuz, which postmarketos-mkinitfs' hook copies to
+# /boot/vmlinuz-$pkgbase for boot-deploy): Image.gz; device-google-blueline's deviceinfo appends the
+# DTB (/boot/dtbs/qcom/sdm845-google-blueline.dtb) and writes boot_a/boot_b.
+# Built with clang (LLVM=1), as pmaports' recipe.
+pkgbase=linux-google-blueline
+pkgname=linux-google-blueline
+pkgver=7.1_rc1
+pkgrel=1
+_tag=sdm845-7.1-rc1-r0
+_fork_branch=linux-google-blueline-7.1_rc1
+_fork_commit=
+_fork_series=""
+pkgdesc="Mainline kernel for the Google Pixel 3 (SDM845, sdm845-mainline)"
+arch=('aarch64')
+url="https://github.com/hjanetzek/linux/tree/$_fork_branch"
+license=('GPL-2.0-only')
+depends=('kmod')
+optdepends=('device-google-blueline: the boot image (mkinitfs, boot-deploy) and its flashing'
+	'linux-firmware-qcom: GPU, DSP and video firmware')
+makedepends=('bc' 'clang' 'cpio' 'gettext' 'libelf' 'lld' 'llvm' 'openssl' 'pahole' 'perl' 'python'
+	'tar' 'xz' 'zstd')
+options=('!strip' '!debug' '!lto')
+_defconfig=google_blueline_defconfig
+source=("linux-$_tag.tar.bz2::https://gitlab.com/sdm845-mainline/linux/-/archive/$_tag/linux-$_tag.tar.bz2")
+sha512sums=('36e5e8dfb2f21199bd45847f66c0a1ca94258e008d6a83c684358cd7874fbfac9bb7357fac860cdbe2f9aab983992c6423ce5fd835b62c4bc85e67a699c356fa')
+_make() {
+	make ARCH=arm64 LLVM=1 KBUILD_BUILD_HOST=arch-builds KBUILD_BUILD_USER="$pkgbase" \
+		KBUILD_BUILD_TIMESTAMP="$(date -Ru${SOURCE_DATE_EPOCH:+d @$SOURCE_DATE_EPOCH})" "$@"
+}
+
+prepare() {
+	# the series tarball is the commit's (its series.env)
+	grep -qx "SHA=$_fork_commit" series.env || { echo "series.env isn't $_fork_commit"; return 1; }
+	cd linux-$_tag
+	local p
+	for p in "$srcdir"/patches/[0-9][0-9][0-9][0-9]-*.patch; do
+		echo "applying ${p##*/}"
+		patch -Np1 -i "$p"
+	done
+	# the release Arch-style: <version>-<pkgrel> plus the defconfig's LOCALVERSION: 7.1.0-rc1-1-sdm845
+	echo "-$pkgrel" > localversion.10-pkgrel
+	unset LDFLAGS
+	_make "$_defconfig"
+	grep -qx "CONFIG_SECURITY_LANDLOCK=y" .config || { echo "config: Landlock missing"; return 1; }
+	_make -s kernelrelease > version
+	echo "kernel release: $(<version)"
+}
+
+build() {
+	cd linux-$_tag
+	unset LDFLAGS
+	_make Image.gz modules dtbs
+}
+
+package() {
+	cd linux-$_tag
+	unset LDFLAGS
+	local kr modulesdir
+	kr=$(<version)
+	modulesdir="$pkgdir/usr/lib/modules/$kr"
+	install -Dm644 arch/arm64/boot/Image.gz "$modulesdir"/vmlinuz
+	# mkinitfs' hook: /boot/vmlinuz-<pkgbase>; mkinitfs: the kernel version
+	echo "$pkgbase" | install -Dm644 /dev/stdin "$modulesdir"/pkgbase
+	# kmod's alpm hook runs depmod
+	_make INSTALL_MOD_PATH="$pkgdir/usr" INSTALL_MOD_STRIP=1 DEPMOD=/doesnt/exist modules_install
+	rm -f "$modulesdir"/build
+	# the SDM845 Google phones' DTBs (Pixel 3, Pixel 3 XL)
+	install -Dm644 arch/arm64/boot/dts/qcom/sdm845-google-*.dtb -t "$pkgdir"/boot/dtbs/qcom/
+	install -Dm644 .config "$modulesdir"/config
+	install -Dm644 System.map "$modulesdir"/System.map
+}
