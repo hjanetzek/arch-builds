@@ -18,11 +18,11 @@
 pkgbase=linux-google-blueline
 pkgname=linux-google-blueline
 pkgver=7.1_rc1
-pkgrel=2
+pkgrel=3
 _tag=sdm845-7.1-rc1-r0
 _fork_branch=linux-google-blueline-7.1_rc1
-_fork_commit=d694766b0dd8d26261de152a77d92a7b03c1673e
-_fork_series="https://github.com/hjanetzek/linux/releases/download/series/linux-google-blueline-7.1_rc1/linux-google-blueline-7.1_rc1-d694766b0dd8.tar.gz"
+_fork_commit=1f553709e8daa72a68e4d014ee79cfe2871045ca
+_fork_series="https://github.com/hjanetzek/linux/releases/download/series/linux-google-blueline-7.1_rc1/linux-google-blueline-7.1_rc1-1f553709e8da.tar.gz"
 pkgdesc="Mainline kernel for the Google Pixel 3 (SDM845, sdm845-mainline)"
 arch=('aarch64')
 url="https://github.com/hjanetzek/linux/tree/$_fork_branch"
@@ -37,7 +37,7 @@ _defconfig=google_blueline_defconfig
 source=("linux-$_tag.tar.bz2::https://gitlab.com/sdm845-mainline/linux/-/archive/$_tag/linux-$_tag.tar.bz2"
 	"$_fork_series")
 sha512sums=('36e5e8dfb2f21199bd45847f66c0a1ca94258e008d6a83c684358cd7874fbfac9bb7357fac860cdbe2f9aab983992c6423ce5fd835b62c4bc85e67a699c356fa'
-	'b28e7312996484f552955d09f2ceaa9d776d8023e7f702b8f3429c044e67850cd625388a8e53d680c4cb5c06eee1c51570af3a979d94a2b681459d21ebd13c61')
+	'0757d67682e464281ac367a6595dcfdad2df1de75282868a876da8fb1c84b780ebe714eb72c2c3b4d3c0bacd8eeb0f4a649bd2b928fe06c4d06c452658d27f2d')
 _make() {
 	make ARCH=arm64 LLVM=1 KBUILD_BUILD_HOST=arch-builds KBUILD_BUILD_USER="$pkgbase" \
 		KBUILD_BUILD_TIMESTAMP="$(date -Ru${SOURCE_DATE_EPOCH:+d @$SOURCE_DATE_EPOCH})" "$@"
