@@ -87,6 +87,7 @@ Read [docs/PLAN.md](docs/PLAN.md) (why, what, decisions) and [docs/iterations.md
 
 ```
 pkgs/<group>/<pkgname>/PKGBUILD   recipes (groups: base, lv2, engines, pd, zynthian)
+overlays/<repo>/<pkgname>/PKGBUILD  an overlay repository's recipes (supercollider-dev: docs/supercollider.md)
 tools/build.sh                    container build of one recipe
 tools/apk2pkg.py, tools/depmap.tsv  APKBUILD → PKGBUILD converter and the name map
 conf/makepkg-<arch>.conf          our makepkg settings per architecture

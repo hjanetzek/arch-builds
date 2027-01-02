@@ -17,3 +17,10 @@ Variables of a set file:
 
 `tools/ci-plan.py --plan --arch ARCH` decides what to build against the published repository: see
 its docstring and docs/iterations.md (6).
+
+Not in any set: the overlay repositories' recipes in `overlays/<name>/` (e.g. supercollider-dev,
+docs/supercollider.md; outside `pkgs/`, so no tool that looks for recipes in `pkgs/` sees them),
+built by their own workflows (`tools/ci-plan.py --plan --dirs overlays/<name>`).
+
+`removed`: package names taken out of the main repository's database by tools/ci-publish.sh
+while no recipe in `pkgs/` builds them (docs/ci.md "Renamed packages").

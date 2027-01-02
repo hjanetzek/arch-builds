@@ -13,7 +13,8 @@
 | `anton-ctrl-testing.yml` | anton-ctrl's CI, by hand | anton-ctrl from an exact commit (testing) into the repository anton-ctrl-testing |
 | `ui-ref-test.yml` | by hand (qt6-port) | zynthian-ui (Tk UI) from any ref of hjanetzek/zynthian-ui built and run through the snapshot test with runtime checks; never published (artifacts only) |
 | `drivenbymoss-release.yml` | drivenbymoss-rust's CI, by hand | drivenbymoss from an exact commit of drivenbymoss-rust main (track.yml: the fallback) |
-| `norns-release.yml` | norns-ease's CI, by hand | norns from an exact commit of norns-ease main (track.yml: the fallback) |
+| `norns-release.yml` | norns-ease's CI, by hand | norns from an exact commit of norns-ease main (track.yml: the fallback); with `"channel": "sc-dev"` from ease-sc-dev into the overlay supercollider-dev |
+| `supercollider-dev.yml` | `norns-release.yml` (channel sc-dev), by hand (after `tools/supercollider-bump.py`) | the overlay repository supercollider-dev (SuperCollider develop, its plugins, norns from ease-sc-dev; `overlays/supercollider-dev/`) built with both repositories and published only to the releases `supercollider-dev-x86_64`/`-aarch64` ([supercollider.md](supercollider.md)) |
 | `ease-mpe-release.yml` | ease-mpe's CI, by hand | ease-mpe from an exact commit of ease-mpe main (track.yml: the fallback) |
 | `oscairn-release.yml` | oscairn's fork workflow (`arch-package.yml`, tags `arch-package-*`), by hand | oscairn from an exact commit of hjanetzek/oscairn dev (on request only: track.yml doesn't follow dev) |
 | `oscairn-test.yml` | oscairn's fork CI (repository_dispatch `oscairn-test`), by hand | oscairn's ctest suite at an exact commit in Arch containers (`tools/oscairn-test.sh`: one build, 4 test shards); publishes nothing, the logs are artifacts |
@@ -48,6 +49,7 @@ SHA (a branch name is refused: the run would build whatever the branch is when i
 | `anton-ctrl-testing` | `anton-ctrl-testing.yml` | `anton-ctrl-testing <SHA>` | anton-ctrl → releases `anton-ctrl-testing-x86_64`, `-aarch64` |
 | `drivenbymoss-release` | `drivenbymoss-release.yml` | `drivenbymoss-release <SHA>` | drivenbymoss → releases `x86_64`, `aarch64` |
 | `norns-release` | `norns-release.yml` | `norns-release <SHA>` | norns → releases `x86_64`, `aarch64` |
+| `norns-release` with `"channel": "sc-dev"` | `norns-release.yml` (job sc-dev) | `norns-release <SHA> sc-dev` | norns from ease-sc-dev → releases `supercollider-dev-x86_64`, `-aarch64` (through `supercollider-dev.yml`) |
 | `ease-mpe-release` | `ease-mpe-release.yml` | `ease-mpe-release <SHA>` | ease-mpe → releases `x86_64`, `aarch64` |
 | `oscairn-release` | `oscairn-release.yml` | `oscairn-release <SHA>` | oscairn → releases `x86_64`, `aarch64` |
 | `oscairn-test` | `oscairn-test.yml` | `oscairn-test <SHA>` | none: oscairn's tests (x86_64), green or red; `client_payload` also `repo`, `exclude`, `only` |
@@ -112,8 +114,8 @@ CI doesn't count that as a failure).
 ### Concurrency
 
 - Release workflows: one group per workflow (`zynthian-release`, `ease-release`,
-  `anton-ctrl-release`, `drivenbymoss-release`, `norns-release`, `ease-mpe-release`, `oscairn-release`,
-  `mdt-release`), never
+  `anton-ctrl-release`, `drivenbymoss-release`, `norns-release` (channel sc-dev: `norns-release-sc-dev`),
+  `ease-mpe-release`, `oscairn-release`, `mdt-release`), never
   cancelled; dispatches queue. GitHub keeps one pending run per group: a third dispatch while one
   runs and one waits replaces the waiting one (cancelled); the newer commit contains it.
 - Testing workflows: no workflow-level group (it would cancel a publish too). Their build jobs
@@ -122,6 +124,8 @@ CI doesn't count that as a failure).
   (`publish-anton-ctrl-testing-<arch>`, `publish-mdt-testing-<arch>`) and are never cancelled. A publish whose version is older
   than what the release has by then (a newer dispatch was faster) is skipped.
 - `build.yml`: one run at a time (`build`); its publish per architecture (`publish-<arch>`).
+- `supercollider-dev.yml`: one run at a time (`supercollider-dev`); its publish per architecture
+  (`publish-supercollider-dev-<arch>`); independent of build.yml's groups.
 
 ### track.yml, the fallback
 
@@ -277,6 +281,13 @@ pkgbase has neither a recipe nor a package in the database. Example: `amyboard-u
 `amyx-usbif` (with `amyboard-dsp-lv2` -> `amyx-dsp-lv2`), 2026-12-20; nura-builds does the
 same with Alpine's `provides`/`replaces` and its `sets/dropped.sh`.
 
+**Removed recipes** (no successor package): their names go into `sets/removed`; each publication
+to the main repository takes the listed names that no recipe in `pkgs/` builds out of the
+database the same way (names it doesn't have are skipped, so they can stay listed). Example:
+`supercollider` and `sc3-plugins`, 2027-01-02 (Arch's 3.14 again; the develop builds are the
+overlay supercollider-dev's, docs/supercollider.md). Installed systems keep such a package (pacman
+doesn't remove it); a downgrade to another repository's older version needs `pacman -Syuu`.
+
 Publication order (`tools/ci-publish.sh`): the new package files (+ `.sig`) are uploaded first,
 then the database, then the package files the database has no longer listed for at least an
 hour (`KEEP_SUPERSEDED`, 3600 s) are deleted. When a file left the database is in the release's
@@ -402,6 +413,25 @@ then `pacman -Sy anton-ctrl`. pacman takes a package from the first repository t
 remove the section and `pacman -Syuu` to go back to the release's.
 
 Testing and release builds of the same commit have the same version.
+
+## The repository supercollider-dev
+
+An overlay repository as anton-ctrl-testing, for SuperCollider's develop branch (3.15.0-dev):
+releases `supercollider-dev-x86_64` and `supercollider-dev-aarch64` (prereleases, created on the
+first publish), database `supercollider-dev.db`, the same key. Its recipes are
+`overlays/supercollider-dev/*` (supercollider, sc3-plugins, supercollider-ptr-plugins,
+supercollider-portedplugins, mi-ugens, norns from norns-ease's ease-sc-dev), built by
+`supercollider-dev.yml` with `[supercollider-dev]` before `[arch-builds]` in the build container
+(`tools/ci-build.sh --overlay`) and published with `tools/ci-publish.sh --repo supercollider-dev`.
+Its norns is moved by norns-release.yml's channel sc-dev. Above `[arch-builds]`:
+
+```
+[supercollider-dev]
+Server = https://github.com/hjanetzek/arch-builds/releases/download/supercollider-dev-$arch
+```
+
+Details, the bump procedure, which norns a machine gets and the way back:
+[supercollider.md](supercollider.md).
 
 ## Testing a zynthian-ui ref (ui-ref-test.yml)
 

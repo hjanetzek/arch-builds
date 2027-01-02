@@ -1,6 +1,6 @@
 # Engines that aren't nura-builds conversions
 
-SuperCollider (develop) and the packages built against its plugin API: [supercollider.md](supercollider.md).
+SuperCollider: Arch's 3.14.x in the main repository with our 3.14 builds of the plugins, and the overlay repository supercollider-dev (develop, 3.15.0-dev, with its plugins and norns): [supercollider.md](supercollider.md).
 
 ## MicroDexed-touch (pkgs/engines/microdexed-touch)
 
