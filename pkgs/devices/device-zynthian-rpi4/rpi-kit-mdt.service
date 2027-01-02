@@ -8,6 +8,9 @@ Description=MicroDexed-touch on the kit (device-zynthian-rpi4)
 After=nura-jackd.service systemd-user-sessions.service
 Wants=nura-jackd.service
 Conflicts=rpi-kit-zynthian.service
+# restarted with the JACK server (the box's period switch restarts it): MDT doesn't reconnect, with
+# --audio-driver jack it would stay silent
+PartOf=nura-jackd.service
 
 [Service]
 User=jeff
@@ -18,10 +21,11 @@ Environment=HOME=/home/jeff JACK_NO_START_SERVER=1
 Environment="MDT_KIT_OPTS=--display fb --touch /dev/input/zynscreen-touch:flip-x:flip-y --input zynthian"
 EnvironmentFile=-/etc/default/rpi-kit-mdt
 ExecStartPre=-/bin/sh -c 'for i in $(seq 60); do ls /dev/shm/jack-$(id -u)* >/dev/null 2>&1 && exit 0; sleep 0.5; done'
-# MDT links its outputs itself (--jack-connect auto, the default) and here also the physical JACK
-# MIDI capture ports to midi_in (e.g. a NetJACK2 slave's system:midi_capture_N; ALSA hardware it
-# finds itself); its SD card: the wrapper's, in the user's data directory
-ExecStart=/bin/sh -c 'exec /usr/bin/microdexed-touch $MDT_KIT_OPTS --audio-driver jack --jack-midi-connect auto'
+# MDT links its outputs itself (--jack-connect auto, the default); MIDI keyboards it connects through
+# ALSA itself. Not --jack-midi-connect auto: on the box master the "physical" JACK MIDI ports are
+# a2j's bridges of the same ALSA keyboards, every note would come twice (that option is for MDT on a
+# NetJACK2 slave). Its SD card: the wrapper's, in the user's data directory
+ExecStart=/bin/sh -c 'exec /usr/bin/microdexed-touch $MDT_KIT_OPTS --audio-driver jack'
 Restart=on-failure
 RestartSec=5
 # MDT ignores SIGTERM (mdt-kiosk does the same)

@@ -53,7 +53,7 @@ and cmdline.txt stay the image's.
 The kit's UI (1-2): `rpi-kit-zynthian.service` (zynthian, Qt linuxfb, ZYNTHIAN_POWER_METHOD=logind)
 or `rpi-kit-mdt.service` (MicroDexed-touch with rebase-mdt's kit support, mdt >= testing-ports
 ee05ead3: `--display fb --touch /dev/input/zynscreen-touch:flip-x:flip-y --input zynthian
---audio-driver jack --jack-midi-connect auto`; MDT_KIT_OPTS in /etc/default/rpi-kit-mdt). Both are JACK clients of the
+--audio-driver jack`, restarted with nura-jackd (PartOf); MIDI through ALSA, not --jack-midi-connect auto: a2j would double the notes; MDT_KIT_OPTS in /etc/default/rpi-kit-mdt). Both are JACK clients of the
 running jackd (the box master's nura-jackd) as jeff and conflict: one owns the panel, encoders and
 touch. `rpi-kit-ui zynthian|mdt` switches, now and at boot; without an argument it shows the state.
 
