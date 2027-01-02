@@ -1,0 +1,166 @@
+# The overlay repository supercollider-dev (docs/supercollider.md): SuperCollider's develop
+# (3.15.0-dev), sc3-plugins main, the other plugins built against it and norns from norns-ease's
+# ease-sc-dev, from the recipes in overlays/supercollider-dev/ (in no set: build.yml never builds
+# them). Releases supercollider-dev-x86_64 and supercollider-dev-aarch64 (prereleases, created on
+# the first publish), database supercollider-dev.db, the same signing key; devices that want it
+# list it above [arch-builds]. As anton-ctrl-testing.yml's repository (docs/ci.md).
+#
+#   gh workflow run supercollider-dev.yml [-f packages=plan] [-f publish=true] [-f reason=...]
+#
+# Started by hand (after tools/supercollider-bump.py --commit and a push: pushes don't start it)
+# and by norns-release.yml for "channel": "sc-dev" (norns-ease's ease-sc-dev; it moves
+# overlays/supercollider-dev/norns first, then waits for this run by its title).
+#
+# packages: "plan" (the overlay's recipes that supercollider-dev-<arch> lacks or has at another
+# version: tools/ci-plan.py --plan --dirs, against supercollider-dev.db), "all", or recipe names
+# or directories of overlays/supercollider-dev (only those), in dependency order; a publishing
+# run for named ones takes the plan's along. The builds run in the usual container
+# (tools/ci-build.sh --overlay supercollider-dev): the run's own packages first, then
+# [supercollider-dev], then [arch-builds], then Arch, so the plugins and norns build against the
+# overlay's supercollider. Published only into the overlay's releases (tools/ci-publish.sh --repo
+# supercollider-dev), never into the main repository's x86_64/aarch64.
+name: supercollider-dev
+run-name: "supercollider-dev: ${{ inputs.packages || 'plan' }}${{ inputs.reason && format(' ({0})', inputs.reason) || '' }}"
+on:
+  workflow_dispatch:
+    inputs:
+      packages:
+        description: "\"plan\" (what the overlay lacks), \"all\", or names/directories in overlays/supercollider-dev"
+        type: string
+        default: plan
+      publish:
+        description: "sign and publish to the releases supercollider-dev-<arch>"
+        type: boolean
+        default: true
+      reason:
+        description: "shown in the run's title (norns-release: its ref)"
+        type: string
+        default: ""
+
+permissions: { contents: read }
+# one run at a time (a plan has to see what the run before it published; a newer pending run
+# replaces an older pending one: norns-release starts it again then); its own group, not build.yml's
+concurrency: { group: supercollider-dev, cancel-in-progress: false }
+env:
+  OVERLAY: supercollider-dev
+  DIR: overlays/supercollider-dev
+
+jobs:
+  plan:
+    runs-on: ubuntu-24.04
+    outputs:
+      x86_64: ${{ steps.plan.outputs.x86_64 }}
+      aarch64: ${{ steps.plan.outputs.aarch64 }}
+    steps:
+      - uses: actions/checkout@v7
+        with: { persist-credentials: false }
+      - name: Plugins agree with supercollider
+        run: tools/supercollider-bump.py --check
+      - id: plan
+        env:
+          PACKAGES_INPUT: ${{ inputs.packages }}
+          PUBLISH_INPUT: ${{ inputs.publish }}
+          REPO: ${{ github.repository }}
+        run: |
+          words=${PACKAGES_INPUT:-plan}
+          # the overlay's recipes only
+          dirs=
+          if [ "$words" = all ]; then
+            for d in "$DIR"/*/; do dirs="$dirs ${d%/}"; done
+          elif [ "$words" != plan ]; then
+            for w in $words; do
+              d=${w%/}
+              [[ $d == */* ]] || d=$DIR/$d
+              [[ $d == "$DIR"/* && -f $d/PKGBUILD ]] || { echo "$w: not a recipe of $DIR"; exit 1; }
+              dirs="$dirs $d"
+            done
+          fi
+          for a in x86_64 aarch64; do
+            planned=
+            if [ "$words" = plan ] || [ "$PUBLISH_INPUT" = true ]; then
+              url=https://github.com/$REPO/releases/download/$OVERLAY-$a/$OVERLAY.db
+              # 404: no release yet (everything is new); retried: a publish may be replacing it
+              code=$(curl -sSL -o "$a.db" -w '%{http_code}' --retry 5 --retry-delay 20 "$url") || code=000
+              case $code in
+                200) ;;
+                404) rm -f "$a.db" ;;
+                *) echo "$url: HTTP $code"; exit 1 ;;
+              esac
+              planned=$(tools/ci-plan.py --plan --arch "$a" --dirs "$DIR" --db "$a.db" \
+                --summary "$GITHUB_STEP_SUMMARY" | tr '\n' ' ')
+            fi
+            if [ "$words" = plan ]; then
+              list=$planned
+            else
+              [ -z "$planned" ] || echo "$a: also the plan's: $planned"
+              # shellcheck disable=SC2046,SC2086 # lists
+              list=$(tools/ci-plan.py --arch "$a" $(printf '%s\n' $dirs $planned | awk '!seen[$0]++') | tr '\n' ' ')
+            fi
+            echo "$a=$list" >> "$GITHUB_OUTPUT"
+            echo "$a: $list"
+          done
+
+  build:
+    needs: plan
+    strategy:
+      fail-fast: false
+      matrix:
+        arch: [x86_64, aarch64]
+    runs-on: ${{ matrix.arch == 'x86_64' && 'ubuntu-24.04' || 'ubuntu-24.04-arm' }}
+    timeout-minutes: 350
+    env:
+      ARCH: ${{ matrix.arch }}
+      PACKAGES: ${{ needs.plan.outputs[matrix.arch] }}
+    steps:
+      - uses: actions/checkout@v7
+        with: { persist-credentials: false }
+      - name: Build image
+        if: ${{ env.PACKAGES != '' }}
+        run: bash -euc '. tools/lib.sh; ensure_image "$ARCH"'
+      - name: Build
+        run: |
+          [ -n "$PACKAGES" ] || { echo "nothing to build for $ARCH"; exit 0; }
+          # shellcheck disable=SC2086 # a list
+          tools/ci-build.sh --overlay "$OVERLAY" "$ARCH" $PACKAGES
+      - uses: actions/upload-artifact@v7
+        if: success() || failure()
+        with:
+          name: packages-${{ matrix.arch }}
+          path: out/${{ matrix.arch }}/*.pkg.tar.zst
+          if-no-files-found: ignore
+          retention-days: 7
+      - uses: actions/upload-artifact@v7
+        if: success() || failure()
+        with:
+          name: logs-${{ matrix.arch }}
+          path: cache/logs/
+          if-no-files-found: ignore
+          retention-days: 7
+
+  publish:
+    needs: [plan, build]
+    # what built is published even if another package failed (the build job is red then)
+    if: ${{ !cancelled() && inputs.publish }}
+    strategy:
+      fail-fast: false
+      matrix:
+        arch: [x86_64, aarch64]
+    runs-on: ubuntu-24.04
+    permissions: { contents: write }
+    # serialized per release, as tools/ci-publish.sh expects (its own group: not build.yml's publish-<arch>)
+    concurrency: { group: "publish-supercollider-dev-${{ matrix.arch }}", cancel-in-progress: false }
+    steps:
+      - uses: actions/checkout@v7
+        with: { persist-credentials: false }
+      - uses: actions/download-artifact@v8
+        continue-on-error: true
+        with: { name: "packages-${{ matrix.arch }}", path: new }
+      - name: Publish to supercollider-dev-${{ matrix.arch }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ARCH_BUILDS_GPG_KEY: ${{ secrets.ARCH_BUILDS_GPG_KEY }}
+          ARCH: ${{ matrix.arch }}
+        run: |
+          mkdir -p new
+          # only into the overlay: --repo names its releases (supercollider-dev-<arch>)
+          tools/ci-publish.sh --repo "$OVERLAY" "$ARCH" new

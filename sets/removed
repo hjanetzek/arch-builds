@@ -1,0 +1,10 @@
+# Package names removed from the main repository (arch-builds.db): tools/ci-publish.sh takes them
+# out of the database (repo-remove) and their files out of the release with the next publication
+# of each architecture, as it does with a renamed recipe's old name, as long as no recipe in
+# pkgs/ builds them (tools/ci-plan.py --unbuilt). Names the database doesn't have are skipped, so
+# they can stay listed. One name per line.
+#
+# 2027-01-02: SuperCollider back to Arch's 3.14.x; the 3.15.0-dev builds moved to the overlay
+# repository supercollider-dev (overlays/supercollider-dev, docs/supercollider.md)
+supercollider
+sc3-plugins

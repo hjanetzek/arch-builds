@@ -1,9 +1,11 @@
 # Maintainer: arch-builds <https://github.com/hjanetzek/arch-builds>
 # SuperCollider from its develop branch (3.15.0-dev) for norns-ease (the user, 2027-01-02:
-# zynthian-stuff research/2027-01-02-supercollider-3.15-dev-for-norns.md), in place of Arch's
-# supercollider 3.14.1 wherever arch-builds is used ([arch-builds] comes before [extra]; Arch's
-# sc3-plugins and other plugins built for 3.14's plugin API must not meet this scsynth, so
-# sc3-plugins is ours too). After Arch's PKGBUILD (gitlab.archlinux.org/archlinux/packaging/
+# zynthian-stuff research/2027-01-02-supercollider-3.15-dev-for-norns.md), in the overlay
+# repository supercollider-dev only (docs/supercollider.md; the main repository has Arch's
+# 3.14.x since 2027-01-02): a system that lists [supercollider-dev] before [arch-builds] and
+# [extra] gets it in place of Arch's supercollider 3.14.1 (Arch's sc3-plugins and other plugins
+# built for 3.14's plugin API must not meet this scsynth, so the overlay has sc3-plugins and the
+# other plugins too). After Arch's PKGBUILD (gitlab.archlinux.org/archlinux/packaging/
 # packages/supercollider, 3.14.1-7): the same options, depends and files; the differences are the
 # source (a commit of develop, not a release), the submodules as pinned archives, arch=(), the
 # LinkUGen's Link (prepare()) and no FORTIFY=ON: it adds -D_FORTIFY_SOURCE=2 next to makepkg's

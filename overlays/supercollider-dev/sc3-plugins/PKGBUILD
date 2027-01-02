@@ -1,6 +1,7 @@
 # Maintainer: arch-builds <https://github.com/hjanetzek/arch-builds>
 # sc3-plugins from its main branch, built for our supercollider (develop, 3.15.0-dev: plugin API
-# 8), in place of Arch's sc3-plugins 3.14.1 (built for 3.14's API, which 3.15's scsynth refuses).
+# 8), in the overlay supercollider-dev in place of Arch's sc3-plugins 3.14.1 (built for 3.14's API,
+# which 3.15's scsynth refuses).
 # After Arch's PKGBUILD (gitlab.archlinux.org/archlinux/packaging/packages/sc3-plugins, 3.14.1-1):
 # the same options (the installed headers as SC_PATH, supernova plugins, the system's STK); the
 # differences are the source (a commit of main), nova-simd as an archive at main's gitlink, arch=(),

@@ -13,18 +13,19 @@
 # PortedPlugins and mi-UGens (upstream's install would nest <Name>/<Name>/ with a Classes folder).
 # Licence: GPL-3.0 (each repository's LICENSE is the GPLv3 text; neither the sources' headers nor
 # the READMEs say "or any later version", so GPL-3.0-only).
-# Built against our supercollider (develop, 3.15.0-dev; pkgs/engines/supercollider): its
-# installed headers as SC_PATH (prepare() makes a tree in the layout of SuperCollider's source,
-# with nova-simd and nova-tt, which the supernova plugins need, at supercollider's gitlinks).
-# Coupled to it: depends on exactly the supercollider pkgver in _scver (develop's plugin API still
-# moves: a build for another commit's scsynth mustn't be installable with it); prepare() stops
-# when another one is installed. tools/supercollider-bump.py sets _scver, _novasimd and _novatt
-# with supercollider's pkgver and raises pkgrel: don't edit them by hand (docs/supercollider.md).
+# Built against Arch's supercollider 3.14.x (extra): its installed headers as SC_PATH (prepare()
+# makes a tree in the layout of SuperCollider's source, with nova-simd and nova-tt, which the
+# supernova plugins need, at Version-3.14.1's gitlinks). depends on supercollider<3.14.99: not
+# installable with the supercollider-dev overlay's 3.15.0-dev (3.14.99.dev...), whose plugin API
+# refuses 3.14's plugins; the overlay has its own build of this recipe
+# (overlays/supercollider-dev/, docs/supercollider.md). prepare() stops when the installed
+# supercollider isn't _scver: raise _scver (and nova-simd/nova-tt to the new tag's gitlinks) and
+# pkgrel with Arch's next supercollider release. pkgrel stays below the overlay's.
 pkgname=supercollider-ptr-plugins
 pkgver=20221227
-pkgrel=2
-_scver=3.14.99.dev.r20261227151439.g9311a66
-_novasimd=b61e579ffd24004cc5c9f517714cbd30b14d0148
+pkgrel=3
+_scver=3.14.1
+_novasimd=2bdc68bc5704a42578300a4c18411df2405cb307
 _novatt=b497ec33a733c84d53e4295955d1033e0add7dae
 _formant=0.3
 _pulse=8c8d917a39e9b7798f882ce3a9b9d65f2fbf3479
@@ -34,7 +35,7 @@ arch=('x86_64' 'aarch64')
 url="https://github.com/robbielyman"
 license=('GPL-3.0-only')
 groups=('pro-audio' 'supercollider-plugins')
-depends=("supercollider=$_scver" 'glibc' 'libgcc' 'libstdc++')
+depends=('supercollider<3.14.99' 'glibc' 'libgcc' 'libstdc++')
 makedepends=('cmake')
 source=("FormantTriPTR-$_formant.tar.gz::https://github.com/robbielyman/FormantTriPTR/archive/refs/tags/v$_formant.tar.gz"
 	"pulseptr-$_pulse.tar.gz::https://github.com/robbielyman/pulseptr/archive/$_pulse.tar.gz"
@@ -44,7 +45,7 @@ source=("FormantTriPTR-$_formant.tar.gz::https://github.com/robbielyman/FormantT
 sha512sums=('a2f9c2274fbc9c6d26191102e360e962c0fa2809a3b6095d6befc1f1271377ffe32888a2f6e182ab5c46e4cfcf654cf065964c2f040495748f4046e3862370a5'
             '58ac51fb5cfc52264df5a8a81b66bc20d7e6212b2047f9f12bf9b37ea8177ca7007aa0209408f765797a6be24a3a79a6dfaf17dfaa6527b3ac810442d2b18aff'
             'ad2168c5d03766785b39fff6a92b65aa2d867e488420b19467aebcb4324e3a14c57b2be083c1164c3c02515c69e1b426ab5abaa55d0e12ad8f52f4dc48af81f0'
-            '53d6cadb232ce410571e2b58d25a847a3846958b390de513362dd552e6ee80b0525e277017d08363974e6ddbe9f237fa00733f0082256e485006e4b441bc4a74'
+            'f7bf7d795c5b74acc93aba9e0b7a08710a8b055823d0419abd3368731323d6f14050086745c8d6b297ee854cf72b8b659d5a20557861902c77770bf7e1e33548'
             'af43ecc1f2a2688f6d761eb2a5f3ffcff58bfcc8e41d616ee6d9f053221f18b3ae4cee89f39e01a017426708cdca807d386c5450a2de2ae83170c761f999fc29')
 
 # <class name>:<source directory>
@@ -58,11 +59,12 @@ prepare() {
 	have=${have#*:}
 	have=${have%-*}
 	if [[ $have != "$_scver" ]]; then
-		echo "supercollider $have is installed, the recipe builds against $_scver: tools/supercollider-bump.py" >&2
+		echo "supercollider $have is installed, the recipe builds against $_scver: raise _scver" >&2
 		return 1
 	fi
+	grep -q 'set(SC_VERSION_MINOR 14)' /usr/include/SuperCollider/SCVersion.txt
 	# SC_PATH: the installed supercollider's headers and SCVersion.txt in the layout of its source
-	# tree, with nova-simd and nova-tt (the supernova plugins) at supercollider's gitlinks
+	# tree, with nova-simd and nova-tt (the supernova plugins) at Version-3.14.1's gitlinks
 	rm -rf sc
 	mkdir -p sc/external_libraries
 	ln -s /usr/include/SuperCollider sc/include

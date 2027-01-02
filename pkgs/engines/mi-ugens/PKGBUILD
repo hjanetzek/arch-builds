@@ -8,25 +8,26 @@
 # Licences: the ports (projects/, sc/) GPL-3.0-or-later (gpl-3.0.md, the sources' headers),
 # eurorack/ (Mutable Instruments' code, vendored in the repository, not a submodule) MIT
 # (eurorack/LICENSE.txt), libsamplerate (MiBraids, linked statically) BSD-2-Clause (COPYING).
-# Built against our supercollider (develop, 3.15.0-dev; pkgs/engines/supercollider): its
-# installed headers as SC_PATH (prepare() makes a tree in the layout of SuperCollider's source).
-# Coupled to it: depends on exactly the supercollider pkgver in _scver (develop's plugin API still
-# moves: a build for another commit's scsynth mustn't be installable with it); prepare() stops
-# when another one is installed. tools/supercollider-bump.py sets _scver with supercollider's
-# pkgver and raises pkgrel: don't edit it by hand (docs/supercollider.md).
+# Built against Arch's supercollider 3.14.x (extra): its installed headers as SC_PATH (prepare()
+# makes a tree in the layout of SuperCollider's source). depends on supercollider<3.14.99: not
+# installable with the supercollider-dev overlay's 3.15.0-dev (3.14.99.dev...), whose plugin API
+# refuses 3.14's plugins; the overlay has its own build of this recipe
+# (overlays/supercollider-dev/, docs/supercollider.md). prepare() stops when the installed
+# supercollider isn't _scver: raise _scver and pkgrel with Arch's next supercollider release.
+# pkgrel stays below the overlay's.
 # The one git submodule, projects/MiBraids/libsamplerate, is an extra source at the tag's gitlink
 # (_libsamplerate).
 pkgname=mi-ugens
 pkgver=0.0.9
-pkgrel=2
-_scver=3.14.99.dev.r20261227151439.g9311a66
+pkgrel=3
+_scver=3.14.1
 _libsamplerate=2ccde9568cca73c7b32c97fefca2e418c16ae5e3
 pkgdesc="Mutable Instruments eurorack modules ported to SuperCollider (MiRings, MiClouds, MiPlaits, ...)"
 arch=('x86_64' 'aarch64')
 url="https://github.com/v7b1/mi-UGens"
 license=('GPL-3.0-or-later' 'MIT' 'BSD-2-Clause')
 groups=('pro-audio' 'supercollider-plugins')
-depends=("supercollider=$_scver" 'glibc' 'libgcc' 'libstdc++')
+depends=('supercollider<3.14.99' 'glibc' 'libgcc' 'libstdc++')
 makedepends=('cmake')
 source=("mi-UGens-$pkgver.tar.gz::$url/archive/refs/tags/v$pkgver.tar.gz"
 	"libsamplerate-$_libsamplerate.tar.gz::https://github.com/libsndfile/libsamplerate/archive/$_libsamplerate.tar.gz")
@@ -39,9 +40,10 @@ prepare() {
 	have=${have#*:}
 	have=${have%-*}
 	if [[ $have != "$_scver" ]]; then
-		echo "supercollider $have is installed, the recipe builds against $_scver: tools/supercollider-bump.py" >&2
+		echo "supercollider $have is installed, the recipe builds against $_scver: raise _scver" >&2
 		return 1
 	fi
+	grep -q 'set(SC_VERSION_MINOR 14)' /usr/include/SuperCollider/SCVersion.txt
 	# SC_PATH: the installed supercollider's headers and SCVersion.txt in the layout of its source
 	# tree
 	rm -rf sc

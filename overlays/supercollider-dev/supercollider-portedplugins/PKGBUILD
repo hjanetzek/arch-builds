@@ -1,0 +1,105 @@
+# Maintainer: arch-builds <https://github.com/hjanetzek/arch-builds>
+# Mads Kjeldgaard's PortedPlugins (SuperCollider UGens ported from other projects: AnalogTape,
+# ChenOsc, LPG, VarShapeOsc, ...), for norns scripts (amenbreak's engine needs AnalogTape). After
+# the AUR's supercollider-portedplugins (0.3.0d, which repackages upstream's prebuilt x86_64 zip),
+# but built from source for x86_64 and aarch64, at the newest tag (0.4.2), with the AUR's layout:
+# everything (<UGen>_scsynth.so and _supernova.so, Classes, HelpSource) in
+# /usr/share/SuperCollider/Extensions/PortedPlugins, the system extension directory of Arch's
+# supercollider (sc3-plugins' classes are in .../Extensions/SC3plugins); scsynth and sclang
+# search it recursively.
+# Built against our supercollider (develop, 3.15.0-dev; the
+# supercollider-dev overlay's, overlays/supercollider-dev/supercollider): its
+# installed headers as SC_PATH (prepare() makes a tree in the layout of SuperCollider's source,
+# with nova-simd and nova-tt, which the supernova plugins need, at supercollider's gitlinks).
+# Coupled to it: depends on exactly the supercollider pkgver in _scver (develop's plugin API still
+# moves: a build for another commit's scsynth mustn't be installable with it); prepare() stops
+# when another one is installed. tools/supercollider-bump.py sets _scver, _novasimd and _novatt
+# with supercollider's pkgver and raises pkgrel: don't edit them by hand (docs/supercollider.md).
+# Upstream's CMakeLists fetches CPM.cmake and DaisySP at configure time: both are sources here
+# instead (CPM_daisysp_SOURCE, DaisySP at v0.0.2, upstream main's pin).
+pkgname=supercollider-portedplugins
+pkgver=0.4.2
+pkgrel=5
+_scver=3.14.99.dev.r20261227151439.g9311a66
+_novasimd=b61e579ffd24004cc5c9f517714cbd30b14d0148
+_novatt=b497ec33a733c84d53e4295955d1033e0add7dae
+_daisysp=0.0.2
+_cpm=0.36.0
+pkgdesc="SuperCollider plugins ported and remixed from other projects (AnalogTape and others)"
+arch=('x86_64' 'aarch64')
+url="https://github.com/madskjeldgaard/portedplugins"
+license=('GPL-3.0-only')
+groups=('pro-audio' 'supercollider-plugins')
+depends=("supercollider=$_scver" 'glibc' 'libgcc' 'libstdc++')
+makedepends=('cmake')
+conflicts=('supercollider-mkplugins' 'supercollider-mkplugins-git' 'supercollider-portedplugins-git')
+source=("portedplugins-$pkgver.tar.gz::$url/archive/refs/tags/v$pkgver.tar.gz"
+	"nova-simd-$_novasimd.tar.gz::https://github.com/timblechmann/nova-simd/archive/$_novasimd.tar.gz"
+	"nova-tt-$_novatt.tar.gz::https://github.com/timblechmann/nova-tt/archive/$_novatt.tar.gz"
+	"DaisySP-$_daisysp.tar.gz::https://github.com/electro-smith/DaisySP/archive/refs/tags/v$_daisysp.tar.gz"
+	"CPM-$_cpm.cmake::https://github.com/cpm-cmake/CPM.cmake/releases/download/v$_cpm/CPM.cmake"
+	# Fverb (Faust-generated) exports api_version and load(InterfaceTable*) itself: SuperCollider
+	# 3.15 (develop ba9751c08) has no sc_api_version and refuses plugins without plugin_info, so
+	# its exports become PluginLoad(Fverb) (plugin_info, api_version, server_type, load)
+	fverb-sc315.patch)
+noextract=("CPM-$_cpm.cmake")
+sha512sums=('f919b38053d22f2f344f6ee106db02d93b08a2dc573c4d883cd9bc95ae1c10975683a4ffca3184da5b27098f17eb284e131f41ce658f0b43c9e9997f4d97d96f'
+            '53d6cadb232ce410571e2b58d25a847a3846958b390de513362dd552e6ee80b0525e277017d08363974e6ddbe9f237fa00733f0082256e485006e4b441bc4a74'
+            'af43ecc1f2a2688f6d761eb2a5f3ffcff58bfcc8e41d616ee6d9f053221f18b3ae4cee89f39e01a017426708cdca807d386c5450a2de2ae83170c761f999fc29'
+            '5a0b3c7c4ced7a45f5e5cfa2decd9dcf3d7c9244746930a9e81e30745dd7377d0e0d315cf17a7e265bc1cb336177b3c51b7c5c86df0392419042e584cb77ec60'
+            '01635c08fb5417be6a3138060eedd2d45b320f0cd91d8bff58a4e159dc669a5362e149d38a84c47f6fa9cf5c054f62212525357dba6159acebfda542dfe0dc2e'
+            'a2b10af89158f21c3fc001407759db431c8dbc5cb1f6e7d60a7fca249a7470e801d584b911799507289dbb07fa22dfb405d3600106ecdcaf003d662a1825a537')
+
+prepare() {
+	local have
+	have=$(pacman -Q supercollider | awk '{print $2}')
+	have=${have#*:}
+	have=${have%-*}
+	if [[ $have != "$_scver" ]]; then
+		echo "supercollider $have is installed, the recipe builds against $_scver: tools/supercollider-bump.py" >&2
+		return 1
+	fi
+	# SC_PATH: the installed supercollider's headers and SCVersion.txt in the layout of its source
+	# tree, with nova-simd and nova-tt (the supernova plugins) at supercollider's gitlinks
+	rm -rf sc
+	mkdir -p sc/external_libraries
+	ln -s /usr/include/SuperCollider sc/include
+	ln -s /usr/include/SuperCollider/SCVersion.txt sc/SCVersion.txt
+	ln -s "$srcdir"/nova-simd-$_novasimd sc/external_libraries/nova-simd
+	ln -s "$srcdir"/nova-tt-$_novatt sc/external_libraries/nova-tt
+	# what CMakeLists.txt would download
+	install -Dm644 CPM-$_cpm.cmake build/cmake/CPM_$_cpm.cmake
+	patch -d portedplugins-$pkgver -p1 < fverb-sc315.patch
+}
+
+build() {
+	# MODULE plugins link the static DaisySP: PIC
+	cmake -B build -S portedplugins-$pkgver \
+		-DCMAKE_BUILD_TYPE=Release \
+		-DCMAKE_INSTALL_PREFIX=/usr/share/SuperCollider/Extensions \
+		-DCMAKE_POSITION_INDEPENDENT_CODE=ON \
+		-DSC_PATH="$srcdir/sc" \
+		-DCPM_daisysp_SOURCE="$srcdir/DaisySP-$_daisysp" \
+		-DSUPERNOVA=ON \
+		-DNATIVE=OFF
+	cmake --build build
+}
+
+check() {
+	local so
+	for so in build/AnalogTape_scsynth.so build/AnalogTape_supernova.so; do
+		[[ -f $so ]] || so=$(find build -name "${so##*/}" -print -quit)
+		[[ -n $so ]]
+		# the entry points scsynth/supernova look up
+		nm -D --defined-only "$so" | grep -qw load
+		nm -D --defined-only "$so" | grep -qw api_version
+	done
+}
+
+package() {
+	DESTDIR="$pkgdir" cmake --install build
+	install -Dm644 portedplugins-$pkgver/README.md -t "$pkgdir"/usr/share/doc/$pkgname/
+	install -Dm644 portedplugins-$pkgver/LICENSE -t "$pkgdir"/usr/share/licenses/$pkgname/
+	# the layout amenbreak and others expect
+	[[ -f "$pkgdir"/usr/share/SuperCollider/Extensions/PortedPlugins/AnalogTape_scsynth.so ]]
+}

@@ -1,0 +1,90 @@
+# Maintainer: arch-builds <https://github.com/hjanetzek/arch-builds>
+# Volker Böhm's mi-UGens: Mutable Instruments' eurorack modules (Émilie Gillet's code) as
+# SuperCollider UGens (MiBraids, MiClouds, MiElements, MiGrids, MiMu, MiOmi, MiPlaits, MiRings,
+# MiRipples, MiTides, MiVerb, MiWarps), for norns' community scripts. At the newest tag (v0.0.9,
+# upstream main on 2026-12-28), in /usr/share/SuperCollider/Extensions/mi-UGens next to
+# PortedPlugins (upstream's CMakeLists appends mi-UGens to the prefix): <UGen>.so, Classes,
+# HelpSource. scsynth only: upstream's build has no supernova plugins.
+# Licences: the ports (projects/, sc/) GPL-3.0-or-later (gpl-3.0.md, the sources' headers),
+# eurorack/ (Mutable Instruments' code, vendored in the repository, not a submodule) MIT
+# (eurorack/LICENSE.txt), libsamplerate (MiBraids, linked statically) BSD-2-Clause (COPYING).
+# Built against our supercollider (develop, 3.15.0-dev; the
+# supercollider-dev overlay's, overlays/supercollider-dev/supercollider): its
+# installed headers as SC_PATH (prepare() makes a tree in the layout of SuperCollider's source).
+# Coupled to it: depends on exactly the supercollider pkgver in _scver (develop's plugin API still
+# moves: a build for another commit's scsynth mustn't be installable with it); prepare() stops
+# when another one is installed. tools/supercollider-bump.py sets _scver with supercollider's
+# pkgver and raises pkgrel: don't edit it by hand (docs/supercollider.md).
+# The one git submodule, projects/MiBraids/libsamplerate, is an extra source at the tag's gitlink
+# (_libsamplerate).
+pkgname=mi-ugens
+pkgver=0.0.9
+pkgrel=4
+_scver=3.14.99.dev.r20261227151439.g9311a66
+_libsamplerate=2ccde9568cca73c7b32c97fefca2e418c16ae5e3
+pkgdesc="Mutable Instruments eurorack modules ported to SuperCollider (MiRings, MiClouds, MiPlaits, ...)"
+arch=('x86_64' 'aarch64')
+url="https://github.com/v7b1/mi-UGens"
+license=('GPL-3.0-or-later' 'MIT' 'BSD-2-Clause')
+groups=('pro-audio' 'supercollider-plugins')
+depends=("supercollider=$_scver" 'glibc' 'libgcc' 'libstdc++')
+makedepends=('cmake')
+source=("mi-UGens-$pkgver.tar.gz::$url/archive/refs/tags/v$pkgver.tar.gz"
+	"libsamplerate-$_libsamplerate.tar.gz::https://github.com/libsndfile/libsamplerate/archive/$_libsamplerate.tar.gz")
+sha512sums=('4d68d3d77e3ab7bc469ee38b6d6df5b3e4ed9abf10e25943f5d6cf9fb0411cde296708a5bd3f6bbebfca3bca7245a1bbbbbc7def9fca28f8a3eb9ec914df5627'
+            '3b427efa04f68e221623dc9650eb8de5b7bced7966503e654a1b11e1499fdbbc0f969d6f6cd09cbce0f91f04aaea0c1bb36408f5949c2419d569548268179dc1')
+
+prepare() {
+	local have
+	have=$(pacman -Q supercollider | awk '{print $2}')
+	have=${have#*:}
+	have=${have%-*}
+	if [[ $have != "$_scver" ]]; then
+		echo "supercollider $have is installed, the recipe builds against $_scver: tools/supercollider-bump.py" >&2
+		return 1
+	fi
+	# SC_PATH: the installed supercollider's headers and SCVersion.txt in the layout of its source
+	# tree
+	rm -rf sc
+	mkdir -p sc/external_libraries
+	ln -s /usr/include/SuperCollider sc/include
+	ln -s /usr/include/SuperCollider/SCVersion.txt sc/SCVersion.txt
+	cd mi-UGens-$pkgver
+	rm -rf projects/MiBraids/libsamplerate
+	cp -a "$srcdir"/libsamplerate-$_libsamplerate projects/MiBraids/libsamplerate
+}
+
+build() {
+	# MiBraids links libsamplerate.a by its path (no target dependency): build it first, as
+	# upstream's CI does. The MODULE plugins link it: PIC
+	cmake -B build -S mi-UGens-$pkgver \
+		-DCMAKE_BUILD_TYPE=Release \
+		-DCMAKE_INSTALL_PREFIX=/usr/share/SuperCollider/Extensions \
+		-DCMAKE_POSITION_INDEPENDENT_CODE=ON \
+		-DSC_PATH="$srcdir/sc" \
+		-DLIBSAMPLERATE_EXAMPLES=OFF \
+		-DBUILD_TESTING=OFF
+	cmake --build build --target samplerate
+	cmake --build build
+}
+
+check() {
+	local so=build/projects/MiRings/MiRings.so
+	[[ -f $so ]] || so=$(find build -name MiRings.so -print -quit)
+	[[ -n $so ]]
+	# the entry points scsynth looks up
+	nm -D --defined-only "$so" | grep -qw load
+	nm -D --defined-only "$so" | grep -qw api_version
+}
+
+package() {
+	DESTDIR="$pkgdir" cmake --install build
+	cd mi-UGens-$pkgver
+	install -Dm644 README.md -t "$pkgdir"/usr/share/doc/$pkgname/
+	install -Dm644 eurorack/LICENSE.txt "$pkgdir"/usr/share/licenses/$pkgname/MIT-eurorack
+	install -Dm644 projects/MiBraids/libsamplerate/COPYING \
+		"$pkgdir"/usr/share/licenses/$pkgname/BSD-2-Clause-libsamplerate
+	# the layout scripts expect
+	[[ -f "$pkgdir"/usr/share/SuperCollider/Extensions/mi-UGens/MiRings.so ]]
+	[[ -f "$pkgdir"/usr/share/SuperCollider/Extensions/mi-UGens/Classes/MiRings.sc ]]
+}

@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Move supercollider (develop) and everything built against its plugin API, together.
+"""Move supercollider (develop) and everything built against its plugin API, together: the
+recipes of the overlay repository supercollider-dev (overlays/supercollider-dev/, docs/supercollider.md).
 
     tools/supercollider-bump.py [--sc REF] [--sc3-plugins REF] [--commit]
     tools/supercollider-bump.py --check
@@ -21,9 +22,10 @@ and are rebuilt with every supercollider commit. This script is the one way to m
 - versions only go up: an older supercollider or sc3-plugins commit fails
 
 Nothing to do (both at their REFs, the plugins agreeing): exit 0 without changes. --commit: one
-git commit for all of them (one push then builds supercollider first and the plugins after it:
-tools/ci-plan.py orders by depends). --check: no network; exit 1 when a plugin recipe doesn't
-name supercollider's pkgver (or its nova-simd/nova-tt commits). Needs gh (GitHub's API) and
+git commit for all of them; after the push, `gh workflow run supercollider-dev.yml` builds and
+publishes them into the overlay, supercollider first and the plugins after it (tools/ci-plan.py
+orders by depends; a push doesn't start it). --check: no network; exit 1 when a plugin recipe
+doesn't name supercollider's pkgver (or its nova-simd/nova-tt commits). Needs gh (GitHub's API) and
 network access (not --check). Prints "<pkgname> <old version> <new version>" per moved recipe.
 """
 import argparse, importlib.util, os, re, subprocess, sys, tempfile
@@ -36,7 +38,9 @@ assert _spec and _spec.loader
 mv = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(mv)
 
-ENGINES = os.path.join(ROOT, "pkgs", "engines")
+# the overlay's recipes (the main repository has Arch's supercollider 3.14.x and its own 3.14
+# builds of the plugins in pkgs/engines: not moved here)
+OVERLAY = os.path.join(ROOT, "overlays", "supercollider-dev")
 SC = "supercollider"
 SC_SLUG = "supercollider/supercollider"
 SC3 = "sc3-plugins"
@@ -59,7 +63,7 @@ def note(msg):
 
 
 def path(name):
-    return os.path.join(ENGINES, name, "PKGBUILD")
+    return os.path.join(OVERLAY, name, "PKGBUILD")
 
 
 def var(text, name):
@@ -211,7 +215,7 @@ def main():
         files = [path(n) for n, _, _ in moved]
         vers = dict((n, v) for n, _, v in moved)
         head = ", ".join(f"{n} {vers[n]}" for n in (SC, SC3) if n in vers) or "plugins"
-        msg = (f"{head}: supercollider develop {sha[:12]}, sc3-plugins {sha3[:12]} "
+        msg = (f"supercollider-dev: {head}: supercollider develop {sha[:12]}, sc3-plugins {sha3[:12]} "
                f"(tools/supercollider-bump.py)\n\n"
                "Rebuilt against it, with the exact supercollider dependency: " +
                ", ".join(n for n, _, _ in moved if n != SC) + ".\n")

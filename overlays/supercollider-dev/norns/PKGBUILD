@@ -1,0 +1,134 @@
+# Maintainer: arch-builds <https://github.com/hjanetzek/arch-builds>
+# norns (monome's sound computer) as a Linux program: hjanetzek/norns-ease (monome/norns main plus
+# the Linux port, "Noodles": linux/CMakeLists.txt), matron, crone and softcut in one program, with
+# the launcher norns-run (zynthian's norns engine: norns-run --server / --instance N). Needs a
+# running JACK server and SuperCollider (sclang, scsynth) on PATH; the norns home is
+# ${XDG_DATA_HOME:-~/.local/share}/norns (NORNS_HOME), made by norns-run. maiden (the web editor:
+# zig and yarn, network at build time) isn't in it: a separate package later.
+# The git submodules it needs are extra sources at the commits the gitlinks at _commit pin
+# (crone/softcut, third-party/link with its modules/asio-standalone: Link 3.0.5 doesn't build with
+# the system's asio 1.40, third-party/lua-cjson, third-party/readerwriterqueue); concurrentqueue is
+# the system's, doctest and trompeloeil (tests of upstream's build) aren't needed. libmonome at the
+# commit linux/README.md names (no distribution packages it), built in (-DLIBMONOME_DIR).
+# The supercollider-dev overlay's norns (docs/supercollider.md): norns-ease's branch ease-sc-dev
+# (norns on SuperCollider's develop, kept on top of main), the same recipe as
+# pkgs/zynthian/norns otherwise (keep them alike: a change to the build goes into both). Built
+# against and depending on the overlay's supercollider (>=3.14.99: 3.15.0-dev), published only to
+# the releases supercollider-dev-<arch>. Started at main's d8aa797d (the commit ease-sc-dev
+# branches from).
+# New versions: automatic via norns-release.yml with "channel": "sc-dev" (norns-ease's CI on
+# pushes to ease-sc-dev; no track.yml fallback), through tools/recipe-move.py --recipes
+# overlays/supercollider-dev (handler "norns"): _commit, pkgver <update/version.txt>_p<the
+# commit's time, UTC>, the submodules' commits from the gitlinks, _libmonome from
+# linux/README.md, the checksums. By hand: nura-builds' tools/gh-submodule-sources.py
+# hjanetzek/norns-ease <commit> prints the gitlinks.
+# clang: the sources use designated initializers g++ rejects.
+pkgbase=norns
+pkgname=(norns norns-desktop)
+pkgver=260819_p20270102104749
+pkgrel=1
+_commit=d8aa797d74e7c5900e89a24ea9b99f218cdcbb37
+_crone_softcut=6124b3878b389cbcd45581518074f158bc6327e1
+_third_party_link=adbbb529831c22edecba20e983343b3b23a73f60
+_third_party_link_modules_asio_standalone=01b4e87c04abd4daec58e40463bcdc150085b269
+_third_party_lua_cjson=e8972ac754788d3ef10a57a36016d6c3e85ba20d
+_third_party_readerwriterqueue=211616e0554f93152ab3108b8d93fbc23174a9d9
+_third_party_ease_mpe=e639cd4bf5a7598bca0e9ce058b9ff9aed95660e
+_libmonome=9055ea22fd824839be821c10f6e9b13e9d2aa3cd
+pkgdesc="monome's sound computer on Linux: matron, crone, softcut and a launcher"
+arch=('x86_64' 'aarch64')
+url="https://github.com/hjanetzek/norns-ease"
+license=('GPL-3.0-only')
+# sc3-plugins: norns' own engines use none, but a community engine naming a UGen class that
+# isn't there breaks sclang's whole class library
+# Split (norns-ease 1a294159): norns = norns-run, the headless lib/norns/norns-engine (what
+# `norns-run --server` / `--instance N` and zynthian's norns engine run), ws-wrapper,
+# share/norns; norns-desktop = lib/norns/norns, the desktop build with its window, SETUP and HARD,
+# the only program linking SDL, curl and avahi (norns-run without --server/--instance says when
+# it's missing).
+_depends=('glibc' 'libgcc' 'libstdc++' 'lua53' 'cairo' 'freetype2' 'liblo' 'libsndfile'
+          'systemd-libs' 'libevdev' 'nng' 'jack' 'supercollider>=3.14.99' 'sc3-plugins' 'python' 'bash')
+# glib2: in the pkg-config list, but nothing links it
+# python-pytest: configure needs it (norns-ease ecea120d: the ctest norns-host runs norns_host's
+# pytest suite)
+makedepends=("${_depends[@]}" 'sdl2-compat' 'curl' 'avahi' 'python-pytest'
+             'clang' 'cmake' 'ninja' 'pkgconf' 'concurrentqueue' 'glib2')
+checkdepends=('lua53' 'python')
+_optdepends=('jack-example-tools: jack_connect/jack_lsp (else norns uses its own in /usr/lib/norns/bin)'
+            'pyside6: the Qt viewer norns_host.display (or python-pyqt6, python-pyqt5)'
+            "norns-sonicpi-assets: Sonic Pi's synths, FX and samples for Engine_SonicPi"
+            "norns-sonicpi-assets-sc808: Sonic Pi's SC-808 drums for Engine_SonicPi")
+# clang with Arch's LTO flags (-flto=auto is GCC's)
+options=('!lto')
+source=("norns-ease-$_commit.tar.gz::https://github.com/hjanetzek/norns-ease/archive/$_commit.tar.gz"
+        "softcut-lib-$_crone_softcut.tar.gz::https://github.com/hjanetzek/softcut-lib/archive/$_crone_softcut.tar.gz"
+        "link-$_third_party_link.tar.gz::https://github.com/Ableton/link/archive/$_third_party_link.tar.gz"
+        "asio-$_third_party_link_modules_asio_standalone.tar.gz::https://github.com/chriskohlhoff/asio/archive/$_third_party_link_modules_asio_standalone.tar.gz"
+        "lua-cjson-$_third_party_lua_cjson.tar.gz::https://github.com/mpx/lua-cjson/archive/$_third_party_lua_cjson.tar.gz"
+        "readerwriterqueue-$_third_party_readerwriterqueue.tar.gz::https://github.com/cameron314/readerwriterqueue/archive/$_third_party_readerwriterqueue.tar.gz"
+        "libmonome-$_libmonome.tar.gz::https://github.com/monome/libmonome/archive/$_libmonome.tar.gz"
+        "ease-mpe-$_third_party_ease_mpe.tar.gz::https://github.com/hjanetzek/ease-mpe/archive/$_third_party_ease_mpe.tar.gz")
+sha512sums=('0c93abd6b562a3be61269639f6f3e670138195f394f847cdb36e30b6845c60cf4bba6106cf1e1bb0c8171a6b0a4858c2af6710a4a50243e41894382d53090f36'
+            'd51b45c539d63722f607571193bdda755534116d66238f84ea8ee601cf43429d9d9e892175962e04faa5907ef840907fabdcc2d762a7e33753affc80aa5690aa'
+            'ae0930a7c9d131f33f6d7fcaaae16de78ee550765cd958311249b40a1cb4c8c158d0bd9c0b413ee5b79d64f2aa854ed385930bcce9d9f4000ed5c78d7855ee5a'
+            'c44e02a88c60e055b3398618335fe0e0d64162fe364d543212331f2717edcc68d348b4c72e4eabe180f3ef48082c1b7eb1406ac57c07fe1f45963093bd25b887'
+            '0ce6cdb775f9318275af72d05aceb95f7e706ccdab092f890f880c7de3c367309949db01840bc64c9978be133f1b33c4eb2a011cba76d7f8f83647cd728140ee'
+            '92b78309a5002a1b0dc4ab88827e37a2e32574cb0824b700920f0922068341c82e8c440bfb284db3dbdd550e4d970af33fe8b14ada223e7bdd796b693d42e852'
+            '9695b0c76f44c94bd76afe6a4c2504dcff188abee352594552616757f1bc6501cfd9f6a6fe034667fcab6acdb17fef982eb5ad204ced3575cf95977fad360083'
+            'e8d19624e677101c96a324c1e38a24f94945f15ee0cc8163e0c52fbf12b1f247e00f79879c001c3496ab4c921a976a1820f0602eb7663e92195ecd293f559a23')
+
+prepare() {
+	cd "$srcdir/norns-ease-$_commit"
+	# git submodules (outer ones first)
+	rm -rf crone/softcut && mv "$srcdir"/softcut-lib-$_crone_softcut crone/softcut
+	rm -rf third-party/link && mv "$srcdir"/link-$_third_party_link third-party/link
+	rm -rf third-party/link/modules/asio-standalone &&
+		mv "$srcdir"/asio-$_third_party_link_modules_asio_standalone third-party/link/modules/asio-standalone
+	rm -rf third-party/lua-cjson && mv "$srcdir"/lua-cjson-$_third_party_lua_cjson third-party/lua-cjson
+	rm -rf third-party/readerwriterqueue &&
+		mv "$srcdir"/readerwriterqueue-$_third_party_readerwriterqueue third-party/readerwriterqueue
+	# ease-mpe: only its header native/include/easempe_surface.h (norns-ease a17a8d21: the grid and
+	# arc through ease-mpe's control surface); no link or runtime dependency
+	rm -rf third-party/ease-mpe && mv "$srcdir"/ease-mpe-$_third_party_ease_mpe third-party/ease-mpe
+	# the version hash: no git checkout here (git would find the one around $srcdir)
+	sed -i "s|^execute_process(COMMAND git -C \${R} rev-parse HEAD .*|set(GIT_HASH $_commit)|" linux/CMakeLists.txt
+	grep -q "^set(GIT_HASH $_commit)" linux/CMakeLists.txt
+}
+
+build() {
+	cd "$srcdir/norns-ease-$_commit"
+	# assert()'s file names without the build directory
+	export CFLAGS="$CFLAGS -ffile-prefix-map=$srcdir=/usr/src/debug/$pkgname"
+	export CXXFLAGS="$CXXFLAGS -ffile-prefix-map=$srcdir=/usr/src/debug/$pkgname"
+	CC=clang CXX=clang++ cmake -S linux -B build -G Ninja -DCMAKE_BUILD_TYPE=None \
+		-DCMAKE_INSTALL_PREFIX=/usr -DLIBMONOME_DIR="$srcdir/libmonome-$_libmonome"
+	cmake --build build
+}
+
+check() {
+	cd "$srcdir/norns-ease-$_commit"
+	ctest --test-dir build --output-on-failure
+}
+
+package_norns() {
+	# what norns scripts need at runtime (amenbreak and others): SuperCollider's PortedPlugins
+	# (AnalogTape ...), mi-UGens (MiRings, MiClouds, ...), the PTR oscillators (FormantTriPTR,
+	# PulsePTR, TrianglePTR: schicksalslied, faeng, bitters, ...), audiowaveform (waveform images). Not
+	# lua53-cjson: matron's require("cjson") is its built-in copy (the package stays in arch-builds)
+	depends=("${_depends[@]}" 'supercollider-portedplugins' 'mi-ugens' 'supercollider-ptr-plugins' 'audiowaveform')
+	optdepends=("${_optdepends[@]}" 'norns-desktop: the desktop build (norns-run without --server/--instance)')
+	cd "$srcdir/norns-ease-$_commit"
+	DESTDIR="$pkgdir" cmake --install build
+	# the desktop build: norns-desktop
+	mkdir -p "$srcdir"/desktop/usr/lib/norns
+	mv "$pkgdir"/usr/lib/norns/norns "$srcdir"/desktop/usr/lib/norns/
+	install -Dm644 LICENSE.txt -t "$pkgdir"/usr/share/licenses/$pkgname/
+}
+
+package_norns-desktop() {
+	pkgdesc="norns' desktop build: matron with its window, SETUP and HARD (norns-run without --server/--instance)"
+	depends=("norns=$pkgver-$pkgrel" 'glibc' 'libgcc' 'libstdc++' 'sdl2-compat' 'curl' 'avahi'
+	         'lua53' 'cairo' 'freetype2' 'liblo' 'libsndfile' 'systemd-libs' 'libevdev' 'nng' 'jack')
+	mv "$srcdir"/desktop/usr "$pkgdir"/
+	install -Dm644 "$srcdir/norns-ease-$_commit"/LICENSE.txt -t "$pkgdir"/usr/share/licenses/$pkgname/
+}
