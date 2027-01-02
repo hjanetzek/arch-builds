@@ -5,7 +5,9 @@
 # sc3-plugins and other plugins built for 3.14's plugin API must not meet this scsynth, so
 # sc3-plugins is ours too). After Arch's PKGBUILD (gitlab.archlinux.org/archlinux/packaging/
 # packages/supercollider, 3.14.1-7): the same options, depends and files; the differences are the
-# source (a commit of develop, not a release), the submodules as pinned archives and arch=().
+# source (a commit of develop, not a release), the submodules as pinned archives, arch=(), the
+# LinkUGen's Link (prepare()) and no FORTIFY=ON: it adds -D_FORTIFY_SOURCE=2 next to makepkg's
+# =3, which develop's sc_lexer (-Werror) rejects as redefined; makepkg's flags fortify anyway.
 #
 # The plugin API (8.0 at 9311a66, plugins are .scx; 3.14's are refused) still moves on develop:
 # every package that builds against it (sc3-plugins, supercollider-ptr-plugins,
@@ -82,7 +84,6 @@ build() {
 		-D CMAKE_BUILD_TYPE=None
 		-D Boost_NO_BOOST_CMAKE=ON
 		-D LIBSCSYNTH=ON
-		-D FORTIFY=ON
 		-D SYSTEM_ABLETON_LINK=ON
 		-D SYSTEM_BOOST=ON
 		-D SYSTEM_YAMLCPP=ON
